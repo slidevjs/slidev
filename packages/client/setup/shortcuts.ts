@@ -9,7 +9,7 @@ import { downloadPDF } from '../utils'
 import { currentOverviewPage, downOverviewPage, nextOverviewPage, prevOverviewPage, upOverviewPage } from './../logic/overview'
 
 export default function setupShortcuts() {
-  const { go, goFirst, goLast, next, nextSlide, prev, prevSlide } = useNav()
+  const { go, goFirst, goLast, next, nextSlide, prev, prevSlide, goLeft, goRight, goUp, goDown, hasGrid } = useNav()
   const { drawingEnabled } = useDrawings()
   const { escape, space, shift, left, right, up, down, enter, d, g, o, '`': backtick } = magicKeys
 
@@ -21,6 +21,10 @@ export default function setupShortcuts() {
     go,
     goFirst,
     goLast,
+    goLeft,
+    goRight,
+    goUp,
+    goDown,
     downloadPDF,
     toggleDark,
     toggleOverview,
@@ -44,17 +48,23 @@ export default function setupShortcuts() {
       fn: prev,
       autoRepeat: true,
     },
+    // In grid mode: left/right navigate between columns; up/down navigate within a column.
+    // In linear mode: left/right navigate clicks/slides; up/down jump between slides.
     {
       name: 'next_right',
       key: and(right, not(shift), navViaArrowKeys),
-      fn: next,
-      autoRepeat: true,
+      fn: () => hasGrid.value
+        ? goRight()
+        : next(),
+      autoRepeat: 'ArrowRight',
     },
     {
       name: 'prev_left',
       key: and(left, not(shift), navViaArrowKeys),
-      fn: prev,
-      autoRepeat: true,
+      fn: () => hasGrid.value
+        ? goLeft()
+        : prev(),
+      autoRepeat: 'ArrowLeft',
     },
     {
       name: 'next_page_key',
@@ -71,26 +81,35 @@ export default function setupShortcuts() {
     {
       name: 'next_down',
       key: and(down, navViaArrowKeys),
-      fn: nextSlide,
-      autoRepeat: true,
+      fn: () => hasGrid.value
+        ? goDown()
+        : nextSlide(),
+      autoRepeat: 'ArrowDown',
     },
     {
       name: 'prev_up',
       key: and(up, navViaArrowKeys),
-      fn: prevSlide,
-      autoRepeat: true,
+      fn: () => hasGrid.value
+        ? goUp()
+        : prevSlide(),
+      autoRepeat: 'ArrowUp',
     },
+    // In grid mode: shift+right/left do linear next/prev (click-aware); in linear mode: jump to next/prev slide
     {
       name: 'next_shift',
-      key: and(right, shift),
-      fn: nextSlide,
-      autoRepeat: true,
+      key: and(right, shift, navViaArrowKeys),
+      fn: () => hasGrid.value
+        ? next()
+        : nextSlide(),
+      autoRepeat: 'ArrowRight',
     },
     {
       name: 'prev_shift',
-      key: and(left, shift),
-      fn: prevSlide,
-      autoRepeat: true,
+      key: and(left, shift, navViaArrowKeys),
+      fn: () => hasGrid.value
+        ? prev()
+        : prevSlide(),
+      autoRepeat: 'ArrowLeft',
     },
     {
       name: 'toggle_dark',
@@ -116,21 +135,25 @@ export default function setupShortcuts() {
       name: 'next_overview',
       key: and(right, showOverview),
       fn: nextOverviewPage,
+      autoRepeat: 'ArrowRight',
     },
     {
       name: 'prev_overview',
       key: and(left, showOverview),
       fn: prevOverviewPage,
+      autoRepeat: 'ArrowLeft',
     },
     {
       name: 'up_overview',
       key: and(up, showOverview),
       fn: upOverviewPage,
+      autoRepeat: 'ArrowUp',
     },
     {
       name: 'down_overview',
       key: and(down, showOverview),
       fn: downOverviewPage,
+      autoRepeat: 'ArrowDown',
     },
     {
       name: 'goto_from_overview',

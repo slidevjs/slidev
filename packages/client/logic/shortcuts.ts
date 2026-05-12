@@ -29,11 +29,20 @@ export function registerShortcuts() {
     fullscreen.toggle()
   })
 
-  function shortcut(key: string | Ref<boolean>, fn: Fn, autoRepeat = false) {
+  function shortcut(key: string | Ref<boolean>, fn: Fn, autoRepeat: boolean | string = false) {
     if (typeof key === 'string')
       key = magicKeys[key]
 
     const source = and(key, enabled)
+    if (typeof autoRepeat === 'string') {
+      // useMagicKeys updates the predicate before this listener runs.
+      // Handle initial and repeated keydowns here, without a synthetic timer.
+      return onKeyStroke(autoRepeat, () => {
+        if (source.value)
+          fn()
+      })
+    }
+
     let count = 0
     let timer: any
     const trigger = () => {
