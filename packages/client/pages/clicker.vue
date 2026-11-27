@@ -1,14 +1,22 @@
 <script setup lang="ts">
 import { useHead } from '@unhead/vue'
 import { clamp } from '@vueuse/core'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useNav } from '../composables/useNav'
+import { useTimer } from '../composables/useTimer'
+import { useWakeLock } from '../composables/useWakeLock'
 import { slidesTitle } from '../env'
+import NoteDisplay from '../internals/NoteDisplay.vue'
 import { patch, sharedState } from '../state/shared'
 
 useHead({ title: `Clicker - ${slidesTitle}` })
 
+// Keep mobile screen awake throughout the presentation
+if (__SLIDEV_FEATURE_WAKE_LOCK__)
+  useWakeLock()
+
 const { slides, total, getPrimaryClicks } = useNav()
+const { timer } = useTimer()
 
 // Reactive state synchronized across all devices
 const pageNo = computed(() => clamp(sharedState.page || 1, 1, Math.max(1, total.value)))
@@ -27,6 +35,11 @@ const clicksTotal = computed(() => (currentRoute.value
 const hasNext = computed(() => pageNo.value < total.value || clicks.value < clicksTotal.value)
 const hasPrev = computed(() => pageNo.value > 1 || clicks.value > 0)
 
+// Speaker notes preview drawer state
+const showNotes = ref(false)
+const currentNote = computed(() => currentRoute.value?.meta?.slide?.note)
+const currentNoteHtml = computed(() => currentRoute.value?.meta?.slide?.noteHtml)
+
 // Progress percentage across all slides
 const progressPercent = computed(() => (total.value > 0
   ? (pageNo.value / total.value) * 100
@@ -42,6 +55,14 @@ function canAct(): boolean {
   return true
 }
 
+// Tactile vibration feedback for blind clicking
+function vibrate(pattern: number | number[] = 40) {
+  try {
+    navigator.vibrate?.(pattern)
+  }
+  catch {}
+}
+
 function notifyUpdate() {
   patch('lastUpdate', {
     id: `clicker_${Date.now()}`,
@@ -53,6 +74,8 @@ function notifyUpdate() {
 function next() {
   if (!canAct() || !hasNext.value)
     return
+
+  vibrate(40)
 
   if (clicks.value < clicksTotal.value) {
     patch('clicks', clicks.value + 1)
@@ -67,6 +90,8 @@ function next() {
 function prev() {
   if (!canAct() || !hasPrev.value)
     return
+
+  vibrate([25, 25, 25])
 
   if (clicks.value > 0) {
     patch('clicks', clicks.value - 1)
@@ -97,20 +122,48 @@ function prev() {
     </div>
 
     <!-- Header Status Bar -->
-    <header class="flex items-center justify-between px-4 py-2.5 border-b border-main/10 bg-main text-xs opacity-90">
+    <header class="flex items-center justify-between px-3 py-2 border-b border-main/10 bg-main text-xs opacity-90">
       <div class="flex items-center gap-2 truncate pr-2">
         <span class="i-carbon:game-console text-base text-primary shrink-0" />
         <span class="font-medium truncate">{{ currentTitle }}</span>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0 font-mono text-xs">
-        <span class="px-2 py-0.5 rounded bg-gray:10 border border-main/10 font-bold">
-          {{ pageNo }} / {{ total }}
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Elapsed Timer -->
+        <div class="flex items-center gap-1 px-1.5 py-0.5 rounded bg-gray:10 border border-main/10 font-mono text-11px">
+          <span class="i-carbon:time text-xs opacity-60" />
+          <span>{{ timer.m }}:{{ timer.s }}</span>
+        </div>
+
+        <!-- Slide Counter Badge -->
+        <span class="px-2 py-0.5 rounded bg-gray:10 border border-main/10 font-mono text-xs font-bold">
+          {{ pageNo }}/{{ total }}
         </span>
-        <span v-if="clicksTotal > 0" class="px-1.5 py-0.5 rounded bg-gray:5 text-10px opacity-70">
-          click {{ clicks }}/{{ clicksTotal }}
-        </span>
+
+        <!-- Notes Toggle Button -->
+        <button
+          type="button"
+          class="flex items-center gap-1 px-2 py-1 rounded border border-main/10 transition-colors cursor-pointer text-xs"
+          :class="showNotes ? 'bg-primary text-white border-primary' : 'bg-gray:10 hover:bg-gray:15'"
+          @click="showNotes = !showNotes"
+        >
+          <span class="i-carbon:catalog text-xs" />
+          <span class="hidden xs:inline">Notes</span>
+        </button>
       </div>
     </header>
+
+    <!-- Collapsible Speaker Notes Drawer -->
+    <div
+      v-if="showNotes"
+      class="max-h-35vh p-3 border-b border-main/15 bg-main/95 backdrop-blur overflow-y-auto text-xs transition-all animate-fade-in"
+    >
+      <div class="flex items-center justify-between mb-1.5 opacity-60 uppercase font-semibold text-10px tracking-wider">
+        <span>Speaker Notes (Slide {{ pageNo }})</span>
+        <button type="button" class="i-carbon:close text-sm hover:opacity-100" @click="showNotes = false" />
+      </div>
+      <NoteDisplay :note-html="currentNoteHtml" :note="currentNote" />
+    </div>
 
     <!-- Main Touch Control Area -->
     <main class="flex-1 flex flex-col p-3 gap-3">
