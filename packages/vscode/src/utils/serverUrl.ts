@@ -6,6 +6,11 @@ function normalizeHost(host: string) {
   return host
 }
 
+export function isLocalHost(host: string) {
+  host = normalizeHost(host).toLowerCase()
+  return host === 'localhost' || host === '[::1]' || host.startsWith('127.')
+}
+
 export function getServerUrl(host: string, port: number) {
   return `http://${normalizeHost(host)}:${port}`
 }

@@ -5,7 +5,7 @@ import { computed, defineService, onScopeDispose, reactive, watch } from 'reacti
 import { config } from '../configs'
 import { activeProject, askAddProject, projects, scannedProjects } from '../projects'
 import { isSamePath } from '../utils/isSamePath'
-import { getDetectUrls, getServerUrl } from '../utils/serverUrl'
+import { getDetectUrls, getServerUrl, isLocalHost } from '../utils/serverUrl'
 import { logger } from '../views/logger'
 
 const versionRE = /<meta (?:name|property)="slidev:version" content="([^"]+)">/
@@ -117,6 +117,10 @@ export const useServerDetector = defineService(() => {
       if (state.entry === project.entry)
         return state
     }
+    // A server on another machine reports the entry path on that machine, which usually
+    // can't be matched to a local project, so fall back to matching it by port
+    if (detected && !isLocalHost(config.host) && !(detected.entry && projects.has(detected.entry)))
+      return detected
     return null
   }
 
