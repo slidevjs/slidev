@@ -243,3 +243,24 @@ url: about:blank
   <v-click mount at="4" animation="up"><div class="cy-mount-f">F</div></v-click>
   <template v-click.mount="4"><div class="cy-mount-g">G</div><div class="cy-mount-h">H</div></template>
 </div>
+
+---
+
+# Page 20
+
+<div class="cy-vswitch-open-ended">
+  <v-switch>
+    <template #0>Initial</template>
+    <template #1>Intermediate</template>
+    <template #2->Final</template>
+  </v-switch>
+  <div v-click>After 1</div>
+  <div v-click="'+1'">After 2</div>
+</div>
+<div class="cy-vswitch-total">{{ $nav.clicksTotal }}</div>
+
+---
+
+# Page 21
+
+End

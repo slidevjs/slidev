@@ -434,4 +434,53 @@ context('Basic', () => {
       .and('not.have.class', 'slidev-page-active')
     cy.get('.grid-section.next .slidev-page-active').should('not.exist')
   })
+
+  it('v-switch open-ended range', () => {
+    const visibleTargets = '#slideshow .slidev-page-20 .cy-vswitch-open-ended .slidev-vclick-target:not(.slidev-vclick-hidden):not(.slidev-vclick-display-none)'
+
+    goPage(20)
+    cy.get('#slideshow .slidev-page-20 .cy-vswitch-total').should('have.text', '4')
+    cy.get(visibleTargets).should('have.text', 'Initial')
+
+    cy.get('body').type('{RightArrow}')
+    cy.url().should('eq', `${BASE}/20?clicks=1`)
+    cy.get(visibleTargets).should('have.text', 'Intermediate')
+
+    cy.get('body').type('{RightArrow}')
+    cy.url().should('eq', `${BASE}/20?clicks=2`)
+    cy.get(visibleTargets).should('have.text', 'Final').and('be.visible')
+
+    cy.get('body').type('{RightArrow}')
+    cy.url().should('eq', `${BASE}/20?clicks=3`)
+    cy.get(visibleTargets).should('have.text', 'FinalAfter 1')
+
+    cy.get('body').type('{RightArrow}')
+    cy.url().should('eq', `${BASE}/20?clicks=4`)
+    cy.get(visibleTargets).should('have.text', 'FinalAfter 1After 2')
+
+    // Advances to the next slide without extra clicks
+    cy.get('body').type('{RightArrow}')
+    cy.url().should('eq', `${BASE}/21`)
+
+    // Backward navigation restores exact state at each step
+    cy.get('body').type('{LeftArrow}')
+    cy.url().should('eq', `${BASE}/20?clicks=4`)
+    cy.get(visibleTargets).should('have.text', 'FinalAfter 1After 2')
+
+    cy.get('body').type('{LeftArrow}')
+    cy.url().should('eq', `${BASE}/20?clicks=3`)
+    cy.get(visibleTargets).should('have.text', 'FinalAfter 1')
+
+    cy.get('body').type('{LeftArrow}')
+    cy.url().should('eq', `${BASE}/20?clicks=2`)
+    cy.get(visibleTargets).should('have.text', 'Final')
+
+    cy.get('body').type('{LeftArrow}')
+    cy.url().should('eq', `${BASE}/20?clicks=1`)
+    cy.get(visibleTargets).should('have.text', 'Intermediate')
+
+    cy.get('body').type('{LeftArrow}')
+    cy.url().should('eq', `${BASE}/20`)
+    cy.get(visibleTargets).should('have.text', 'Initial')
+  })
 })
