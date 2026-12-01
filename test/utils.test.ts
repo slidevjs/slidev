@@ -65,6 +65,17 @@ describe('utils', () => {
     ).toMatchSnapshot()
   })
 
+  it('google-fonts with duplicate weights', () => {
+    expect(
+      generateGoogleFontsUrl({
+        webfonts: ['Roboto'],
+        weights: ['400', '700', '400'],
+        italic: true,
+        provider: 'google',
+      } as ResolvedFontOptions),
+    ).toBe('https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,700;1,400;1,700&display=swap')
+  })
+
   it('google-fonts with quoted family names', () => {
     expect(
       generateGoogleFontsUrl({
