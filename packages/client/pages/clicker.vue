@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useHead } from '@unhead/vue'
-import { clamp } from '@vueuse/core'
+import { clamp, useEventListener } from '@vueuse/core'
 import { computed, ref } from 'vue'
 import { useNav } from '../composables/useNav'
 import { useTimer } from '../composables/useTimer'
@@ -38,7 +38,7 @@ const hasPrev = computed(() => pageNo.value > 1 || clicks.value > 0)
 // Speaker notes preview drawer state
 const showNotes = ref(false)
 const currentNote = computed(() => currentRoute.value?.meta?.slide?.note)
-const currentNoteHtml = computed(() => currentRoute.value?.meta?.slide?.noteHtml)
+const currentNoteHtml = computed(() => currentRoute.value?.meta?.slide?.noteHTML)
 
 // Progress percentage across all slides
 const progressPercent = computed(() => (total.value > 0
@@ -106,6 +106,32 @@ function prev() {
   }
   notifyUpdate()
 }
+
+// Keyboard and Bluetooth clicker remote support
+useEventListener('keydown', (e: KeyboardEvent) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat)
+    return
+
+  const target = e.target as HTMLElement | null
+  if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+    return
+
+  if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === 'ArrowDown') {
+    e.preventDefault()
+    next()
+  }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowUp') {
+    e.preventDefault()
+    prev()
+  }
+  else if (e.key === ' ') {
+    e.preventDefault()
+    if (e.shiftKey)
+      prev()
+    else
+      next()
+  }
+})
 </script>
 
 <template>
