@@ -72,7 +72,9 @@ export function applyNotesAutoRuby(md: string, notesAutoRuby: Record<string, str
 }
 
 export function generateFontParams(options: ResolvedFontOptions) {
-  const weights = options.weights
+  const weights = [
+    ...new Set(options.weights),
+  ]
     .flatMap(i => options.italic
       ? [`0,${i}`, `1,${i}`]
       : [`${i}`])
