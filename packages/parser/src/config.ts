@@ -167,13 +167,13 @@ export function resolveFonts(fonts: FontOptions = {}): ResolvedFontOptions {
     provider = 'google',
     body = 'sans',
   } = fonts
-  let sans = toArray(fonts.sans).flatMap(i => i.split(',')).map(i => i.trim())
-  let serif = toArray(fonts.serif).flatMap(i => i.split(',')).map(i => i.trim())
-  let mono = toArray(fonts.mono).flatMap(i => i.split(',')).map(i => i.trim())
-  const weights = toArray(fonts.weights || '200,400,600').flatMap(i => i.toString().split(',')).map(i => i.trim())
-  const custom = toArray(fonts.custom).flatMap(i => i.split(',')).map(i => i.trim())
+  let sans = toArray(fonts.sans).flatMap(i => i.split(',')).map(i => i.trim()).filter(Boolean)
+  let serif = toArray(fonts.serif).flatMap(i => i.split(',')).map(i => i.trim()).filter(Boolean)
+  let mono = toArray(fonts.mono).flatMap(i => i.split(',')).map(i => i.trim()).filter(Boolean)
+  const weights = toArray(fonts.weights || '200,400,600').flatMap(i => i.toString().split(',')).map(i => i.trim()).filter(Boolean)
+  const custom = toArray(fonts.custom).flatMap(i => i.split(',')).map(i => i.trim()).filter(Boolean)
 
-  const local = toArray(fonts.local).flatMap(i => i.split(',')).map(i => i.trim())
+  const local = toArray(fonts.local).flatMap(i => i.split(',')).map(i => i.trim()).filter(Boolean)
   const webfonts = fonts.webfonts
     ? fonts.webfonts
     : fallbacks
