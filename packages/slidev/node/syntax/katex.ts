@@ -14,7 +14,7 @@ import type { MarkdownExit, RuleBlock, Token } from 'markdown-exit'
 import katex from 'katex'
 import { escapeVueInCode, normalizeRangeStr } from './utils'
 
-const RE_KATEX_BLOCK_INFO = /^\{([\w*,|-]+)\}\s*(\{[^}]*\})?/
+const RE_KATEX_BLOCK_INFO = /^\{(\s*(?:all|none|hide|\*|\d+(?:-\d*)?)(?:\s*[,;|]\s*(?:all|none|hide|\*|\d+(?:-\d*)?))*\s*)\}(?:\s*(\{[^}]*\}))?$/
 
 // Test if potential opening or closing delimiter
 // Assumes that there is a "$" at state.src[pos]
@@ -170,11 +170,17 @@ const math_block: RuleBlock = function (state, start, end, silent) {
     token.content = firstLine
   }
   else {
-    token.info = firstLine
-    token.content = state.getLines(start + 1, next, state.tShift[start], true)
-      + (lastLine && lastLine.trim()
-        ? lastLine
-        : '')
+    const isBlockInfo = !firstLine || RE_KATEX_BLOCK_INFO.test(firstLine)
+    token.info = isBlockInfo
+      ? firstLine
+      : ''
+    token.content = (isBlockInfo
+      ? ''
+      : `${firstLine}\n`)
+    + state.getLines(start + 1, next, state.tShift[start], true)
+    + (lastLine && lastLine.trim()
+      ? lastLine
+      : '')
   }
 
   token.map = [start, state.line]

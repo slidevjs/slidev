@@ -35,3 +35,47 @@ it('not transform in code block', async () => {
     "
   `)
 })
+
+it('preserves LaTeX environment on opening $$ line', async () => {
+  const md = MarkdownExit()
+  md.use(MarkdownItKatex, {})
+
+  const result = await md.renderAsync('$$\\begin{aligned}\na &= 1 \\\\\nb &= 2\n\\end{aligned}$$')
+
+  expect(result).toContain('<span class="katex-display">')
+  expect(result).toContain(':ranges=\'[]\'')
+  expect(result).toContain('\\begin{aligned}\na &amp;= 1 \\\\\nb &amp;= 2\n\\end{aligned}')
+})
+
+it('preserves formula content on opening $$ line', async () => {
+  const md = MarkdownExit()
+  md.use(MarkdownItKatex, {})
+
+  const result = await md.renderAsync('$$ x = 1\n+ 2\n$$')
+
+  expect(result).toContain('<span class="katex-display">')
+  expect(result).toContain(':ranges=\'[]\'')
+  expect(result).toContain('<annotation encoding="application/x-tex">x = 1\n+ 2\n</annotation>')
+})
+
+it('preserves LaTeX brace group on opening $$ line', async () => {
+  const md = MarkdownExit()
+  md.use(MarkdownItKatex, {})
+
+  const result = await md.renderAsync('$$ {x}\n+ y\n$$')
+
+  expect(result).toContain('<span class="katex-display">')
+  expect(result).toContain(':ranges=\'[]\'')
+  expect(result).toContain('<annotation encoding="application/x-tex">{x}\n+ y\n</annotation>')
+})
+
+it('keeps block math range and options info', async () => {
+  const md = MarkdownExit()
+  md.use(MarkdownItKatex, {})
+
+  const result = await md.renderAsync('$$ {1|3|all} {at: 2}\nx^2\n$$')
+
+  expect(result).toContain('<span class="katex-display">')
+  expect(result).toContain(':ranges=\'["1","3","all"]\'')
+  expect(result).toContain('v-bind="{at: 2}"')
+})
