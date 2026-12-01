@@ -19,6 +19,25 @@ describe('resolveConfig colorSchema', () => {
   })
 })
 
+describe('resolveConfig fonts', () => {
+  it('ignores empty entries from trailing commas', () => {
+    const { fonts } = resolveConfig({
+      fonts: {
+        sans: 'Roboto, ',
+        mono: 'Fira Code,',
+        local: 'Inter,',
+        weights: '400,',
+      },
+    })
+    expect(fonts.webfonts).toEqual(['Roboto', 'Fira Code'])
+    expect(fonts.sans[0]).toBe('"Roboto"')
+    expect(fonts.sans).not.toContain('""')
+    expect(fonts.mono).not.toContain('""')
+    expect(fonts.local).toEqual(['Inter'])
+    expect(fonts.weights).toEqual(['400'])
+  })
+})
+
 describe('verifyConfig colorSchema', () => {
   it.each([
     ['light', 'dark'],
