@@ -15,6 +15,7 @@ import katex from 'katex'
 import { escapeVueInCode, normalizeRangeStr } from './utils'
 
 const RE_KATEX_BLOCK_INFO = /^\{([\w*,|-]+)\}\s*(\{[^}]*\})?/
+const RE_VUE_INTERPOLATION_DOLLAR = /(?<=\{\{[^{}`]*)\$[^{}`]*\}\}/y
 
 // Test if potential opening or closing delimiter
 // Assumes that there is a "$" at state.src[pos]
@@ -37,6 +38,13 @@ function isValidDelim(state: any, pos: number) {
 
   if (nextChar === 0x20/* " " */ || nextChar === 0x09/* \t */)
     can_open = false
+
+  // The "$" of a Vue interpolation, like `{{$page}}`, is not a delimiter
+  RE_VUE_INTERPOLATION_DOLLAR.lastIndex = pos
+  if (RE_VUE_INTERPOLATION_DOLLAR.test(state.src)) {
+    can_open = false
+    can_close = false
+  }
 
   return {
     can_open,
