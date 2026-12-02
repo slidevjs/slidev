@@ -49,10 +49,17 @@ function advanceHtmlCommentState(line: string, inHtmlComment: boolean) {
 }
 
 function isClosingFence(line: string, opening: string) {
+  const fence = opening.trimStart()
+  const shallow = RE_SHALLOW_FENCE_INDENT.test(opening)
   // Openers indented further, as in nested lists, still need the same indentation
-  if (!RE_SHALLOW_FENCE_INDENT.test(opening))
-    return line.startsWith(opening)
-  return line.replace(RE_SHALLOW_FENCE_INDENT, '').startsWith(opening.trimStart())
+  if (!shallow && !line.startsWith(opening))
+    return false
+  const rest = shallow
+    ? line.replace(RE_SHALLOW_FENCE_INDENT, '')
+    : line.slice(opening.length - fence.length)
+  // Only fence characters and trailing whitespace: a closing fence has no info string
+  const run = rest.trimEnd()
+  return run.length >= fence.length && run === fence[0].repeat(run.length)
 }
 
 export function stringify(data: SlidevMarkdown) {

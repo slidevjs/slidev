@@ -189,6 +189,20 @@ f
     expect(parseSync(markdown, 'file.md').slides.map(i => i.content.trim())).toEqual(expected)
   })
 
+  it.each([
+    ['```', 'ts'],
+    ['~~~', 'js'],
+  ])('does not close a %s block at a fence with an info string', async (fence, info) => {
+    for (const indent of ['', '  ']) {
+      const block = `${fence}md\n${indent}${fence}${info}\n\n---\n\n${fence}`
+      const markdown = `# A\n\n${block}\n\n---\n\n# B\n`
+      const expected = [`# A\n\n${block}`, '# B']
+
+      expect((await parse(markdown, 'file.md')).slides.map(i => i.content.trim())).toEqual(expected)
+      expect(parseSync(markdown, 'file.md').slides.map(i => i.content.trim())).toEqual(expected)
+    }
+  })
+
   it('does not treat indented tildes as a code fence', async () => {
     for (const indent of ['    ', '\t']) {
       const markdown = `# A\n\n${indent}~~~\n\n---\n\n# B\n\n${indent}~~~\n`
