@@ -66,7 +66,7 @@ function vibrate(pattern: number | number[] = 40) {
 function notifyUpdate() {
   patch('lastUpdate', {
     id: `clicker_${Date.now()}`,
-    type: 'presenter',
+    type: 'clicker',
     time: Date.now(),
   })
 }
@@ -164,6 +164,7 @@ useEventListener('keydown', (e: KeyboardEvent) => {
         <!-- Slide Counter Badge -->
         <span class="px-2 py-0.5 rounded bg-gray:10 border border-main/10 font-mono text-xs font-bold">
           {{ pageNo }}/{{ total }}
+          <span v-if="clicksTotal > 0" class="opacity-60 font-normal">({{ clicks }}/{{ clicksTotal }})</span>
         </span>
 
         <!-- Notes Toggle Button -->
@@ -186,7 +187,12 @@ useEventListener('keydown', (e: KeyboardEvent) => {
     >
       <div class="flex items-center justify-between mb-1.5 opacity-60 uppercase font-semibold text-10px tracking-wider">
         <span>Speaker Notes (Slide {{ pageNo }})</span>
-        <button type="button" class="i-carbon:close text-sm hover:opacity-100" @click="showNotes = false" />
+        <button
+          type="button"
+          aria-label="Close speaker notes"
+          class="i-carbon:close text-sm hover:opacity-100"
+          @click="showNotes = false"
+        />
       </div>
       <NoteDisplay :note-html="currentNoteHtml" :note="currentNote" />
     </div>
@@ -227,7 +233,8 @@ useEventListener('keydown', (e: KeyboardEvent) => {
 </template>
 
 <style scoped>
-div {
+div,
+button {
   touch-action: manipulation;
   -webkit-touch-callout: none;
   -webkit-user-select: none;

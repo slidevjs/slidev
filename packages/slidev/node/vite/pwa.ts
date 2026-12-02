@@ -31,7 +31,7 @@ export async function createPWAPlugin(options: ResolvedSlidevOptions): Promise<P
         '**/*.{js,css,html,woff,woff2,ttf,png,jpg,jpeg,svg,gif,webp,avif,ico,mp4,webm,ogv,mov,m4v,mp3,wav,ogg,oga,m4a,aac,flac,opus,weba}',
       ],
       navigateFallback: 'index.html',
-      navigateFallbackDenylist: [/^\/(presenter|notes|overview|print|export)/],
+      navigateFallbackDenylist: [/^\/(presenter|clicker|notes|overview|print|export)/],
     },
     // No icons: a PWA feature must not depend on a remote/CDN asset, and the
     // deck's own favicon may be a URL. Manifest stays valid without icons.

@@ -6,6 +6,9 @@
     <RouterLink to="/presenter" class="page-link">
       <div class="i-carbon:user-speaker" /> Presenter
     </RouterLink>
+    <RouterLink to="/clicker" class="page-link">
+      <div class="i-carbon:game-console" /> Clicker
+    </RouterLink>
     <RouterLink to="/notes" class="page-link">
       <div class="i-carbon:catalog" /> Notes
     </RouterLink>

@@ -765,6 +765,9 @@ function printInfo(
     const presenterPath = `${options.data.config.routerMode === 'hash'
       ? '/#/'
       : '/'}presenter/${query}`
+    const clickerPath = `${options.data.config.routerMode === 'hash'
+      ? '/#/'
+      : '/'}clicker${query}`
     const entryPath = `${options.data.config.routerMode === 'hash'
       ? '/#/'
       : '/'}entry${query}/`
@@ -775,8 +778,10 @@ function printInfo(
     console.log(`${dim('  public slide show ')}  > ${cyan(`${baseUrl}/`)}`)
     if (query)
       console.log(`${dim('  private slide show ')} > ${cyan(`${baseUrl}/${query}`)}`)
-    if (options.utils.define.__SLIDEV_FEATURE_PRESENTER__ === 'true')
+    if (options.utils.define.__SLIDEV_FEATURE_PRESENTER__ === 'true') {
       console.log(`${dim('  presenter mode ')}     > ${blue(`${baseUrl}${presenterPath}`)}`)
+      console.log(`${dim('  clicker mode ')}       > ${blue(`${baseUrl}${clickerPath}`)}`)
+    }
     console.log(`${dim('  slides overview ')}    > ${blue(`${baseUrl}${overviewPath}`)}`)
     if (options.utils.define.__SLIDEV_FEATURE_BROWSER_EXPORTER__ === 'true')
       console.log(`${dim('  export slides')}       > ${blue(`${baseUrl}/export/`)}`)
