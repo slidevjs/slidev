@@ -14,6 +14,7 @@ const RE_HEADING = /^(#+) (.*)$/m
 const RE_CODE_BLOCK = /^```[\s\S]+?^```/gm
 const RE_LEADING_FENCE = /^\s*(?:`+|~+)/
 const RE_TILDE_FENCE = /^ {0,3}~~~/
+const RE_SHALLOW_FENCE_INDENT = /^ {0,3}(?=[`~])/
 const RE_CRLF = /\r?\n/g
 const RE_BOM = /^\uFEFF/
 
@@ -45,6 +46,13 @@ function advanceHtmlCommentState(line: string, inHtmlComment: boolean) {
   }
 
   return inHtmlComment
+}
+
+function isClosingFence(line: string, opening: string) {
+  // Openers indented further, as in nested lists, still need the same indentation
+  if (!RE_SHALLOW_FENCE_INDENT.test(opening))
+    return line.startsWith(opening)
+  return line.replace(RE_SHALLOW_FENCE_INDENT, '').startsWith(opening.trimStart())
 }
 
 export function stringify(data: SlidevMarkdown) {
@@ -377,7 +385,7 @@ export async function parse(
       const codeBlockLevel = line.match(RE_LEADING_FENCE)![0]
       let j = i + 1
       for (; j < lines.length; j++) {
-        if (lines[j].startsWith(codeBlockLevel))
+        if (isClosingFence(lines[j], codeBlockLevel))
           break
       }
       // Update i only when code block ends
@@ -459,7 +467,7 @@ export function parseSync(
       const codeBlockLevel = line.match(RE_LEADING_FENCE)![0]
       let j = i + 1
       for (; j < lines.length; j++) {
-        if (lines[j].startsWith(codeBlockLevel))
+        if (isClosingFence(lines[j], codeBlockLevel))
           break
       }
       // Update i only when code block ends
