@@ -62,7 +62,18 @@ When you create a new draggable element, you don't need to specify the position 
 
 ## Automatic Height
 
-You can set `Height` to `NaN` (in) or `_` (if you use the component) to make the height of the draggable element automatically adjust to its content.
+Set `Height` to `NaN` in a directive array or to `_` in a component `pos` or frontmatter `dragPos` string to let CSS size the height.
+
+## Automatic Width
+
+Use the same syntax for `Width` to let CSS size the width. You can use automatic sizing on both axes.
+
+```md
+<div v-drag="[400,350,NaN,NaN]">Content-sized element</div>
+<v-drag pos="400,350,_,_">Content-sized element</v-drag>
+```
+
+With automatic width, the element uses CSS shrink-to-fit sizing by default. Text can wrap when space is limited. Moving or rotating the element keeps its automatic dimensions. Dragging a horizontal resize handle or a corner sets a fixed width.
 
 ## Controls
 
