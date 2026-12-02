@@ -2,6 +2,7 @@ import type { FrontmatterStyle, SlidevDetectedFeatures, SlidevMarkdown, SlidevPr
 import { ensurePrefix } from '@antfu/utils'
 import YAML from 'yaml'
 
+const NESTED_SEPARATOR = '--- nested'
 const RE_FRONTMATTER = /^---.*\r?\n([\s\S]*?)---/
 const RE_YAML_CODEBLOCK = /^\s*```ya?ml([\s\S]*?)```/
 const RE_DOLLAR_INLINE = /\$.*?\$/
@@ -52,6 +53,11 @@ export function stringify(data: SlidevMarkdown) {
 }
 
 export function stringifySlide(data: SourceSlideInfo, idx = 0) {
+  if (data.frontmatter.nested && !data.frontmatterDoc?.has('nested')) {
+    return data.raw.startsWith('---')
+      ? data.raw.replace(/^---(?=\r?\n)/, NESTED_SEPARATOR)
+      : `${NESTED_SEPARATOR}\n${ensurePrefix('\n', data.raw)}`
+  }
   return (data.raw.startsWith('---') || idx === 0)
     ? data.raw
     : `---\n${ensurePrefix('\n', data.raw)}`
@@ -304,6 +310,7 @@ export async function parse(
   let start = 0
   let contentStart = 0
   let inHtmlComment = false
+  let pendingNested = false
 
   async function slice(end: number) {
     if (start === end)
@@ -317,6 +324,9 @@ export async function parse(
       contentStart,
       end,
     }
+    if (pendingNested)
+      slide.frontmatter.nested ??= true
+    pendingNested = false
     if (extensions) {
       for (const e of extensions) {
         if (e.transformSlide) {
@@ -360,6 +370,9 @@ export async function parse(
 
     if (line.startsWith('---')) {
       await slice(i)
+      pendingNested = line === NESTED_SEPARATOR
+      if (pendingNested)
+        start = contentStart = i + 1
 
       const next = lines[i + 1]
       // found frontmatter, skip next dash
@@ -414,6 +427,7 @@ export function parseSync(
   let start = 0
   let contentStart = 0
   let inHtmlComment = false
+  let pendingNested = false
 
   function slice(end: number) {
     if (start === end)
@@ -427,6 +441,9 @@ export function parseSync(
       contentStart,
       end,
     }
+    if (pendingNested)
+      slide.frontmatter.nested ??= true
+    pendingNested = false
     slides.push(slide)
     start = end + 1
     contentStart = end + 1
@@ -442,6 +459,9 @@ export function parseSync(
 
     if (line.startsWith('---')) {
       slice(i)
+      pendingNested = line === NESTED_SEPARATOR
+      if (pendingNested)
+        start = contentStart = i + 1
 
       const next = lines[i + 1]
       // found frontmatter, skip next dash

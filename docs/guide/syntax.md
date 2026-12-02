@@ -38,6 +38,55 @@ Use UnoCSS classes and Vue components to style and enrich your slides:
 </div>
 ````
 
+Use `--- nested` on its own line to place a slide in the next row of the current column. Leave a blank line before the slide content. A regular `---` separator starts a new column.
+
+<!-- eslint-skip -->
+
+```md {5,11,17}
+# Preparing the lab
+
+Set up the tools and sample inputs.
+
+--- nested
+
+# Check the environment
+
+Run the sample with a known input.
+
+---
+
+# Working through a sample
+
+Follow an input through the program.
+
+--- nested
+
+# Trace the result
+```
+
+To configure a nested slide, put its frontmatter directly after `--- nested` and close it with `---`.
+
+<!-- eslint-skip -->
+
+```md
+--- nested
+title: More detail
+layout: center
+---
+
+# Nested Slide
+```
+
+You can also set `nested: true` in a slide's frontmatter.
+
+```md
+---
+nested: true
+---
+
+# Nested Slide
+```
+
 ## Frontmatter & Headmatter {#frontmatter}
 
 At the beginning of each slide, you can add an optional [frontmatter](https://jekyllrb.com/docs/front-matter/) to configure the slide. The first frontmatter block is called **headmatter** and can configure the whole slide deck. The rest are **frontmatters** for individual slides. Texts in the headmatter or the frontmatter should be an object in [YAML](https://www.cloudbees.com/blog/yaml-tutorial-everything-you-need-get-started/) format. For example:
