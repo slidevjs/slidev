@@ -35,3 +35,20 @@ it('not transform in code block', async () => {
     "
   `)
 })
+
+it('not transform inside Vue interpolations', async () => {
+  const md = MarkdownExit({ html: true })
+  md.use(MarkdownItKatex, {})
+
+  for (const src of [
+    'Slide {{$page}} of {{$nav.total}}',
+    '{{$slidev.nav.currentPage}}/{{$slidev.nav.total}}',
+    'It costs $5 on page {{$page}}',
+    'It costs $5 on page {{$page}}, all in US$',
+  ])
+    expect(await md.renderAsync(src)).toBe(`<p>${src}</p>\n`)
+
+  expect(await md.renderAsync('{{\\$page}} of {{\\$nav.total}}')).toBe('<p>{{$page}} of {{$nav.total}}</p>\n')
+  expect(await md.renderAsync('{{$page}}/$x^2$')).toMatch(/^<p>\{\{\$page\}\}\/<span class="katex">/)
+  expect(await md.renderAsync('$\\frac{{a}+b}{c}$ and $x^{{c}}$')).toMatch(/^<p><span class="katex">.* and <span class="katex">/)
+})
