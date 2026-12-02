@@ -2,6 +2,7 @@ import type { FrontmatterStyle, SlidevDetectedFeatures, SlidevMarkdown, SlidevPr
 import { ensurePrefix } from '@antfu/utils'
 import YAML from 'yaml'
 
+const NESTED_SEPARATOR = '--- nested'
 const RE_FRONTMATTER = /^---.*\r?\n([\s\S]*?)---/
 const RE_YAML_CODEBLOCK = /^\s*```ya?ml([\s\S]*?)```/
 const RE_DOLLAR_INLINE = /\$.*?\$/
@@ -52,10 +53,10 @@ export function stringify(data: SlidevMarkdown) {
 }
 
 export function stringifySlide(data: SourceSlideInfo, idx = 0) {
-  if (idx > 0 && data.frontmatter.nested && !data.frontmatterDoc?.get('nested')) {
+  if (data.frontmatter.nested && !data.frontmatterDoc?.has('nested')) {
     return data.raw.startsWith('---')
-      ? data.raw.replace(/^----?/, '----')
-      : `----\n${ensurePrefix('\n', data.raw)}`
+      ? data.raw.replace(/^---(?=\r?\n)/, NESTED_SEPARATOR)
+      : `${NESTED_SEPARATOR}\n${ensurePrefix('\n', data.raw)}`
   }
   return (data.raw.startsWith('---') || idx === 0)
     ? data.raw
@@ -369,13 +370,13 @@ export async function parse(
 
     if (line.startsWith('---')) {
       await slice(i)
-      pendingNested = line === '----'
+      pendingNested = line === NESTED_SEPARATOR
       if (pendingNested)
         start = contentStart = i + 1
 
       const next = lines[i + 1]
       // found frontmatter, skip next dash
-      if ((line[3] !== '-' || pendingNested) && next?.trim()) {
+      if (line[3] !== '-' && next?.trim()) {
         start = i
         for (i += 1; i < lines.length; i++) {
           if (lines[i].trimEnd() === '---')
@@ -458,13 +459,13 @@ export function parseSync(
 
     if (line.startsWith('---')) {
       slice(i)
-      pendingNested = line === '----'
+      pendingNested = line === NESTED_SEPARATOR
       if (pendingNested)
         start = contentStart = i + 1
 
       const next = lines[i + 1]
       // found frontmatter, skip next dash
-      if ((line[3] !== '-' || pendingNested) && next?.trim()) {
+      if (line[3] !== '-' && next?.trim()) {
         start = i
         for (i += 1; i < lines.length; i++) {
           if (lines[i].trimEnd() === '---')

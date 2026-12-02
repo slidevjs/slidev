@@ -80,10 +80,8 @@ layout: z
 ---
 c
 ----
-
 d
 ----
-
 e
 
 ---
@@ -96,7 +94,7 @@ f
     expect(data.slides[2].frontmatter)
       .toEqual({ layout: 'z' })
     expect(data.slides[3].frontmatter)
-      .toEqual({ nested: true })
+      .toEqual({ })
   })
 
   it('parse section matter', async () => {
@@ -272,15 +270,15 @@ b
     expect(data.slides.map(s => s.content.trim())).toEqual(['a', 'hidden\n-->\n\nb'])
   })
 
-  it('parse ---- vertical separator', async () => {
+  it('parses the --- nested separator', async () => {
     const data = await parse(`
 # Column 1
 
-----
+--- nested
 
 # Sub-slide 1A
 
-----
+--- nested
 
 # Sub-slide 1B
 
@@ -288,7 +286,7 @@ b
 
 # Column 2
 
-----
+--- nested
 
 # Sub-slide 2A
 
@@ -306,12 +304,11 @@ b
         true,
         undefined,
       ])
-    // Explicit nested: true in frontmatter overrides nothing
     expect(data.slides[1].frontmatter).toEqual({ nested: true })
   })
 
   it.each([parse, parseSync])('preserves vertical separators when saving edited notes (%#)', async (parseMarkdown) => {
-    const markdown = '# Topic\n\n----\n\n# Detail\n\n----\nlayout: center\n---\n\n# More detail\n\n---\n\n# Next topic\n'
+    const markdown = '# Topic\n\n--- nested\n\n# Detail\n\n--- nested\nlayout: center\n---\n\n# More detail\n\n---\n\n# Next topic\n'
     const data = await parseMarkdown(markdown, 'file.md')
     expect(data.slides[2].frontmatter).toEqual({ layout: 'center', nested: true })
     expect(stringify(data)).toBe(markdown)
@@ -322,8 +319,15 @@ b
     expect(reloaded.slides.map(s => s.frontmatter.nested)).toEqual([undefined, true, true, undefined])
     expect(reloaded.slides[1].note).toBe('Edited note')
     expect(reloaded.slides[2].frontmatter.layout).toBe('center')
-    expect(saved.match(/^----$/gm)).toHaveLength(2)
-    expect(saved).toContain('----\nlayout: center\n---')
+    expect(saved.match(/^--- nested$/gm)).toHaveLength(2)
+    expect(saved).toContain('--- nested\nlayout: center\n---')
+  })
+
+  it.each([parse, parseSync])('preserves a nested separator on the first slide of a file (%#)', async (parseMarkdown) => {
+    const markdown = '--- nested\n\n# Detail\n'
+    const data = await parseMarkdown(markdown, 'detail.md')
+    expect(data.slides[0].frontmatter.nested).toBe(true)
+    expect(stringify(prettify(data))).toBe(markdown)
   })
 
   it('assigns grid coordinates after loading nested slides', async () => {
@@ -332,7 +336,7 @@ b
       userRoot,
       roots: [userRoot],
     }, filepath, {
-      [filepath]: '# Topic\n\n----\n\n# Detail\n\n---\n\n# Next topic\n\n---\nnested: true\n---\n\n# More detail\n',
+      [filepath]: '# Topic\n\n--- nested\n\n# Detail\n\n---\n\n# Next topic\n\n---\nnested: true\n---\n\n# More detail\n',
     })
     expect(data.slides.map(s => [s.gridCol, s.gridRow])).toEqual([
       [0, 0],
@@ -347,7 +351,7 @@ b
     expect(data.slides.map(s => s.content)).toEqual(['# First', '', '# Last'])
   })
 
-  it.each(['---\nsrc: ./minimal.md\nnested: true', '----\nsrc: ./minimal.md'])('nests every imported slide with %s', async (frontmatter) => {
+  it.each(['---\nsrc: ./minimal.md\nnested: true', '--- nested\nsrc: ./minimal.md'])('nests every imported slide with %s', async (frontmatter) => {
     const filepath = resolve(userRoot, 'grid.md')
     const imported = resolve(userRoot, 'minimal.md')
     const data = await load({

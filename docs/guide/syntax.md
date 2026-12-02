@@ -38,7 +38,7 @@ Use UnoCSS classes and Vue components to style and enrich your slides:
 </div>
 ````
 
-You can also use `----` padded with a new line to create a nested slide below the previous slide. Nested slides form a two-dimensional grid: `---` starts a new column, while `----` starts the next row in the current column.
+Use `--- nested` on its own line to place a slide in the next row of the current column. Leave a blank line before the slide content. A regular `---` separator starts a new column.
 
 <!-- eslint-skip -->
 
@@ -47,7 +47,7 @@ You can also use `----` padded with a new line to create a nested slide below th
 
 Set up the tools and sample inputs.
 
-----
+--- nested
 
 # Check the environment
 
@@ -59,17 +59,17 @@ Run the sample with a known input.
 
 Follow an input through the program.
 
-----
+--- nested
 
 # Trace the result
 ```
 
-To configure a nested slide, put its frontmatter directly after `----` and close it with `---`:
+To configure a nested slide, put its frontmatter directly after `--- nested` and close it with `---`.
 
 <!-- eslint-skip -->
 
 ```md
-----
+--- nested
 title: More detail
 layout: center
 ---
@@ -77,7 +77,7 @@ layout: center
 # Nested Slide
 ```
 
-This is equivalent to setting `nested: true` in the frontmatter of a slide:
+You can also set `nested: true` in a slide's frontmatter.
 
 ```md
 ---
