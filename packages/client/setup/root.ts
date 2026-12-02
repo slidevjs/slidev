@@ -68,7 +68,7 @@ export default function setupRoot() {
 
     if (!shouldSend)
       return
-    if (isNotesViewer.value || isPrintMode.value)
+    if (!hasPrimarySlide.value || isNotesViewer.value || isPrintMode.value)
       return
     // we allow Presenter mode, or Viewer mode from trusted origins to update the shared state
     if (!isPresenter.value && !TRUST_ORIGINS.includes(location.host.split(':')[0]))

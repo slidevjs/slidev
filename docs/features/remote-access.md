@@ -43,7 +43,11 @@ deno run dev --remote
 
 ## Password Protection
 
-If you want to share your slides but don't want other people to access the presenter mode, you can pass a password to the option, i.e. `--remote=your_password`. Then the password is required when accessing the presenter mode.
+If you want to share your slides but don't want other people to access the presenter mode, clicker mode, or overview, you can pass a password to the option, i.e. `--remote=your_password`. Then the password is required when accessing those routes.
+
+## Mobile Clicker
+
+When `--remote` is enabled, open the remote control entry URL on your phone and choose **Clicker** (or visit `/clicker` directly) to turn your phone into a simplified two-button wireless clicker with speaker notes and timer.
 
 ## Remote Tunnel
 
