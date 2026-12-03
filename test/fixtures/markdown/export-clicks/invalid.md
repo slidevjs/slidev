@@ -17,3 +17,9 @@ exportClicks: false
 ---
 
 # Boolean
+
+---
+exportClicks: 3-1
+---
+
+# Reversed range

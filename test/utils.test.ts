@@ -53,6 +53,12 @@ describe('utils', () => {
     expect(resolveExportClicks([1.5, -1, 2], false)).toEqual([2])
     expect(resolveExportClicks('foo', true)).toBe(true)
     expect(resolveExportClicks('foo', false)).toBe(false)
+    expect(resolveExportClicks('3-3', false)).toEqual([
+      [3, 3],
+    ])
+    expect(resolveExportClicks('3-1', true)).toBe(true)
+    expect(resolveExportClicks('3-1', false)).toBe(false)
+    expect(resolveExportClicks('3-1,4', false)).toEqual([4])
 
     expect(validateExportClicks(undefined)).toBeUndefined()
     expect(validateExportClicks(true)).toBeUndefined()
@@ -62,6 +68,9 @@ describe('utils', () => {
     expect(validateExportClicks('foo')).toMatch(/Invalid `exportClicks` value "foo"/)
     expect(validateExportClicks(false)).toMatch(/Invalid `exportClicks` value false/)
     expect(validateExportClicks([1, 'two'])).toMatch(/Invalid `exportClicks` value \[1,"two"\]/)
+    expect(validateExportClicks('3-3')).toBeUndefined()
+    expect(validateExportClicks('3-1')).toMatch(/Invalid `exportClicks` value "3-1"/)
+    expect(validateExportClicks('3-1,4')).toMatch(/Invalid `exportClicks` value "3-1,4"/)
 
     expect(getExportClickSteps(false, 0, 3)).toEqual([3])
     expect(getExportClickSteps(true, 0, 3)).toEqual([0, 1, 2, 3])

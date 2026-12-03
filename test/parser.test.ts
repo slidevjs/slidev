@@ -801,6 +801,10 @@ Some content
         row: 14,
         message: expect.stringContaining('Invalid `exportClicks` value false'),
       },
+      {
+        row: 20,
+        message: expect.stringContaining('Invalid `exportClicks` value "3-1"'),
+      },
     ])
   })
 

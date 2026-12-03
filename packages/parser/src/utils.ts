@@ -68,6 +68,10 @@ function parseExportClicks(value: unknown): { steps: boolean | ExportClickStep[]
     if (end === undefined) {
       steps.push(+start)
     }
+    // a reversed range like `3-1` selects nothing
+    else if (end !== '' && +end < +start) {
+      invalid.push(part)
+    }
     else {
       steps.push([
         +start,

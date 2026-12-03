@@ -97,6 +97,12 @@ describe('usePrintClicks', () => {
     expect(pages({ exportClicks: [] }, true, 3)).toEqual([])
   })
 
+  it('ignores reversed ranges', () => {
+    expect(pages({ exportClicks: '3-1' }, false, 4)).toEqual([4])
+    expect(pages({ exportClicks: '3-1' }, true, 4)).toEqual([0, 1, 2, 3, 4])
+    expect(pages({ exportClicks: '3-1,4' }, false, 4)).toEqual([4])
+  })
+
   it('respects clicksStart', () => {
     expect(pages({ clicksStart: 1, exportClicks: true }, false, 3)).toEqual([1, 2, 3])
     expect(pages({
