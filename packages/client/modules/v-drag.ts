@@ -1,12 +1,19 @@
-import type { App } from 'vue'
+import type { App, CSSProperties } from 'vue'
 import type { DragElementState } from '../composables/useDragElements'
 import { watch } from 'vue'
 import { useDragElement } from '../composables/useDragElements'
 
+function applyContainerStyle(el: HTMLElement | SVGElement, style: CSSProperties) {
+  for (const [key, value] of Object.entries(style)) {
+    if (value)
+      Reflect.set(el.style, key, value)
+  }
+}
+
 export function createVDragDirective() {
   return {
     install(app: App) {
-      app.directive<HTMLElement & { draggingState: DragElementState }>('drag', {
+      app.directive<(HTMLElement | SVGElement) & { draggingState: DragElementState }>('drag', {
         // @ts-expect-error extra prop
         name: 'v-drag',
 
@@ -19,15 +26,16 @@ export function createVDragDirective() {
           state.container.value = el
           el.draggingState = state
           el.dataset.dragId = state.dragId
-          state.watchStopHandles.push(
-            watch(state.containerStyle, (style) => {
-              for (const [k, v] of Object.entries(style)) {
-                if (v)
-                  el.style[k as any] = v as any
-              }
-            }, { immediate: true }),
-          )
           el.addEventListener('dblclick', state.startDragging)
+        },
+        beforeMount(el) {
+          const state = el.draggingState
+          state.watchStopHandles.push(
+            watch(state.containerStyle, style => applyContainerStyle(el, style), { immediate: true }),
+          )
+        },
+        updated(el) {
+          applyContainerStyle(el, el.draggingState.containerStyle.value)
         },
         mounted(el) {
           el.draggingState.mounted()

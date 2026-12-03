@@ -243,3 +243,22 @@ url: about:blank
   <v-click mount at="4" animation="up"><div class="cy-mount-f">F</div></v-click>
   <template v-click.mount="4"><div class="cy-mount-g">G</div><div class="cy-mount-h">H</div></template>
 </div>
+
+---
+routeAlias: automatic-drag-width
+zoom: 1.25
+dragPos:
+  auto-width: 400,220,_,60
+---
+
+# Automatic drag width
+
+<div id="drag-directive" v-drag="[120,180,NaN,NaN]" class="border-2 p-2" style="zoom: 1.25"><span>Short</span></div>
+
+<v-drag id="drag-component" pos="120,300,_,_,25">Component width</v-drag>
+
+<div id="drag-frontmatter" v-drag="'auto-width'" style="width: 120px">Frontmatter width</div>
+
+<div id="drag-fixed" v-drag="[400,300,100,NaN]">Fixed width</div>
+
+<svg id="drag-svg" viewBox="0 0 100 50" v-drag="[650,150,100,NaN]"><rect width="80" height="35" fill="red" /></svg>

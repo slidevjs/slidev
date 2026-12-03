@@ -14,18 +14,46 @@ import { useDynamicSlideInfo } from './useSlideInfo'
 const RE_NEWLINE = /\r?\n/g
 const RE_POS_ATTR = /pos=".*?"/
 
+type DragContainer = HTMLElement | SVGElement
+
 /**
  * The effective `zoom` of the element itself (e.g. from a UnoCSS class).
  * CSS zoom scales the element's box, which would otherwise offset the drag box.
  */
-function getElementZoom(el: HTMLElement): number {
-  const raw = getComputedStyle(el).getPropertyValue('zoom')
+function getElementZoom(style: CSSStyleDeclaration): number {
+  const raw = style.getPropertyValue('zoom')
   const zoom = Number.parseFloat(raw) / (raw.endsWith('%')
     ? 100
     : 1)
   if (!Number.isFinite(zoom) || zoom <= 0)
     return 1
   return zoom
+}
+
+function getLayoutSize(el: DragContainer, style: CSSStyleDeclaration) {
+  if ('offsetWidth' in el)
+    return { width: el.offsetWidth, height: el.offsetHeight }
+
+  if (!el.getClientRects().length)
+    return { width: 0, height: 0 }
+
+  if (!(el instanceof SVGSVGElement) || el.ownerSVGElement) {
+    return el instanceof SVGGraphicsElement
+      ? el.getBBox()
+      : { width: 0, height: 0 }
+  }
+
+  // An outer SVG's CSS viewport can be larger than the shapes inside it.
+  const pixels = (value: string) => Number.parseFloat(value) || 0
+  const width = pixels(style.width)
+  const height = pixels(style.height)
+  if (style.boxSizing === 'border-box')
+    return { width, height }
+
+  return {
+    width: width + pixels(style.paddingLeft) + pixels(style.paddingRight) + pixels(style.borderLeftWidth) + pixels(style.borderRightWidth),
+    height: height + pixels(style.paddingTop) + pixels(style.paddingBottom) + pixels(style.borderTopWidth) + pixels(style.borderBottomWidth),
+  }
 }
 
 export type DragElementDataSource = 'frontmatter' | 'prop' | 'directive'
@@ -171,40 +199,59 @@ export function useDragElement(directive: DirectiveBinding | null, posRaw?: stri
 
   const autoHeight = !isArrow && posRaw != null && !Number.isFinite(pos?.[3])
   pos ??= [Number.NaN, Number.NaN, 0]
-  const width = ref(pos[2])
-  const x0 = ref(pos[0] + pos[2] / 2)
+  const configuredWidth = ref(pos[2])
+  const autoWidth = computed(() => !isArrow && Number.isNaN(configuredWidth.value))
+  const actualWidth = ref(0)
+  const configuredX0 = ref(autoWidth.value
+    ? pos[0]
+    : pos[0] + pos[2] / 2)
+  const width = computed({
+    get: () => autoWidth.value ? actualWidth.value : configuredWidth.value,
+    set: (value) => {
+      // A manual resize switches to fixed width, which stores the center.
+      if (autoWidth.value)
+        configuredX0.value += actualWidth.value / 2
+      configuredWidth.value = value
+    },
+  })
+  const x0 = computed({
+    get: () => configuredX0.value + (autoWidth.value
+      ? actualWidth.value / 2
+      : 0),
+    set: value => configuredX0.value = value - (autoWidth.value
+      ? actualWidth.value / 2
+      : 0),
+  })
 
   const rotate = ref(isArrow
     ? 0
     : (pos[4] ?? 0))
-  const rotateRad = computed(() => rotate.value * Math.PI / 180)
-  const rotateSin = computed(() => Math.sin(rotateRad.value))
-  const rotateCos = computed(() => Math.cos(rotateRad.value))
-
-  const container = ref<HTMLElement>()
+  const container = ref<DragContainer>()
   const elementZoom = ref(1)
-  const bounds = ref({ left: 0, top: 0, width: 0, height: 0 })
   const actualHeight = ref(0)
-  function updateBounds() {
-    if (!container.value)
+  let resizeObserver: ResizeObserver | undefined
+  function updateSize() {
+    const el = container.value
+    if (!el)
       return
-    elementZoom.value = getElementZoom(container.value)
-    const rect = container.value.getBoundingClientRect()
-    bounds.value = {
-      left: rect.left / zoom.value,
-      top: rect.top / zoom.value,
-      width: rect.width / zoom.value,
-      height: rect.height / zoom.value,
-    }
-    actualHeight.value = ((bounds.value.width + bounds.value.height) / scale.value / (Math.abs(rotateSin.value) + Math.abs(rotateCos.value)) - width.value)
+    const style = getComputedStyle(el)
+    elementZoom.value = getElementZoom(style)
+    if (!autoWidth.value && !autoHeight)
+      return
+    // The layout box excludes rotation and the slide's transforms.
+    const size = getLayoutSize(el, style)
+    if (autoWidth.value)
+      actualWidth.value = size.width * elementZoom.value
+    if (autoHeight)
+      actualHeight.value = size.height * elementZoom.value
   }
-  watchStopHandles.push(watch(width, updateBounds, { flush: 'post' }))
+  watchStopHandles.push(watch(configuredWidth, updateSize, { flush: 'post' }))
 
   const configuredHeight = ref(pos[3] ?? 0)
   const height = autoHeight
     ? computed({
-        get: () => (autoHeight ? actualHeight.value : configuredHeight.value) || 0,
-        set: v => !autoHeight && (configuredHeight.value = v),
+        get: () => actualHeight.value,
+        set: () => {},
       })
     : configuredHeight
   const configuredY0 = autoHeight
@@ -216,18 +263,26 @@ export function useDragElement(directive: DirectiveBinding | null, posRaw?: stri
         set: v => configuredY0.value = v - height.value / 2,
       })
     : configuredY0
+  const left = computed(() => autoWidth.value
+    ? configuredX0.value
+    : x0.value - width.value / 2)
+  const top = computed(() => autoHeight
+    ? configuredY0.value
+    : y0.value - height.value / 2)
 
   const containerStyle = computed(() => {
     // x0/y0/width/height are in slide coordinates, while a `zoom` on the
     // element scales its box in the slide coordinate space as well
     const zoomScale = elementZoom.value
-    return Number.isFinite(x0.value)
+    return Number.isFinite(configuredX0.value)
       ? {
         position: 'absolute',
         zIndex: 100,
-        left: `${(x0.value - width.value / 2) / zoomScale}px`,
-        top: `${(y0.value - height.value / 2) / zoomScale}px`,
-        width: `${width.value / zoomScale}px`,
+        left: `${left.value / zoomScale}px`,
+        top: `${top.value / zoomScale}px`,
+        width: autoWidth.value
+          ? undefined
+          : `${width.value / zoomScale}px`,
         height: autoHeight
           ? undefined
           : `${height.value / zoomScale}px`,
@@ -242,24 +297,34 @@ export function useDragElement(directive: DirectiveBinding | null, posRaw?: stri
 
   watchStopHandles.push(
     watch(
-      [x0, y0, width, height, rotate],
-      ([x0, y0, w, h, r]) => {
-        let posStr = [x0 - w / 2, y0 - h / 2, w].map(Math.round).join()
-        if (autoHeight) {
-          posStr += dataSource === 'directive'
-            ? ',NaN'
-            : ',_'
-        }
-        else {
-          posStr += `,${Math.round(h)}`
-        }
+      [
+        left,
+        top,
+        configuredWidth,
+        configuredHeight,
+        rotate,
+      ],
+      ([x, y, w, h, r]) => {
+        const automaticSize = dataSource === 'directive'
+          ? 'NaN'
+          : '_'
+        const position = [
+          Math.round(x),
+          Math.round(y),
+          autoWidth.value
+            ? automaticSize
+            : Math.round(w),
+          autoHeight
+            ? automaticSize
+            : Math.round(h),
+        ]
         if (Math.round(r) !== 0)
-          posStr += `,${Math.round(r)}`
+          position.push(Math.round(r))
 
-        if (dataSource === 'directive')
-          posStr = `[${posStr}]`
-
-        updater.value(dragId, posStr, dataSource, markdownSource)
+        const posStr = position.join()
+        updater.value(dragId, dataSource === 'directive'
+          ? `[${posStr}]`
+          : posStr, dataSource, markdownSource)
       },
     ),
   )
@@ -281,22 +346,29 @@ export function useDragElement(directive: DirectiveBinding | null, posRaw?: stri
     watchStopHandles,
     dragging: computed((): boolean => activeDragElement.value === state),
     mounted() {
-      if (!enabled)
+      const el = container.value
+      if (!el || (!enabled && !autoWidth.value))
         return
-      updateBounds()
-      if (!posRaw) {
+      updateSize()
+      if (autoWidth.value || autoHeight) {
+        resizeObserver = new ResizeObserver(updateSize)
+        resizeObserver.observe(el, { box: 'border-box' })
+      }
+      if (enabled && !posRaw) {
         setTimeout(() => {
-          updateBounds()
-          x0.value = (bounds.value.left + bounds.value.width / 2 - slideLeft.value) / scale.value
-          y0.value = (bounds.value.top - slideTop.value) / scale.value
-          width.value = bounds.value.width / scale.value
-          height.value = bounds.value.height / scale.value
+          if (!el.isConnected)
+            return
+          updateSize()
+          const rect = el.getBoundingClientRect()
+          x0.value = ((rect.left + rect.width / 2) / zoom.value - slideLeft.value) / scale.value
+          y0.value = (rect.top / zoom.value - slideTop.value) / scale.value
+          width.value = rect.width / zoom.value / scale.value
+          height.value = rect.height / zoom.value / scale.value
         }, 100)
       }
     },
     unmounted() {
-      if (!enabled)
-        return
+      resizeObserver?.disconnect()
       state.stopDragging()
     },
     startDragging(): void {
@@ -304,7 +376,7 @@ export function useDragElement(directive: DirectiveBinding | null, posRaw?: stri
       // a stray double-click or double-tap would move an element on screen.
       if (!enabled || !(__DEV__ && __SLIDEV_FEATURE_EDITOR__))
         return
-      updateBounds()
+      updateSize()
       activeDragElement.value = state
     },
     stopDragging(): void {
