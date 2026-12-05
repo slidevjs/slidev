@@ -243,3 +243,33 @@ url: about:blank
   <v-click mount at="4" animation="up"><div class="cy-mount-f">F</div></v-click>
   <template v-click.mount="4"><div class="cy-mount-g">G</div><div class="cy-mount-h">H</div></template>
 </div>
+
+---
+layout: image-left
+image: '#2563eb'
+imageWidth: 30%
+---
+
+# Image left
+
+---
+layout: image-right
+image: '#2563eb'
+imageWidth: 30%
+---
+
+# Image right
+
+---
+layout: image-left
+image: '#2563eb'
+---
+
+# Image left with default width
+
+---
+layout: image-right
+image: '#2563eb'
+---
+
+# Image right with default width

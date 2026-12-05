@@ -6,6 +6,9 @@ const props = defineProps({
   image: {
     type: String,
   },
+  imageWidth: {
+    type: String,
+  },
   class: {
     type: String,
   },
@@ -19,7 +22,10 @@ const style = computed(() => handleBackground(props.image, false, props.backgrou
 </script>
 
 <template>
-  <div class="grid grid-cols-2 w-full h-full auto-rows-fr">
+  <div
+    class="grid grid-cols-2 w-full h-full auto-rows-fr"
+    :style="imageWidth ? { gridTemplateColumns: `minmax(0, 1fr) ${imageWidth}` } : undefined"
+  >
     <div class="slidev-layout default" :class="props.class">
       <slot />
     </div>

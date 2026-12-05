@@ -32,6 +32,8 @@ Use all the space of the screen to display the content.
 
 Shows an image on the left side of the screen, the content will be placed on the right side.
 
+In both `image-left` and `image-right`, `imageWidth` accepts a CSS length or percentage string, such as `320px` or `30%`. The default is `50%`. Use `0px` for a zero-width column.
+
 ### Usage
 
 ```yaml
@@ -40,6 +42,9 @@ layout: image-left
 
 # the image source
 image: /path/to/the/image
+
+# the image column width
+imageWidth: 30%
 
 # a custom class name to the content
 class: my-cool-content-on-the-right
@@ -58,6 +63,9 @@ layout: image-right
 
 # the image source
 image: /path/to/the/image
+
+# the image column width
+imageWidth: 30%
 
 # a custom class name to the content
 class: my-cool-content-on-the-left
