@@ -140,8 +140,8 @@ export async function load(
       )
 
       frontmatterOverride = {
-        ...slide.frontmatter,
         ...frontmatterOverride,
+        ...slide.frontmatter,
       }
       delete frontmatterOverride.src
 
@@ -178,8 +178,8 @@ export async function load(
     else {
       slides.push({
         frontmatter: {
-          ...slide.frontmatter,
           ...frontmatterOverride,
+          ...slide.frontmatter,
         },
         content: slide.content,
         revision: slide.revision,
