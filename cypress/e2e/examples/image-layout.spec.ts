@@ -11,14 +11,14 @@ context('Image layouts', () => {
       cy.viewport(980, 552)
       cy.visit(`/${page}`)
       cy.get('#slideshow .slidev-page-active .slidev-layout.default').should(([content]) => {
-        const layout = content.parentElement!.getBoundingClientRect()
+        const slide = content.closest('#slide-content')!.getBoundingClientRect()
         const image = side === 'left'
           ? content.previousElementSibling!
           : content.nextElementSibling!
         const rect = image.getBoundingClientRect()
 
-        expect(rect.width, 'image column width').to.be.closeTo(layout.width * fraction, 1)
-        expect(rect[side], 'outer edge of the image column').to.be.closeTo(layout[side], 1)
+        expect(rect.width, 'image column width').to.be.closeTo(slide.width * fraction, 1)
+        expect(rect[side], 'outer edge of the image column').to.be.closeTo(slide[side], 1)
       })
     })
   }
