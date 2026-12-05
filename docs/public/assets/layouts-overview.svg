@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1470" viewBox="0 0 1600 1470" role="img" aria-labelledby="title desc">
+<title id="title">Overview of Slidev built-in layouts</title>
+<desc id="desc">Schematic thumbnails showing the content placement of all 19 built-in layouts.</desc>
+<style>
+.card { fill: #ffffff; stroke: #d8dee8; stroke-width: 1; }
+.label { fill: #303846; font: 600 13px ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.small { fill: #687386; font-family: ui-sans-serif, system-ui, sans-serif; }
+.heading { fill: #303846; font: 700 18px ui-sans-serif, system-ui, sans-serif; }
+.muted { fill: #8a94a3; }
+.line { fill: #c8d0dc; }
+.title-line { fill: #8796aa; }
+.accent { fill: #4d8df6; }
+.divider { fill: #d8dee8; }
+.image { fill: #e3edf9; }
+.image-sun { fill: #f3c969; }
+.image-mountain { fill: #b8cde5; }
+.browser { fill: #f7f9fc; stroke: #d8dee8; }
+.browser-bar { stroke: #d8dee8; }
+.browser-dot { fill: #b9c3d0; }
+.full-bg { fill: #4d8df6; }
+.full-bg ~ .line { fill: #dce9ff; }
+.fact-text { fill: #3c7fe8; font: 700 30px ui-sans-serif, system-ui, sans-serif; }
+.quote-mark { fill: #4d8df6; font: 70px Georgia, serif; }
+.none-box { fill: #fafbfc; stroke: #c8d0dc; stroke-dasharray: 5 4; }
+</style>
+<g transform="translate(0,0)">
+<rect class="card" width="220" height="150" rx="8"/>
+<rect class="line" x="50" y="43" width="120" height="5" rx="2.5"/><rect class="line" x="50" y="57" width="88" height="5" rx="2.5"/><rect class="line" x="50" y="71" width="104" height="5" rx="2.5"/>
+<text class="label" x="12" y="136">center</text>
+</g>
+<g transform="translate(240,0)">
+<rect class="card" width="220" height="150" rx="8"/>
+<rect class="accent" x="20" y="27" width="34" height="4" rx="2"/><rect class="title-line" x="20" y="45" width="142" height="10" rx="5"/><rect class="line" x="20" y="67" width="104" height="5" rx="2.5"/><rect class="line" x="20" y="80" width="126" height="5" rx="2.5"/>
+<text class="label" x="12" y="136">cover</text>
+</g>
+<g transform="translate(480,0)">
+<rect class="card" width="220" height="150" rx="8"/>
+<rect class="title-line" x="20" y="24" width="78" height="8" rx="4"/><rect class="line" x="20" y="46" width="176" height="5" rx="2.5"/><rect class="line" x="20" y="58" width="154" height="5" rx="2.5"/><rect class="line" x="20" y="70" width="166" height="5" rx="2.5"/><rect class="line" x="20" y="82" width="112" height="5" rx="2.5"/>
+<text class="label" x="12" y="136">default</text>
+</g>
+<g transform="translate(720,0)">
+<rect class="card" width="220" height="150" rx="8"/>
+<text class="heading" x="110" y="62" font-size="18" text-anchor="middle">Thank you</text><rect class="line" x="65" y="80" width="90" height="5" rx="2.5"/><rect class="line" x="65" y="92" width="62" height="5" rx="2.5"/>
+<text class="label" x="12" y="136">end</text>
+</g>
+<g transform="translate(0,180)">
+<rect class="card" width="220" height="150" rx="8"/>
+<text class="fact-text" x="110" y="66" font-size="32" text-anchor="middle">92%</text><rect class="accent" x="72" y="82" width="76" height="4" rx="2"/>
+<text class="label" x="12" y="136">fact</text>
+</g>
+<g transform="translate(240,180)">
+<rect class="card" width="220" height="150" rx="8"/>
+<rect class="full-bg" x="12" y="12" width="196" height="96" rx="5"/><rect class="line" x="28" y="35" width="142" height="5" rx="2.5"/><rect class="line" x="28" y="49" width="112" height="5" rx="2.5"/><rect class="line" x="28" y="63" width="130" height="5" rx="2.5"/>
+<text class="label" x="12" y="136">full</text>
+</g>
+<g transform="translate(480,180)">
+<rect class="card" width="220" height="150" rx="8"/>
+<rect class="image" x="12" y="12" width="88" height="96" rx="5"/><circle class="image-sun" cx="80" cy="32" r="6"/><path class="image-mountain" d="M20 98 L43 55 L63 79 L75 65 L92 98 Z"/><rect class="title-line" x="112" y="28" width="78" height="7" rx="3.5"/><rect class="line" x="112" y="48" width="86" height="5" rx="2.5"/><rect class="line" x="112" y="60" width="76" height="5" rx="2.5"/><rect class="line" x="112" y="72" width="82" height="5" rx="2.5"/><rect class="line" x="112" y="84" width="58" height="5" rx="2.5"/>
+<text class="label" x="12" y="136">image-left</text>
+</g>
+<g transform="translate(720,180)">
+<rect class="card" width="220" height="150" rx="8"/>
+<rect class="title-line" x="20" y="28" width="78" height="7" rx="3.5"/><rect class="line" x="20" y="48" width="82" height="5" rx="2.5"/><rect class="line" x="20" y="60" width="72" height="5" rx="2.5"/><rect class="line" x="20" y="72" width="80" height="5" rx="2.5"/><rect class="line" x="20" y="84" width="54" height="5" rx="2.5"/><rect class="image" x="120" y="12" width="88" height="96" rx="5"/><circle class="image-sun" cx="188" cy="32" r="6"/><path class="image-mountain" d="M128 98 L151 55 L171 79 L183 65 L200 98 Z"/>
+<text class="label" x="12" y="136">image-right</text>
+</g>
+<g transform="translate(0,360)">
+<rect class="card" width="220" height="150" rx="8"/>
+<rect class="image" x="12" y="12" width="196" height="96" rx="5"/><circle class="image-sun" cx="188" cy="32" r="6"/><path class="image-mountain" d="M20 98 L81 55 L126 79 L153 65 L200 98 Z"/>
+<text class="label" x="12" y="136">image</text>
+</g>
+<g transform="translate(240,360)">
+<rect class="card" width="220" height="150" rx="8"/>
+<rect class="browser" x="12" y="12" width="92" height="96" rx="5"/><path class="browser-bar" d="M12 29 H104"/><circle class="browser-dot" cx="22" cy="20" r="2.5"/><circle class="browser-dot" cx="31" cy="20" r="2.5"/><circle class="browser-dot" cx="40" cy="20" r="2.5"/><rect class="line" x="22" y="41" width="68" height="5" rx="2.5"/><rect class="line" x="22" y="52" width="50" height="5" rx="2.5"/><rect class="line" x="22" y="63" width="60" height="5" rx="2.5"/><rect class="title-line" x="114" y="28" width="76" height="7" rx="3.5"/><rect class="line" x="114" y="48" width="82" height="5" rx="2.5"/><rect class="line" x="114" y="60" width="70" height="5" rx="2.5"/><rect class="line" x="114" y="72" width="78" height="5" rx="2.5"/><rect class="line" x="114" y="84" width="52" height="5" rx="2.5"/>
+<text class="label" x="12" y="136">iframe-left</text>
+</g>
+<g transform="translate(480,360)">
+<rect class="card" width="220" height="150" rx="8"/>
+<rect class="title-line" x="20" y="28" width="76" height="7" rx="3.5"/><rect class="line" x="20" y="48" width="80" height="5" rx="2.5"/><rect class="line" x="20" y="60" width="68" height="5" rx="2.5"/><rect class="line" x="20" y="72" width="76" height="5" rx="2.5"/><rect class="line" x="20" y="84" width="50" height="5" rx="2.5"/><rect class="browser" x="116" y="12" width="92" height="96" rx="5"/><path class="browser-bar" d="M116 29 H208"/><circle class="browser-dot" cx="126" cy="20" r="2.5"/><circle class="browser-dot" cx="135" cy="20" r="2.5"/><circle class="browser-dot" cx="144" cy="20" r="2.5"/><rect class="line" x="126" y="41" width="68" height="5" rx="2.5"/><rect class="line" x="126" y="52" width="50" height="5" rx="2.5"/><rect class="line" x="126" y="63" width="60" height="5" rx="2.5"/>
+<text class="label" x="12" y="136">iframe-right</text>
+</g>
+<g transform="translate(720,360)">
+<rect class="card" width="220" height="150" rx="8"/>
+<rect class="browser" x="12" y="12" width="196" height="96" rx="5"/><path class="browser-bar" d="M12 29 H208"/><circle class="browser-dot" cx="22" cy="20" r="2.5"/><circle class="browser-dot" cx="31" cy="20" r="2.5"/><circle class="browser-dot" cx="40" cy="20" r="2.5"/><rect class="line" x="22" y="41" width="172" height="5" rx="2.5"/><rect class="line" x="22" y="52" width="154" height="5" rx="2.5"/><rect class="line" x="22" y="63" width="164" height="5" rx="2.5"/>
+<text class="label" x="12" y="136">iframe</text>
+</g>
+<g transform="translate(0,540)">
+<rect class="card" width="220" height="150" rx="8"/>
+<rect class="accent" x="20" y="28" width="42" height="4" rx="2"/><rect class="title-line" x="20" y="45" width="132" height="9" rx="4.5"/><rect class="line" x="20" y="66" width="108" height="5" rx="2.5"/><rect class="line" x="20" y="78" width="86" height="5" rx="2.5"/><circle class="accent" cx="27" cy="96" r="7"/><rect class="line" x="40" y="93" width="74" height="5" rx="2.5"/>
+<text class="label" x="12" y="136">intro</text>
+</g>
+<g transform="translate(240,540)">
+<rect class="card" width="220" height="150" rx="8"/>
+<rect class="none-box" x="20" y="20" width="180" height="80" rx="4"/><text class="muted" x="110" y="64" font-size="11" text-anchor="middle">no preset styles</text>
+<text class="label" x="12" y="136">none</text>
+</g>
+<g transform="translate(480,540)">
+<rect class="card" width="220" height="150" rx="8"/>
+<text class="quote-mark" x="24" y="52" font-size="38" text-anchor="start">“</text><rect class="line" x="48" y="45" width="140" height="5" rx="2.5"/><rect class="line" x="48" y="58" width="118" height="5" rx="2.5"/><rect class="line" x="48" y="71" width="130" height="5" rx="2.5"/><rect class="accent" x="48" y="88" width="68" height="4" rx="2"/>
+<text class="label" x="12" y="136">quote</text>
+</g>
+<g transform="translate(720,540)">
+<rect class="card" width="220" height="150" rx="8"/>
+<text class="fact-text" x="22" y="67" font-size="30" text-anchor="start">01</text><rect class="title-line" x="82" y="39" width="104" height="9" rx="4.5"/><rect class="line" x="82" y="60" width="86" height="5" rx="2.5"/><rect class="line" x="82" y="72" width="68" height="5" rx="2.5"/>
+<text class="label" x="12" y="136">section</text>
+</g>
+<g transform="translate(0,720)">
+<rect class="card" width="220" height="150" rx="8"/>
+<text class="heading" x="110" y="48" font-size="17" text-anchor="middle">Make a bold</text><text class="heading" x="110" y="72" font-size="17" text-anchor="middle">statement.</text><rect class="accent" x="82" y="88" width="56" height="4" rx="2"/>
+<text class="label" x="12" y="136">statement</text>
+</g>
+<g transform="translate(240,720)">
+<rect class="card" width="220" height="150" rx="8"/>
+<rect class="divider" x="109" y="20" width="1" height="80" rx="40"/><rect class="title-line" x="20" y="25" width="62" height="7" rx="3.5"/><rect class="title-line" x="122" y="25" width="62" height="7" rx="3.5"/><rect class="line" x="20" y="46" width="76" height="5" rx="2.5"/><rect class="line" x="20" y="58" width="68" height="5" rx="2.5"/><rect class="line" x="20" y="70" width="72" height="5" rx="2.5"/><rect class="line" x="20" y="82" width="50" height="5" rx="2.5"/><rect class="line" x="122" y="46" width="76" height="5" rx="2.5"/><rect class="line" x="122" y="58" width="64" height="5" rx="2.5"/><rect class="line" x="122" y="70" width="70" height="5" rx="2.5"/><rect class="line" x="122" y="82" width="48" height="5" rx="2.5"/>
+<text class="label" x="12" y="136">two-cols</text>
+</g>
+<g transform="translate(480,720)">
+<rect class="card" width="220" height="150" rx="8"/>
+<rect class="title-line" x="20" y="22" width="126" height="8" rx="4"/><rect class="divider" x="20" y="43" width="180" height="1" rx="0.5"/><rect class="divider" x="109" y="53" width="1" height="49" rx="24.5"/><rect class="line" x="20" y="61" width="76" height="5" rx="2.5"/><rect class="line" x="20" y="73" width="68" height="5" rx="2.5"/><rect class="line" x="20" y="85" width="60" height="5" rx="2.5"/><rect class="line" x="122" y="61" width="76" height="5" rx="2.5"/><rect class="line" x="122" y="73" width="64" height="5" rx="2.5"/><rect class="line" x="122" y="85" width="56" height="5" rx="2.5"/>
+<text class="label" x="12" y="136">two-cols-header</text>
+</g>
+</svg>
