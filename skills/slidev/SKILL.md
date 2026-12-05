@@ -135,7 +135,7 @@ Presenter notes go here
 | Comark syntax | `comark: true` + `{style="color:red"}` | [syntax-comark](references/syntax-comark.md) |
 | Block frontmatter | `` ```yaml `` instead of `---` | [syntax-block-frontmatter](references/syntax-block-frontmatter.md) |
 | Import slides | `src: ./other.md` | [syntax-importing-slides](references/syntax-importing-slides.md) |
-| Merge frontmatter | Main entry wins | [syntax-frontmatter-merging](references/syntax-frontmatter-merging.md) |
+| Merge frontmatter | Imported entry wins | [syntax-frontmatter-merging](references/syntax-frontmatter-merging.md) |
 
 ### Presenter & Recording
 

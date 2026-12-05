@@ -5,7 +5,7 @@ description: Priority rules when importing slides with conflicting frontmatter
 
 # Frontmatter Merging
 
-When importing slides, frontmatter from main entry takes priority.
+When importing slides, frontmatter from main entry can be overrided by the imported file for each slide.
 
 ## Example
 
@@ -35,7 +35,7 @@ Cover Page
 ```md
 ---
 layout: cover
-background: https://sli.dev/bar.png  # main entry wins
+background: https://sli.dev/foo.png  # imported entry wins
 class: text-center
 ---
 
@@ -46,4 +46,4 @@ Cover Page
 
 ## Priority Rule
 
-Main entry > Imported file for duplicate keys.
+Main entry **<** Imported file for duplicate keys.

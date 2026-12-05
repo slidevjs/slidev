@@ -9,7 +9,7 @@ description: |
 
 # Frontmatter Merging
 
-You can provide frontmatter instructions from both your main entry and external markdown pages. If there are duplicate keys in them, the ones from the **main entry have the higher priority**. For example:
+You can provide frontmatter instructions from both your main entry and external markdown pages. If there are duplicate keys in them, the ones from the **latest imported entry have the higher priority**. For example:
 
 ::: code-group
 
@@ -39,7 +39,7 @@ They will end up being equivalent to the following page:
 ```md
 ---
 layout: cover
-background: https://sli.dev/bar.png // [!code highlight]
+background: https://sli.dev/foo.png // [!code highlight]
 class: text-center
 ---
 

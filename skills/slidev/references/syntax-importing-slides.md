@@ -57,4 +57,4 @@ src: ./pages/toc.md
 
 ## Frontmatter Priority
 
-Main entry frontmatter overrides imported file frontmatter for duplicate keys.
+Main entry frontmatter is ovverrided by the imported file frontmatter for duplicate keys.
