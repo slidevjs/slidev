@@ -67,8 +67,6 @@ wakeLock: true
 # enable PWA support to precache assets for offline use, can be boolean, 'dev' or 'build'
 # Learn more: https://sli.dev/features/pwa.html
 pwa: false
-# take snapshot for each slide in the overview
-overviewSnapshots: false
 # router mode for vue-router, can be "history", "hash", or "memory"
 routerMode: history
 # ignore duplicate forward navigation within this many milliseconds (0 disables it)
