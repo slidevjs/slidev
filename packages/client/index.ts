@@ -1,7 +1,7 @@
 /**
  * This file is the public APIs that you might use in your app.
  *
- * The other files despite they are accessable, are not meant to be used directly, breaking changes might happen.
+ * The other files despite they are accessible, are not meant to be used directly, breaking changes might happen.
  */
 
 export { useDarkMode } from './composables/useDarkMode'

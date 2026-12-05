@@ -44,7 +44,7 @@ export interface SlidevContextNav {
   navDirection: Ref<number>
   /** The direction of the clicks, 1 for forward, -1 for backward */
   clicksDirection: Ref<number>
-  /** Utility function for open file in editor, only avaible in dev mode  */
+  /** Utility function for open file in editor, only available in dev mode  */
   openInEditor: (url?: string) => Promise<boolean>
 
   /** Go to next click */
