@@ -1,6 +1,54 @@
+import type { KatexOptions } from 'katex'
+import katex from 'katex'
 import MarkdownExit from 'markdown-exit'
-import { expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { compileTemplate } from 'vue/compiler-sfc'
 import MarkdownItKatex from './katex'
+
+const KATEX_CUSTOM_ELEMENTS = new Set([
+  'annotation',
+  'math',
+  'menclose',
+  'mfrac',
+  'mglyph',
+  'mi',
+  'mlabeledtr',
+  'mn',
+  'mo',
+  'mover',
+  'mpadded',
+  'mphantom',
+  'mroot',
+  'mrow',
+  'mspace',
+  'msqrt',
+  'mstyle',
+  'msub',
+  'msubsup',
+  'msup',
+  'mtable',
+  'mtd',
+  'mtext',
+  'mtr',
+  'munder',
+  'munderover',
+  'semantics',
+])
+
+function compileSlideTemplate(html: string) {
+  return compileTemplate({
+    source: `<div>${html}</div>`,
+    filename: 'slide.vue',
+    id: 'slide',
+    compilerOptions: {
+      isCustomElement: tag => KATEX_CUSTOM_ELEMENTS.has(tag),
+    },
+  })
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 it('inline math', async () => {
   const md = MarkdownExit()
@@ -34,4 +82,151 @@ it('not transform in code block', async () => {
     </code></pre>
     "
   `)
+})
+
+describe('error fallback', () => {
+  it('escapes HTML and Vue mustaches in invalid inline math', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const md = MarkdownExit({ html: true })
+    md.use(MarkdownItKatex, { strict: false })
+
+    const result = await md.renderAsync([
+      '$\\fracc{a<b & "c">d}{e}$',
+      '',
+      '$\\fracc{{1+}}{2}$',
+      '',
+      '$\\fracc{{{x}}}{</p><div>}$',
+    ].join('\n'))
+
+    expect(result).toContain('\\fracc{a&lt;b &amp; &quot;c&quot;&gt;d}{e}')
+    expect(result).toContain('\\fracc&lbrace;&lbrace;1+}}{2}')
+    expect(result).toContain('\\fracc&lbrace;&lbrace;{x}}}{&lt;/p&gt;&lt;div&gt;}')
+    expect(result).not.toContain('&amp;lbrace;')
+
+    const compiled = compileSlideTemplate(result)
+    expect(compiled.errors).toEqual([])
+    expect(compiled.code).not.toContain('_ctx.x')
+    expect(warn).toHaveBeenCalledTimes(3)
+  })
+
+  it('escapes HTML and Vue mustaches in invalid block math and keeps <p> wrapper', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const md = MarkdownExit({ html: true })
+    md.use(MarkdownItKatex, { strict: false })
+
+    const result = await md.renderAsync([
+      '$$',
+      '\\fracc{a<b}{c}',
+      '$$',
+      '',
+      '$$',
+      '\\fracc{{1+}}{2}',
+      '$$',
+    ].join('\n'))
+
+    expect(result).toContain('<KaTexBlockWrapper  :ranges=\'[]\'><p>\\fracc{a&lt;b}{c}\n</p></KaTexBlockWrapper>')
+    expect(result).toContain('<KaTexBlockWrapper  :ranges=\'[]\'><p>\\fracc&lbrace;&lbrace;1+}}{2}\n</p></KaTexBlockWrapper>')
+    expect(result).not.toContain('&amp;lbrace;')
+
+    const compiled = compileSlideTemplate(result)
+    expect(compiled.errors).toEqual([])
+    expect(warn).toHaveBeenCalledTimes(2)
+  })
+
+  it('warns by default when throwOnError is omitted or true', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    const cases: KatexOptions[] = [
+      {},
+      { strict: false },
+      { throwOnError: true },
+    ]
+    for (const options of cases) {
+      warn.mockClear()
+      const md = MarkdownExit({ html: true })
+      md.use(MarkdownItKatex, options)
+
+      await md.renderAsync('$\\badcmd{x}$\n\n$$\n\\badcmd{y}\n$$')
+      expect(warn).toHaveBeenCalledTimes(2)
+    }
+  })
+
+  it('respects throwOnError: false without warning and produces valid Vue template', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const md = MarkdownExit({ html: true })
+    md.use(MarkdownItKatex, { strict: false, throwOnError: false })
+
+    const result = await md.renderAsync('$\\fracc{a<b}{c}$\n\n$$\n\\fracc{{1+}}{2}\n$$')
+
+    expect(warn).not.toHaveBeenCalled()
+    expect(result).toContain('class="katex"')
+    const compiled = compileSlideTemplate(result)
+    expect(compiled.errors).toEqual([])
+  })
+
+  it('suppresses warning on unexpected errors when throwOnError is false while still escaping fallback', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(katex, 'renderToString').mockImplementationOnce(() => {
+      throw new Error('unexpected render failure')
+    })
+
+    const md = MarkdownExit({ html: true })
+    md.use(MarkdownItKatex, { throwOnError: false })
+
+    const result = await md.renderAsync('$a<b {{x}}$')
+
+    expect(warn).not.toHaveBeenCalled()
+    expect(result).toContain('a&lt;b &lbrace;&lbrace;x}}')
+    const compiled = compileSlideTemplate(result)
+    expect(compiled.errors).toEqual([])
+  })
+})
+
+describe('options handling', () => {
+  it('does not mutate shared or frozen options across inline and block renders', async () => {
+    const sharedOptions: KatexOptions = Object.freeze({ strict: false })
+    const md = MarkdownExit({ html: true })
+    md.use(MarkdownItKatex, sharedOptions)
+
+    const inlineHtml = await md.renderAsync('$x^2$')
+    const blockHtml = await md.renderAsync('$$\nx^2\n$$')
+
+    expect(inlineHtml).toContain('class="katex"')
+    expect(inlineHtml).not.toContain('katex-display')
+    expect(blockHtml).toContain('katex-display')
+    expect('displayMode' in sharedOptions).toBe(false)
+  })
+
+  it('keeps caller displayMode intact while enforcing inline and block modes', async () => {
+    const sharedOptions: KatexOptions = { displayMode: true }
+    const md = MarkdownExit({ html: true })
+    md.use(MarkdownItKatex, sharedOptions)
+
+    const inlineHtml = await md.renderAsync('$x^2$')
+    const blockHtml = await md.renderAsync('$$\nx^2\n$$')
+
+    expect(inlineHtml).not.toContain('katex-display')
+    expect(blockHtml).toContain('katex-display')
+    expect(sharedOptions.displayMode).toBe(true)
+  })
+
+  it('preserves shared macros across expressions', async () => {
+    const sharedOptions: KatexOptions = { strict: false, macros: {} }
+    const md = MarkdownExit({ html: true })
+    md.use(MarkdownItKatex, sharedOptions)
+
+    const result = await md.renderAsync('$\\gdef\\foo{x^2}$\n\n$$\n\\foo\n$$')
+
+    expect(result).toContain('<msup><mi>x</mi><mn>2</mn></msup>')
+    expect('displayMode' in sharedOptions).toBe(false)
+  })
+
+  it('works when options are omitted', async () => {
+    const md = MarkdownExit({ html: true })
+    md.use(MarkdownItKatex)
+
+    const result = await md.renderAsync('Inline $x^2$ and block:\n\n$$\ny^2\n$$')
+    expect(result).toContain('class="katex"')
+    expect(result).toContain('katex-display')
+  })
 })

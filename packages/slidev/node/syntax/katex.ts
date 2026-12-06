@@ -182,36 +182,23 @@ const math_block: RuleBlock = function (state, start, end, silent) {
   return true
 }
 
-export default function MarkdownItKatex(md: MarkdownExit, options: KatexOptions) {
+export default function MarkdownItKatex(md: MarkdownExit, options: KatexOptions = {}) {
+  const katexOptions = options ?? {}
+
   // set KaTeX as the renderer for markdown-it-simplemath
-  const katexInline = function (latex: string) {
-    options.displayMode = false
+  const renderKatex = function (latex: string, displayMode: boolean) {
     try {
-      return escapeVueInCode(katex.renderToString(latex, options))
+      return escapeVueInCode(katex.renderToString(latex, { ...katexOptions, displayMode }))
     }
     catch (error) {
-      if (options.throwOnError)
-
+      if (katexOptions.throwOnError !== false)
         console.warn(error)
-      return latex
+      return escapeVueInCode(md.utils.escapeHtml(latex))
     }
   }
 
   const inlineRenderer = function (tokens: any, idx: number) {
-    return katexInline(tokens[idx].content)
-  }
-
-  const katexBlock = function (latex: string) {
-    options.displayMode = true
-    try {
-      return `<p>${escapeVueInCode(katex.renderToString(latex, options))}</p>`
-    }
-    catch (error) {
-      if (options.throwOnError)
-
-        console.warn(error)
-      return latex
-    }
+    return renderKatex(tokens[idx].content, false)
   }
 
   const blockRenderer = function (tokens: Token[], idx: number) {
@@ -221,7 +208,7 @@ export default function MarkdownItKatex(md: MarkdownExit, options: KatexOptions)
     const optionsProp = options
       ? `v-bind="${options}"`
       : ''
-    return `<KaTexBlockWrapper ${optionsProp} :ranges='${JSON.stringify(ranges)}'>${katexBlock(tokens[idx].content)}</KaTexBlockWrapper>\n`
+    return `<KaTexBlockWrapper ${optionsProp} :ranges='${JSON.stringify(ranges)}'><p>${renderKatex(tokens[idx].content, true)}</p></KaTexBlockWrapper>\n`
   }
 
   md.inline.ruler.after('escape', 'math_inline', math_inline)
