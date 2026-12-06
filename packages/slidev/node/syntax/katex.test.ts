@@ -5,44 +5,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { compileTemplate } from 'vue/compiler-sfc'
 import MarkdownItKatex from './katex'
 
-const KATEX_CUSTOM_ELEMENTS = new Set([
-  'annotation',
-  'math',
-  'menclose',
-  'mfrac',
-  'mglyph',
-  'mi',
-  'mlabeledtr',
-  'mn',
-  'mo',
-  'mover',
-  'mpadded',
-  'mphantom',
-  'mroot',
-  'mrow',
-  'mspace',
-  'msqrt',
-  'mstyle',
-  'msub',
-  'msubsup',
-  'msup',
-  'mtable',
-  'mtd',
-  'mtext',
-  'mtr',
-  'munder',
-  'munderover',
-  'semantics',
-])
-
 function compileSlideTemplate(html: string) {
   return compileTemplate({
     source: `<div>${html}</div>`,
     filename: 'slide.vue',
     id: 'slide',
-    compilerOptions: {
-      isCustomElement: tag => KATEX_CUSTOM_ELEMENTS.has(tag),
-    },
   })
 }
 
