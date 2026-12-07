@@ -10,6 +10,11 @@
   }
 }
 
+.slidev-vclick-display-collapse.slidev-vclick-target {
+  transition-property: all, display;
+  transition-behavior: allow-discrete;
+}
+
 .slidev-vclick-hidden {
   opacity: 0 !important;
   pointer-events: none !important;
@@ -46,6 +51,40 @@
 
 .slidev-vclick-display-none {
   display: none !important;
+}
+
+.slidev-vclick-display-collapse.slidev-vclick-hidden {
+  display: none !important;
+}
+
+@starting-style {
+  .slidev-vclick-display-collapse.slidev-vclick-display-ready.slidev-vclick-target:not(.slidev-vclick-hidden) {
+    opacity: 0;
+  }
+
+  .slidev-vclick-display-collapse.slidev-vclick-display-ready.slidev-vclick-target.slidev-vclick-anim-fade:not(.slidev-vclick-hidden) {
+    opacity: 0.5;
+  }
+
+  .slidev-vclick-display-collapse.slidev-vclick-display-ready.slidev-vclick-target.slidev-vclick-anim-up:not(.slidev-vclick-hidden) {
+    translate: 0 20px;
+  }
+
+  .slidev-vclick-display-collapse.slidev-vclick-display-ready.slidev-vclick-target.slidev-vclick-anim-down:not(.slidev-vclick-hidden) {
+    translate: 0 -20px;
+  }
+
+  .slidev-vclick-display-collapse.slidev-vclick-display-ready.slidev-vclick-target.slidev-vclick-anim-left:not(.slidev-vclick-hidden) {
+    translate: 20px 0;
+  }
+
+  .slidev-vclick-display-collapse.slidev-vclick-display-ready.slidev-vclick-target.slidev-vclick-anim-right:not(.slidev-vclick-hidden) {
+    translate: -20px 0;
+  }
+
+  .slidev-vclick-display-collapse.slidev-vclick-display-ready.slidev-vclick-target.slidev-vclick-anim-scale:not(.slidev-vclick-hidden) {
+    scale: 0.9;
+  }
 }
 
 /* No longer used, but kept for backward compatibility */
