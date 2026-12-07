@@ -8,29 +8,43 @@ Note that <LinkInline link="guide/theme-addon" /> may provide additional layouts
 
 Displays the content in the middle of the screen.
 
+<LayoutIllustration name="center" />
+
 ## `cover`
 
 Used to display the cover page for the presentation, may contain the presentation title, contextualization, etc.
+
+<LayoutIllustration name="cover" />
 
 ## `default`
 
 The most basic layout, to display any kind of content.
 
+<LayoutIllustration name="default" />
+
 ## `end`
 
 The final page for the presentation.
+
+<LayoutIllustration name="end" />
 
 ## `fact`
 
 To show some fact or data with a lot of prominence on the screen.
 
+<LayoutIllustration name="fact" />
+
 ## `full`
 
 Use all the space of the screen to display the content.
 
+<LayoutIllustration name="full" />
+
 ## `image-left`
 
 Shows an image on the left side of the screen, the content will be placed on the right side.
+
+<LayoutIllustration name="image-left" />
 
 ### Usage
 
@@ -50,6 +64,8 @@ class: my-cool-content-on-the-right
 
 Shows an image on the right side of the screen, the content will be placed on the left side.
 
+<LayoutIllustration name="image-right" />
+
 ### Usage
 
 ```yaml
@@ -67,6 +83,8 @@ class: my-cool-content-on-the-left
 ## `image`
 
 Shows an image as the main content of the page.
+
+<LayoutIllustration name="image" />
 
 ### Usage
 
@@ -101,6 +119,8 @@ backgroundSize: 20em 70%
 
 Shows a web page on the left side of the screen, the content will be placed on the right side.
 
+<LayoutIllustration name="iframe-left" />
+
 ### Usage
 
 ```yaml
@@ -118,6 +138,8 @@ class: my-cool-content-on-the-right
 ## `iframe-right`
 
 Shows a web page on the right side of the screen, the content will be placed on the left side.
+
+<LayoutIllustration name="iframe-right" />
 
 ### Usage
 
@@ -137,6 +159,8 @@ class: my-cool-content-on-the-left
 
 Shows a web page as the main content of the page.
 
+<LayoutIllustration name="iframe" />
+
 ### Usage
 
 ```yaml
@@ -152,25 +176,37 @@ url: https://github.com/slidevjs/slidev
 
 To introduce the presentation, usually with the presentation title, a short description, the author, etc.
 
+<LayoutIllustration name="intro" />
+
 ## `none`
 
 A layout without any existing styling.
+
+<LayoutIllustration name="none" />
 
 ## `quote`
 
 To display a quotation with prominence.
 
+<LayoutIllustration name="quote" />
+
 ## `section`
 
 Used to mark the beginning of a new presentation section.
+
+<LayoutIllustration name="section" />
 
 ## `statement`
 
 Make an affirmation/statement as the main page content.
 
+<LayoutIllustration name="statement" />
+
 ## `two-cols`
 
 Separates the page content in two columns.
+
+<LayoutIllustration name="two-cols" />
 
 ### Usage
 
@@ -193,6 +229,8 @@ This shows on the right
 ## `two-cols-header`
 
 Separates the upper and lower lines of the page content, and the second line separates the left and right columns.
+
+<LayoutIllustration name="two-cols-header" />
 
 ### Usage
 
