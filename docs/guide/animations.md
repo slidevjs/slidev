@@ -277,6 +277,20 @@ For the components, use the `mount` prop:
 <v-after mount> Mounted together with the previous click </v-after>
 ```
 
+### Remove hidden elements from layout {#display-none}
+
+By default, a hidden `v-click` element keeps its space in the layout. Add the `display-none` modifier or prop to remove that space while keeping the element mounted:
+
+```md
+<p>Before</p>
+<p v-click.display-none>Inserted on click</p>
+<p>After</p>
+
+<v-click display-none>Inserted on click</v-click>
+```
+
+The content moves the following elements when it appears and collapses out of the layout when hidden. Click animation presets still apply; the element is removed from layout after its hide transition finishes. This option keeps component state while hidden. Use `mount` when you want the content unmounted instead.
+
 Positions work the same way as without `.mount`, including relative values and ranges. [Animation presets](#click-animation-presets) work too: the element is mounted with the hidden styles (`opacity: 0`), and they are removed on the next frame, so it animates in like a normal `v-click`. When it's hidden again, the content is unmounted on the click, and its element is removed once it has transitioned back to the hidden styles. Hidden elements don't take up space, and lifecycle hooks such as `@vue:mounted` and `@vue:unmounted` run at the click:
 
 ```md

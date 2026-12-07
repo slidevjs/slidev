@@ -4,6 +4,8 @@ import { computed, watchEffect } from 'vue'
 import {
   CLASS_VCLICK_ANIMATION_PREFIX,
   CLASS_VCLICK_CURRENT,
+  CLASS_VCLICK_DISPLAY_COLLAPSE,
+  CLASS_VCLICK_DISPLAY_READY,
   CLASS_VCLICK_HIDDEN,
   CLASS_VCLICK_HIDDEN_EXP,
   CLASS_VCLICK_PRIOR,
@@ -15,6 +17,15 @@ import { configs } from '../env'
 import { directiveInject } from '../utils'
 
 const RE_WHITESPACE_OR_COMMA = /[\s,]+/
+
+function syncDisplayCollapse(el: HTMLElement, dir: DirectiveBinding<RawAtValue>, hidden: boolean) {
+  if (!dir.modifiers['display-none'])
+    return
+
+  el.classList.add(CLASS_VCLICK_DISPLAY_COLLAPSE)
+  if (hidden)
+    el.classList.add(CLASS_VCLICK_DISPLAY_READY)
+}
 
 function syncAnimationClasses(el: HTMLElement, animations: string[]) {
   const targetClasses = animations.map(a => `${CLASS_VCLICK_ANIMATION_PREFIX}${a}`)
@@ -49,6 +60,9 @@ export function createVClickDirectives() {
             const active = resolved.isActive.value
             const current = resolved.isCurrent.value
             const prior = active && !current
+            const hidden = resolved.flagHide
+              ? active
+              : !active
 
             if (resolved.flagHide) {
               el.classList.toggle(CLASS_VCLICK_HIDDEN, active)
@@ -57,6 +71,8 @@ export function createVClickDirectives() {
             else {
               el.classList.toggle(CLASS_VCLICK_HIDDEN, !active)
             }
+
+            syncDisplayCollapse(el, dir, hidden)
 
             syncAnimationClasses(el, resolved.flagAnimations.value)
 
@@ -83,6 +99,9 @@ export function createVClickDirectives() {
             const active = resolved.isActive.value
             const current = resolved.isCurrent.value
             const prior = active && !current
+            const hidden = resolved.flagHide
+              ? active
+              : !active
 
             if (resolved.flagHide) {
               el.classList.toggle(CLASS_VCLICK_HIDDEN, active)
@@ -91,6 +110,8 @@ export function createVClickDirectives() {
             else {
               el.classList.toggle(CLASS_VCLICK_HIDDEN, !active)
             }
+
+            syncDisplayCollapse(el, dir, hidden)
 
             syncAnimationClasses(el, resolved.flagAnimations.value)
 
@@ -121,6 +142,8 @@ export function createVClickDirectives() {
             el.classList.toggle(CLASS_VCLICK_HIDDEN, active)
             el.classList.toggle(CLASS_VCLICK_HIDDEN_EXP, active)
 
+            syncDisplayCollapse(el, dir, active)
+
             syncAnimationClasses(el, resolved.flagAnimations.value)
 
             el.classList.toggle(CLASS_VCLICK_CURRENT, current)
@@ -149,7 +172,7 @@ export function resolveClick(el: Element | string, dir: DirectiveBinding<any>, v
    * Priority: directive modifiers (stacked) > slide frontmatter > global config.
    * Modifiers allow composition, e.g., v-click.fade.up.scale.
    */
-  const elModifiers = Object.keys({ ...dir.modifiers }).filter(m => m !== 'hide')
+  const elModifiers = Object.keys({ ...dir.modifiers }).filter(m => m !== 'hide' && m !== 'display-none')
   const flagAnimations = computed(() => {
     if (elModifiers.length > 0)
       return elModifiers
