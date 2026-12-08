@@ -61,6 +61,10 @@ export function createSlidesLoader(
 
   function getFrontmatter(pageNo: number) {
     return {
+      // `dir` in the headmatter applies to the whole deck, so every slide inherits it
+      ...(data.headmatter?.dir
+        ? { dir: data.headmatter.dir }
+        : {}),
       ...(data.headmatter?.defaults as object || {}),
       ...(data.slides[pageNo]?.frontmatter || {}),
     }
@@ -184,7 +188,10 @@ export function createSlidesLoader(
         moduleIds.add(templateSlides.id)
       }
 
-      if (!equal(data.headmatter.defaults, newData.headmatter.defaults)) {
+      if (
+        !equal(data.headmatter.defaults, newData.headmatter.defaults)
+        || data.headmatter.dir !== newData.headmatter.dir
+      ) {
         moduleIds.add(templateSlides.id)
         range(data.slides.length).map(i => hmrSlidesIndexes.add(i))
       }
