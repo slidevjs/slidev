@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useStyleTag } from '@vueuse/core'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useDrawings } from '../composables/useDrawings'
 import { useHideCursorIdle } from '../composables/useHideCursorIdle'
 import { useNav } from '../composables/useNav'
@@ -13,6 +13,7 @@ import PresenterMouse from '../internals/PresenterMouse.vue'
 import SlideContainer from '../internals/SlideContainer.vue'
 import SlidesShow from '../internals/SlidesShow.vue'
 import { onContextMenu } from '../logic/contextMenu'
+import { shouldRevealNavControls } from '../logic/navControls'
 import { registerShortcuts } from '../logic/shortcuts'
 import { editorHeight, editorWidth, isEditorVertical, isScreenVertical, showEditor, viewerCssFilter, viewerCssFilterDefaults } from '../state'
 
@@ -58,6 +59,45 @@ if (import.meta.hot) {
 }
 
 const persistNav = computed(() => isScreenVertical.value || showEditor.value)
+const navControlsRef = ref<HTMLDivElement>()
+const showNavControls = ref(false)
+
+watch([persistNav, isDrawing], ([persist, drawing]) => {
+  if (persist || drawing)
+    showNavControls.value = false
+})
+
+function onPointerMove(e: PointerEvent) {
+  if (persistNav.value || isDrawing.value)
+    return
+
+  if (navControlsRef.value?.contains(e.target as Node | null)) {
+    showNavControls.value = true
+    return
+  }
+
+  if (showNavControls.value) {
+    showNavControls.value = false
+    return
+  }
+
+  const container = e.currentTarget as HTMLElement | null
+  if (!container)
+    return
+
+  if (shouldRevealNavControls({
+    clientX: e.clientX,
+    clientY: e.clientY,
+    containerRect: container.getBoundingClientRect(),
+    target: e.target,
+  })) {
+    showNavControls.value = true
+  }
+}
+
+function onPointerLeave() {
+  showNavControls.value = false
+}
 
 const SideEditor = shallowRef<any>()
 if (__DEV__ && __SLIDEV_FEATURE_EDITOR__)
@@ -93,6 +133,8 @@ const contentStyle = computed(() => {
       is-main
       :content-style="contentStyle"
       @pointerdown="onClick"
+      @pointermove="onPointerMove"
+      @pointerleave="onPointerLeave"
       @contextmenu="onContextMenu"
     >
       <template #default>
@@ -103,11 +145,20 @@ const contentStyle = computed(() => {
       <template #controls>
         <div
           v-if="!isPrintMode"
-          class="absolute bottom-0 left-0 transition duration-300 opacity-0 hover:opacity-100 focus-within:opacity-100 focus-visible:opacity-100"
+          ref="navControlsRef"
+          class="absolute bottom-0 left-0 transition-opacity duration-300"
           :class="[
-            persistNav ? '!opacity-100 right-0' : 'opacity-0 p-2',
-            isDrawing ? 'pointer-events-none' : '',
+            persistNav
+              ? 'opacity-100 max-w-full'
+              : [
+                'p-2 focus-within:opacity-100 focus-visible:opacity-100',
+                showNavControls
+                  ? 'opacity-100 pointer-events-auto'
+                  : 'opacity-0 pointer-events-none focus-within:pointer-events-auto focus-visible:pointer-events-auto',
+              ],
+            isDrawing ? '!pointer-events-none' : '',
           ]"
+          @pointerleave="onPointerLeave"
         >
           <NavControls :persist="persistNav" />
         </div>
