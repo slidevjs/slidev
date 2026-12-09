@@ -13,6 +13,8 @@ const RE_MERMAID_CODEBLOCK = /^```mermaid/m
 const RE_HEADING = /^(#+) (.*)$/m
 const RE_CODE_FENCE_START = /^ {0,3}(`{3,}|~{3,})/
 const RE_CODE_FENCE_END = /^ {0,3}(`+|~+)[ \t]*$/
+const RE_PREFORMATTED_START = /^ {0,3}<pre(?:[\t >]|$)/i
+const RE_PREFORMATTED_END = /<\/pre\s*>/i
 const RE_LEADING_FENCE = /^\s*(?:`+|~+)/
 const RE_TILDE_FENCE = /^ {0,3}~~~/
 const RE_CRLF = /\r?\n/g
@@ -51,11 +53,17 @@ function advanceHtmlCommentState(line: string, inHtmlComment: boolean) {
 /** Remove top-level fenced examples before extracting slide metadata. */
 function stripCodeBlocks(content: string) {
   let fence = ''
+  let inPreformattedHtml = false
   return content.split(RE_CRLF).map((line) => {
     if (fence) {
       const closing = line.match(RE_CODE_FENCE_END)?.[1]
       if (closing && closing[0] === fence[0] && closing.length >= fence.length)
         fence = ''
+      return ''
+    }
+
+    if (inPreformattedHtml || RE_PREFORMATTED_START.test(line)) {
+      inPreformattedHtml = !RE_PREFORMATTED_END.test(line)
       return ''
     }
 
