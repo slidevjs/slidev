@@ -17,13 +17,16 @@ const builtinSync: BuiltinSync = {
   channels: [],
   enabled: true,
   init<State extends object>(channelKey: string, onUpdate: (data: Partial<State>) => void, state: State, persist = false) {
-    let stateChannel: BroadcastChannel
-    if (!__SLIDEV_HAS_SERVER__ && !persist) {
+    if (__SLIDEV_HAS_SERVER__)
+      return
+
+    let stateChannel: BroadcastChannel | undefined
+    if (!persist) {
       stateChannel = new BroadcastChannel(channelKey)
       stateChannel.addEventListener('message', (event: MessageEvent<Partial<State>>) => onUpdate(event.data))
       this.channels.push(stateChannel)
     }
-    else if (!__SLIDEV_HAS_SERVER__ && persist) {
+    else {
       this.listener = function (event: StorageEvent) {
         if (event && event.key === channelKey && event.newValue)
           onUpdate(JSON.parse(event.newValue) as Partial<State>)
