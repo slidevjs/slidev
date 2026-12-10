@@ -29,9 +29,14 @@ export function useTimer() {
         return { h: '', m: '-', s: '--', ms: '-' }
     }
 
-    const total = mode.value === 'countdown'
+    const remaining = mode.value === 'countdown'
       ? duration.value * 1000 - passedMs.value
       : passedMs.value
+    // A countdown goes negative once it runs past the duration
+    const sign = remaining <= -1000
+      ? '-'
+      : ''
+    const total = Math.abs(remaining)
 
     let h = Math.floor(total / 1000 / 60 / 60).toString()
     if (h === '0')
@@ -43,8 +48,10 @@ export function useTimer() {
     const ms = Math.floor(total % 1000 / 100).toString()
 
     return {
-      h,
-      m: min,
+      h: h && sign + h,
+      m: h
+        ? min
+        : sign + min,
       s: sec,
       ms,
     }
