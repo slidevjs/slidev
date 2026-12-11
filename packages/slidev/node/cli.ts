@@ -565,12 +565,7 @@ cli.command(
 cli.command(
   'export-notes [entry..]',
   'Export slide notes to PDF',
-  args => args
-    .positional('entry', {
-      default: 'slides.md',
-      type: 'string',
-      describe: 'path to the slides markdown entry',
-    })
+  args => commonOptions(args)
     .option('output', {
       type: 'string',
       describe: 'path to the output',
@@ -589,6 +584,7 @@ cli.command(
     .help(),
   async ({
     entry,
+    theme,
     output,
     timeout,
     wait,
@@ -597,7 +593,7 @@ cli.command(
     const candidatePort = await getPort(12445)
 
     for (const entryFile of entry as unknown as string[]) {
-      const options = await resolveOptions({ entry: entryFile }, 'export')
+      const options = await resolveOptions({ entry: entryFile, theme }, 'export')
       let server: ViteDevServer | undefined
       try {
         server = await createServer(
