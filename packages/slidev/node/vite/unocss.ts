@@ -8,7 +8,6 @@ export async function createUnocssPlugin(
 ) {
   return UnoCSS({
     configFile: false,
-    ...await setupUnocss(options),
-    ...pluginOptions.unocss,
+    ...await setupUnocss(options, pluginOptions.unocss),
   })
 }

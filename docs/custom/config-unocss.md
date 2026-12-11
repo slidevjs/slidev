@@ -43,4 +43,26 @@ export default defineConfig({
 })
 ```
 
+### Custom Icon Collections
+
+Slidev pre-configures `@unocss/preset-icons` with the built-in `slidev` collection (e.g. `i-slidev-logo`) and icon package resolution across your project, theme, and addon roots. You can add custom collections or options by including `presetIcons` in `uno.config.ts` (or `unocss.config.ts` / `setup/unocss.ts`), and Slidev will merge them with the built-in configuration:
+
+```ts [uno.config.ts]
+import { defineConfig, presetIcons } from 'unocss'
+
+export default defineConfig({
+  presets: [
+    presetIcons({
+      collections: {
+        custom: {
+          circle: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/></svg>',
+        },
+      },
+    }),
+  ],
+})
+```
+
+When multiple configurations (theme, addons, user) define `presetIcons`, distinct collections coexist. Inline icon maps for the same collection name are merged by icon key (later entries override earlier ones), while loader-based collections with duplicate names override earlier ones in `theme → addon → user` order with a warning.
+
 Learn more about [UnoCSS configurations](https://unocss.dev/guide/config-file)
