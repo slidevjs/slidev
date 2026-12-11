@@ -1,6 +1,7 @@
 import { createConnection, createServer, createSimpleProject } from '@volar/language-server/node'
 import { slidevLanguagePlugin } from './languagePlugin'
 import { create as createPrettierService } from './prettierService'
+import { createSnippetService } from './snippetService'
 import { create as createYamlService } from './volar-service-yaml'
 
 const connection = createConnection()
@@ -39,6 +40,7 @@ connection.onInitialize((params) => {
         },
       }),
       createPrettierService(),
+      createSnippetService(params.initializationOptions?.snippetProjectRoots),
     ],
   )
 })

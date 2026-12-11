@@ -631,6 +631,7 @@
     "@volar/language-server": "catalog:vscode",
     "@volar/vscode": "catalog:vscode",
     "get-port-please": "catalog:prod",
+    "markdown-exit": "catalog:prod",
     "mlly": "catalog:prod",
     "ovsx": "catalog:dev",
     "pathe": "catalog:prod",

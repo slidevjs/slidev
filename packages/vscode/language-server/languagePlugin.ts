@@ -20,7 +20,9 @@ export const slidevLanguagePlugin: LanguagePlugin<URI> = {
         languageId: 'markdown',
         mappings: [],
         embeddedCodes: [
-          ...getEmbeddedCodes(parsed),
+          ...getEmbeddedCodes(parsed, source.startsWith('\uFEFF')
+            ? 1
+            : 0),
         ],
         snapshot,
       }
@@ -28,16 +30,16 @@ export const slidevLanguagePlugin: LanguagePlugin<URI> = {
   },
 }
 
-function* getEmbeddedCodes(parsed: SlidevMarkdown): Generator<VirtualCode> {
+function* getEmbeddedCodes(parsed: SlidevMarkdown, bomLength: number): Generator<VirtualCode> {
   const lines = parsed.raw.split('\n')
   function lineToPos(line: number) {
-    let pos = 0
+    let pos = bomLength
     for (let i = 0; i <= line && i < lines.length; i++) {
       pos += lines[i].length + 1
     }
     return pos
   }
-  for (const { frontmatterRaw, start, contentStart, content, index } of parsed.slides) {
+  for (const { frontmatterRaw, raw, start, content, index } of parsed.slides) {
     if (frontmatterRaw != null) {
       yield {
         id: `frontmatter_${index}`,
@@ -67,7 +69,12 @@ function* getEmbeddedCodes(parsed: SlidevMarkdown): Generator<VirtualCode> {
         embeddedCodes: [],
       }
     }
-    if (content) {
+    // The parser trims slide content after removing frontmatter and notes.
+    const bodyStart = frontmatterRaw == null
+      ? 0
+      : raw.indexOf(frontmatterRaw) + frontmatterRaw.length + 3
+    const contentOffset = raw.indexOf(content, bodyStart)
+    if (content && contentOffset >= 0) {
       yield {
         id: `content_${index}`,
         languageId: 'markdown',
@@ -79,7 +86,7 @@ function* getEmbeddedCodes(parsed: SlidevMarkdown): Generator<VirtualCode> {
         mappings: [
           {
             sourceOffsets: [
-              lineToPos(contentStart),
+              lineToPos(start - 1) + contentOffset,
             ],
             generatedOffsets: [0],
             lengths: [content.length],
