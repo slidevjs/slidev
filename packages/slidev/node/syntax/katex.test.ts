@@ -35,3 +35,24 @@ it('not transform in code block', async () => {
     "
   `)
 })
+
+it('keeps $ inside Vue interpolations (#2896)', async () => {
+  const md = MarkdownExit()
+  md.use(MarkdownItKatex, {})
+
+  expect(await md.renderAsync('Slide {{$page}} of {{$nav.total}}')).toBe('<p>Slide {{$page}} of {{$nav.total}}</p>\n')
+  expect(await md.renderAsync('{{$slidev.nav.currentPage}}/{{$slidev.nav.total}}')).toBe('<p>{{$slidev.nav.currentPage}}/{{$slidev.nav.total}}</p>\n')
+  expect(await md.renderAsync('It costs $5 on page {{$page}}')).toBe('<p>It costs $5 on page {{$page}}</p>\n')
+})
+
+it('still renders inline math next to Vue interpolations', async () => {
+  const md = MarkdownExit()
+  md.use(MarkdownItKatex, {})
+
+  const beside = await md.renderAsync('math $x^2$ and {{$page}}')
+  expect(beside).toContain('<span class="katex">')
+  expect(beside).toContain('{{$page}}')
+
+  const braces = await md.renderAsync('$\\frac{{a}+b}{c}$')
+  expect(braces).toContain('<span class="katex">')
+})
