@@ -2,6 +2,7 @@ import type { ResolvedSlidevOptions, SlideInfo } from '@slidev/types'
 import type { MarkdownExit } from 'markdown-exit'
 import fs from 'node:fs'
 import { slash } from '@antfu/utils'
+import { RE_SNIPPET_IMPORT, resolveSnippetPath } from '@slidev/parser'
 import { yellow } from 'ansis'
 import lz from 'lz-string'
 import path from 'pathe'
@@ -105,21 +106,13 @@ function findRegion(lines: Array<string>, regionName: string) {
   return null
 }
 
-// eslint-disable-next-line regexp/no-super-linear-backtracking
-export const RE_SNIPPET_IMPORT = /^<<<[ \t]*(\S.*?)(#[\w-]+)?[ \t]*(?:[ \t](\S+?))?[ \t]*(\{.*)?$/
-
 export function resolveSnippetImport(lineText: string, userRoot: string, slide: SlideInfo, allowedRoots: string[] = [userRoot]) {
   const match = lineText.trimStart().match(RE_SNIPPET_IMPORT)
   if (!match)
     return null
 
   let [, filepath = '', regionName = '', lang = '', meta = ''] = match
-  const dir = path.dirname(slide.source.filepath)
-  const src = slash(
-    filepath.startsWith('@/')
-      ? path.resolve(userRoot, filepath.slice(2))
-      : path.resolve(dir, filepath),
-  )
+  const src = slash(resolveSnippetPath(filepath, userRoot, slide.source.filepath))
 
   lang = lang.trim() || path.extname(filepath).slice(1)
   meta = meta.trim()

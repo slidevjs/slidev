@@ -16,7 +16,12 @@ export function prettify(_) {}
 export function prettifySlide(_) {}
 export function resolveConfig(_, _, _, _) {}
 export function resolveFonts(_) {}
+export function resolveSnippetPath(_, _, _) {}
 export function stringify(_) {}
 export function stringifySlide(_, _) {}
 export function verifyConfig(_, _, _) {}
+// #endregion
+
+// #region Variables
+export var RE_SNIPPET_IMPORT /* const */
 // #endregion
