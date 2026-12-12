@@ -148,6 +148,58 @@ jobs:
 3. Commit and push the changes to your repository. The GitHub Actions workflow will automatically deploy your slides to GitHub Pages every time you push to the `main` branch.
 4. You can access your slides at `https://<username>.github.io/<repository-name>/`.
 
+#### Multiple decks on one Pages site {#github-pages-multiple-decks}
+
+Build each deck with its public [base path](#base) and publish the deck folders together. For example, for a project site at `https://<user>.github.io/talks/`, upload `dist` after building each deck into its own folder:
+
+```bash
+$ slidev build intro.md --base /talks/intro/ --out dist/intro
+$ slidev build workshop.md --base /talks/workshop/ --out dist/workshop
+```
+
+Opening `/talks/intro/` loads the deck, but refreshing `/talks/intro/11` asks Pages for a file that doesn't exist. Slidev puts a `404.html` and a `_redirects` file in each build. Pages uses one [custom 404 page](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-custom-404-page-for-your-github-pages-site) at the publishing root and doesn't apply the per-deck redirects.
+
+For links like `intro/#/11`, set `routerMode: hash` in each deck's [headmatter](/custom/#headmatter). To keep links like `intro/11` with the default history router, add the following file alongside the deck folders. It loads the matching deck at the original address.
+
+::: details dist/404.html
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<title>Not found</title>
+<p>Not found</p>
+<script type="module">
+  const prefix = '/talks/' // Public path to the published site
+  const route = /^(?:\d+|presenter(?:\/(?:\d+|print))?|overview|notes(?:-edit)?|entry|print|export(?:\/\d+)?)\/?$/
+
+  async function openDeck() {
+    if (!location.pathname.startsWith(prefix))
+      return
+    const [deck, ...rest] = location.pathname.slice(prefix.length).split('/')
+    if (!/^[\w.-]+$/.test(deck) || !route.test(rest.join('/')))
+      return
+
+    const response = await fetch(prefix + deck + '/index.html', { redirect: 'error' })
+    if (!response.ok)
+      return
+    const html = await response.text()
+    if (html.includes('id="app"')) {
+      document.open()
+      document.write(html)
+      document.close()
+    }
+  }
+
+  openDeck().catch(() => { /* Keep the Not found page on network errors. */ })
+</script>
+```
+
+:::
+
+Use `/<repo>/` as the prefix for a project site and `/` for a user or organization site at `https://<user>.github.io/`. On a custom domain, use the path before the deck folder. For example, `https://slides.example.com/intro/` uses `/` and needs `--base /intro/`. The example assumes deck folder names contain only letters, digits, dots, underscores, or hyphens.
+
+The fallback needs JavaScript. The original response still has HTTP status 404, so search engines and link-preview crawlers can miss the slides. If deep links need to return HTTP 200, use a host or CDN with [rewrite rules](#netlify) and rewrite each deck's routes to its own `index.html`.
+
 ### Netlify
 
 Create `netlify.toml` in your project root with the following content:
