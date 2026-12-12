@@ -148,20 +148,23 @@ jobs:
 3. Commit and push the changes to your repository. The GitHub Actions workflow will automatically deploy your slides to GitHub Pages every time you push to the `main` branch.
 4. You can access your slides at `https://<username>.github.io/<repository-name>/`.
 
-#### Multiple decks on one Pages site {#github-pages-multiple-decks}
+#### Multiple slide decks on one site {#github-pages-multiple-decks}
 
-Build each deck with its public [base path](#base) and publish the deck folders together. For example, for a project site at `https://<user>.github.io/talks/`, upload `dist` after building each deck into its own folder:
+You can also publish several slide decks on one GitHub Pages site, each in its own folder, for example `https://<username>.github.io/talks/intro/` and `https://<username>.github.io/talks/workshop/`. Build each of them with its own [base path](#base) and [output directory](#output-directory), then publish the `dist` folder:
 
 ```bash
 $ slidev build intro.md --base /talks/intro/ --out dist/intro
 $ slidev build workshop.md --base /talks/workshop/ --out dist/workshop
 ```
 
-Opening `/talks/intro/` loads the deck, but refreshing `/talks/intro/11` asks Pages for a file that doesn't exist. Slidev puts a `404.html` and a `_redirects` file in each build. Pages uses one [custom 404 page](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-custom-404-page-for-your-github-pages-site) at the publishing root and doesn't apply the per-deck redirects.
+With this layout, `/talks/intro/` works, but opening or refreshing a link to a single slide, such as `/talks/intro/11`, shows the GitHub Pages 404 page. Slidev writes a `404.html` into every build to handle these links, but GitHub Pages only uses the [`404.html` at the root of the site](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-custom-404-page-for-your-github-pages-site), not the ones inside each folder.
 
-For links like `intro/#/11`, set `routerMode: hash` in each deck's [headmatter](/custom/#headmatter). To keep links like `intro/11` with the default history router, add the following file alongside the deck folders. It loads the matching deck at the original address.
+There are two ways to make links to single slides work:
 
-::: details dist/404.html
+- Set `routerMode: hash` in the [headmatter](/custom/#headmatter) of each slide deck. The links then look like `/talks/intro/#/11` and need no fallback.
+- Keep the default links, and add one `404.html` at the root of the published folder (`dist/404.html` in the example above). It loads the slide deck the link belongs to, so the address stays the same and the requested slide opens.
+
+::: details 404.html
 
 ```html
 <!doctype html>
@@ -196,9 +199,11 @@ For links like `intro/#/11`, set `routerMode: hash` in each deck's [headmatter](
 
 :::
 
-Use `/<repo>/` as the prefix for a project site and `/` for a user or organization site at `https://<user>.github.io/`. On a custom domain, use the path before the deck folder. For example, `https://slides.example.com/intro/` uses `/` and needs `--base /intro/`. The example assumes deck folder names contain only letters, digits, dots, underscores, or hyphens.
+Set `prefix` to the part of the path before the slide deck folders: `/<repository-name>/` for a project site, or `/` for a user or organization site at `https://<username>.github.io/` and for a custom domain that serves the folders at its root. The folder names can contain letters, digits, dots, underscores, and hyphens.
 
-The fallback needs JavaScript. The original response still has HTTP status 404, so search engines and link-preview crawlers can miss the slides. If deep links need to return HTTP 200, use a host or CDN with [rewrite rules](#netlify) and rewrite each deck's routes to its own `index.html`.
+::: warning
+This fallback needs JavaScript, and the response for the link itself still has the HTTP status 404, so search engines and link previews may not pick up links to single slides. If that matters to you, use the hash mode above, or a host with rewrite rules such as [Netlify](#netlify), with one rule for each slide deck.
+:::
 
 ### Netlify
 
