@@ -3,43 +3,68 @@ import type { ShikiTransformer } from 'shiki'
 import { isTruthy } from '@antfu/utils'
 import { fromAsyncCodeToHtml } from '@shikijs/markdown-it/async'
 
-export default async function MarkdownItShiki({ data: { config }, mode, utils: { shiki, shikiOptions } }: ResolvedSlidevOptions) {
-  async function getTwoslashTransformer() {
-    const [, , { transformerTwoslash }] = await Promise.all([
-      // trigger shiki to load the langs
-      shiki.codeToHast('', { lang: 'js', ...shikiOptions }),
-      shiki.codeToHast('', { lang: 'ts', ...shikiOptions }),
+const RE_TWOSLASH = /\btwoslash\b/
 
-      import('@shikijs/vitepress-twoslash'),
-    ])
-    return transformerTwoslash({
-      explicitTrigger: true,
-      twoslashOptions: {
-        compilerOptions: {
-          ignoreDeprecations: '6.0',
-        },
-        handbookOptions: {
-          noErrorValidation: true,
-        },
-      },
-    })
+export default async function MarkdownItShiki({ data: { config }, mode, utils: { shiki, shikiOptions } }: ResolvedSlidevOptions) {
+  const twoslashEnabled = config.twoslash === true || config.twoslash === mode
+  let twoslashTransformersPromise: Promise<ShikiTransformer[]> | undefined
+
+  function getTwoslashTransformers() {
+    twoslashTransformersPromise ??= (async () => {
+      const [, , { transformerTwoslash }] = await Promise.all([
+        // trigger shiki to load the langs
+        shiki.codeToHast('', { lang: 'js', ...shikiOptions }),
+        shiki.codeToHast('', { lang: 'ts', ...shikiOptions }),
+
+        import('@shikijs/vitepress-twoslash'),
+      ])
+      return [
+        transformerTwoslash({
+          explicitTrigger: true,
+          twoslashOptions: {
+            compilerOptions: {
+              ignoreDeprecations: '6.0',
+            },
+            handbookOptions: {
+              noErrorValidation: true,
+            },
+          },
+        }),
+        transformerTwoslashConditional(),
+      ]
+    })()
+    return twoslashTransformersPromise
   }
 
-  const transformers = [
-    ...shikiOptions.transformers || [],
-    (config.twoslash === true || config.twoslash === mode) && await getTwoslashTransformer(),
-    (config.twoslash === true || config.twoslash === mode) && transformerTwoslashConditional(),
-    {
-      pre(pre) {
-        this.addClassToHast(pre, 'slidev-code')
-        delete pre.properties.tabindex
-      },
-    } satisfies ShikiTransformer,
-  ].filter(isTruthy) as ShikiTransformer[]
+  const preTransformer: ShikiTransformer = {
+    pre(pre) {
+      this.addClassToHast(pre, 'slidev-code')
+      delete pre.properties.tabindex
+    },
+  }
 
-  return fromAsyncCodeToHtml(shiki.codeToHtml, {
+  const userTransformers = (shikiOptions.transformers || []).filter(isTruthy) as ShikiTransformer[]
+  const baseTransformers = [...userTransformers, preTransformer]
+
+  const codeToHtml: typeof shiki.codeToHtml = async (code, options) => {
+    if (twoslashEnabled && typeof options.meta?.__raw === 'string' && RE_TWOSLASH.test(options.meta.__raw)) {
+      const twoslashTransformers = await getTwoslashTransformers()
+      return shiki.codeToHtml(code, {
+        ...options,
+        transformers: [
+          ...userTransformers,
+          ...twoslashTransformers,
+          preTransformer,
+          ...(options.transformers?.slice(baseTransformers.length) || []),
+        ],
+      })
+    }
+    return shiki.codeToHtml(code, options)
+  }
+
+  return fromAsyncCodeToHtml(codeToHtml, {
     ...shikiOptions,
-    transformers,
+    transformers: baseTransformers,
   })
 }
 
