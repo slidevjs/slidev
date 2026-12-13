@@ -46,7 +46,7 @@ jobs:
       - name: Install
         run: nci
         env:
-          CYPRESS_INSTALL_BINARY: 0
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
 
       - name: Build
         run: nr build
@@ -71,13 +71,13 @@ jobs:
       - name: Install
         run: nci
         env:
-          CYPRESS_INSTALL_BINARY: 0
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
       - name: Build
         run: nr build
       - name: Typecheck
         run: nr typecheck
 
-  cypress:
+  e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -98,15 +98,19 @@ jobs:
       - name: Install
         run: nci
 
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
       - name: Build
         run: nr build
 
-      - name: Hack Cypress
-        run: cp pnpm-lock.yaml package-lock.json
+      - name: Playwright E2E
+        run: nr test:e2e
 
-      - name: Cypress
-        uses: cypress-io/github-action@0e7f4b3b230a150d0d6fc4ab044a593e2c497601 # v7.4.11
+      - name: Upload Playwright report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          install-command: echo
-          build: nr build
-          start: nr cy:fixture
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
