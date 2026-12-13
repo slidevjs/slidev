@@ -31,13 +31,10 @@ function mergeIconCollections(
   base: IconsOptions['collections'],
   incoming: IconsOptions['collections'],
 ): IconsOptions['collections'] {
-  if (!base) {
+  if (!base)
     return incoming
-      ? { ...incoming }
-      : undefined
-  }
   if (!incoming)
-    return { ...base }
+    return base
 
   const merged: NonNullable<IconsOptions['collections']> = { ...base }
   for (const [name, collection] of Object.entries(incoming)) {
@@ -67,26 +64,24 @@ function mergeCustomizations(
   base: IconsOptions['customizations'],
   incoming: IconsOptions['customizations'],
 ): IconsOptions['customizations'] {
-  if (!base)
-    return incoming
-  if (!incoming)
-    return base
-  return {
+  if (!base || !incoming)
+    return incoming ?? base
+
+  const merged: IconsOptions['customizations'] = {
     ...omitUndefined(base),
     ...omitUndefined(incoming),
-    iconCustomizer: base.iconCustomizer && incoming.iconCustomizer
-      ? async (collection, icon, props) => {
-        await base.iconCustomizer!(collection, icon, props)
-        await incoming.iconCustomizer!(collection, icon, props)
-      }
-      : incoming.iconCustomizer ?? base.iconCustomizer,
-    transform: base.transform && incoming.transform
-      ? async (svg, collection, icon) => {
-        const transformed = await base.transform!(svg, collection, icon)
-        return incoming.transform!(transformed, collection, icon)
-      }
-      : incoming.transform ?? base.transform,
   }
+  if (base.iconCustomizer && incoming.iconCustomizer) {
+    merged.iconCustomizer = async (collection, icon, props) => {
+      await base.iconCustomizer!(collection, icon, props)
+      await incoming.iconCustomizer!(collection, icon, props)
+    }
+  }
+  if (base.transform && incoming.transform) {
+    merged.transform = async (svg, collection, icon) =>
+      incoming.transform!(await base.transform!(svg, collection, icon), collection, icon)
+  }
+  return merged
 }
 
 export function mergeIconsOptions(base: IconsOptions, incoming: IconsOptions): IconsOptions {
@@ -158,52 +153,44 @@ export async function mergePresetIconsInConfig(
   let firstIconPresetIndex = -1
   const nextPresets: NonNullable<VitePluginConfig<Theme>['presets']> = []
 
-  async function processPresetEntry(entry: unknown): Promise<unknown> {
+  async function processPreset(entry: unknown): Promise<unknown> {
     if (!entry)
       return entry
-    if (Array.isArray(entry)) {
+    const resolved = await (typeof entry === 'function'
+      ? (entry as () => unknown)()
+      : entry)
+    if (!resolved)
+      return undefined
+    if (Array.isArray(resolved)) {
       const items: unknown[] = []
-      for (const item of entry) {
-        const processed = await processPresetEntry(item)
+      for (const item of resolved) {
+        const processed = await processPreset(item)
         if (processed)
           items.push(processed)
       }
       return items.length ? items : undefined
     }
+    if (typeof resolved !== 'object')
+      return resolved
 
-    const resolved: unknown = await (typeof entry === 'function'
-      ? (entry as () => unknown)()
-      : entry)
-    if (!resolved)
+    const preset = resolved as Preset<Theme>
+    if (preset.name === PRESET_ICONS_NAME) {
+      collectedOptions.push((preset.options ?? {}) as IconsOptions)
       return undefined
-    if (Array.isArray(resolved))
-      return processPresetEntry(resolved)
-
-    if (typeof resolved === 'object') {
-      const preset = resolved as Preset<Theme>
-      if (preset.name === PRESET_ICONS_NAME) {
-        collectedOptions.push((preset.options ?? {}) as IconsOptions)
-        return undefined
-      }
-      if (preset.presets) {
-        const countBefore = collectedOptions.length
-        const processedNested = await processPresetEntry(preset.presets)
-        if (collectedOptions.length > countBefore) {
-          return {
-            ...preset,
-            presets: (processedNested ?? []) as Preset<Theme>['presets'],
-          }
-        }
-      }
-      return preset
     }
-    return resolved
+    if (preset.presets) {
+      const before = collectedOptions.length
+      const nested = await processPreset(preset.presets)
+      if (collectedOptions.length > before)
+        return { ...preset, presets: (nested ?? []) as Preset<Theme>['presets'] }
+    }
+    return preset
   }
 
   for (const entry of config.presets) {
-    const countBefore = collectedOptions.length
-    const processed = await processPresetEntry(entry)
-    if (collectedOptions.length > countBefore && firstIconPresetIndex === -1)
+    const before = collectedOptions.length
+    const processed = await processPreset(entry)
+    if (collectedOptions.length > before && firstIconPresetIndex === -1)
       firstIconPresetIndex = nextPresets.length
     if (processed)
       nextPresets.push(processed as NonNullable<VitePluginConfig<Theme>['presets']>[number])
@@ -212,11 +199,13 @@ export async function mergePresetIconsInConfig(
   if (collectedOptions.length <= 1)
     return config
 
-  const mergedOptions = collectedOptions.reduce(mergeIconsOptions)
-  const insertAt = firstIconPresetIndex === -1
-    ? 0
-    : firstIconPresetIndex
-  nextPresets.splice(insertAt, 0, presetIcons(mergedOptions) as Preset<Theme>)
+  nextPresets.splice(
+    firstIconPresetIndex === -1
+      ? 0
+      : firstIconPresetIndex,
+    0,
+    presetIcons(collectedOptions.reduce(mergeIconsOptions)) as Preset<Theme>,
+  )
 
   return {
     ...config,
