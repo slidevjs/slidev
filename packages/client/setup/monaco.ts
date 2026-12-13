@@ -1,7 +1,6 @@
 import type { MonacoSetupReturn } from '@slidev/types'
 import { createSingletonPromise } from '@antfu/utils'
 import { shikiToMonaco } from '@shikijs/monaco'
-import { setupTypeAcquisition } from '@typescript/ata'
 import * as monaco from 'monaco-editor'
 import EditorWorker from 'monaco-editor/editor/editor.worker?worker'
 // @ts-expect-error missing types
@@ -15,10 +14,8 @@ import TsWorker from 'monaco-editor/language/typescript/ts.worker?worker'
 import { ContextViewService } from 'monaco-editor/platform/contextview/browser/contextViewService'
 // @ts-expect-error missing types
 import { SyncDescriptor } from 'monaco-editor/platform/instantiation/common/descriptors'
-import ts from 'typescript'
 import { watchEffect } from 'vue'
 
-import configs from '#slidev/configs'
 import setups from '#slidev/setups/monaco'
 import { isDark } from '../logic/dark'
 import { lockShortcuts } from '../state'
@@ -64,25 +61,30 @@ const setup = createSingletonPromise(async () => {
     module: monaco.typescript.ModuleKind.ESNext,
   })
 
-  const ata = configs.monacoTypesSource === 'cdn'
-    ? setupTypeAcquisition({
-        projectName: 'TypeScript Playground',
-        typescript: ts as any, // Version mismatch. No problem found so far.
-        logger: console,
-        delegate: {
-          receivedFile: (code: string, path: string) => {
-            defaults.addExtraLib(code, `file://${path}`)
-            const uri = monaco.Uri.file(path)
-            if (monaco.editor.getModel(uri) === null)
-              monaco.editor.createModel(code, 'javascript', uri)
-          },
-          progress: (downloaded: number, total: number) => {
-          // eslint-disable-next-line no-console
-            console.debug(`[Typescript ATA] ${downloaded} / ${total}`)
-          },
+  let ata: (source: string) => void = () => {}
+  if (__SLIDEV_FEATURE_MONACO_TYPES_CDN__) {
+    const [{ setupTypeAcquisition }, { default: ts }] = await Promise.all([
+      import('@typescript/ata'),
+      import('typescript'),
+    ])
+    ata = setupTypeAcquisition({
+      projectName: 'TypeScript Playground',
+      typescript: ts as any, // Version mismatch. No problem found so far.
+      logger: console,
+      delegate: {
+        receivedFile: (code: string, path: string) => {
+          defaults.addExtraLib(code, `file://${path}`)
+          const uri = monaco.Uri.file(path)
+          if (monaco.editor.getModel(uri) === null)
+            monaco.editor.createModel(code, 'javascript', uri)
         },
-      })
-    : () => { }
+        progress: (downloaded: number, total: number) => {
+          // eslint-disable-next-line no-console
+          console.debug(`[Typescript ATA] ${downloaded} / ${total}`)
+        },
+      },
+    })
+  }
 
   const { getEagerHighlighter, languageNames, themeOption } = await (await import('./shiki')).default()
 
