@@ -52,7 +52,7 @@ allowBuilds:
 catalogs:
   agentic:
     '@antfu/skills': ^0.1.3
-    skills: ^1.9.0
+    skills: ^1.10.1
   demo:
     '@vue/compiler-sfc': ^3.5.46
   dev:
