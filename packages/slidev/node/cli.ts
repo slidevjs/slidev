@@ -419,12 +419,21 @@ cli.command(
     ])
 
     for (const entryFile of entry as unknown as string[]) {
+      const deckName = entry.length > 1
+        ? path.basename(entryFile, '.md')
+        : undefined
+      const deckBase = deckName && base && base !== './'
+        ? `${base.endsWith('/')
+          ? base
+          : `${base}/`}${encodeURIComponent(deckName)}/`
+        : base
+
       const options = await resolveOptions({
         entry: entryFile,
         theme,
         inspect,
         download,
-        base,
+        base: deckBase,
         withoutNotes,
         routerMode: routerMode as 'hash' | 'history' | 'memory' | undefined,
       }, 'build')
@@ -433,11 +442,11 @@ cli.command(
       await build(
         options,
         {
-          base,
+          base: deckBase,
           build: {
-            outDir: entry.length === 1
-              ? out
-              : path.join(out, path.basename(entryFile, '.md')),
+            outDir: deckName
+              ? path.join(out, deckName)
+              : out,
           },
         },
         { ...args, entry: entryFile },
