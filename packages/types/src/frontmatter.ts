@@ -392,6 +392,18 @@ export interface HeadmatterConfig extends TransitionOptions {
   preloadImages?: boolean | { ahead?: number }
 }
 
+export type ExportClicksOption = boolean | (number | string)[] | string
+
+export interface ExportFrontmatterOptions {
+  /**
+   * Configure which click steps to export for this slide.
+   * - `false`: export only the final click state
+   * - `true`: export all click steps
+   * - `number[]` or range string (e.g. `'1-3,5-'`, `'last'`): export specific click steps
+   */
+  clicks?: ExportClicksOption
+}
+
 export interface Frontmatter extends TransitionOptions {
   /**
    * Slide layout to use
@@ -417,6 +429,13 @@ export interface Frontmatter extends TransitionOptions {
    * @default 0
    */
   clicksStart?: number
+  /**
+   * Configure export behavior for this slide.
+   * Set to `false` to exclude the slide from exports, or pass an object such as `{ clicks: true | false | number[] | string }`.
+   *
+   * See https://sli.dev/features/slide-export
+   */
+  export?: boolean | ExportFrontmatterOptions
   /**
    * Preload the slide when the previous slide is active
    * @default true
