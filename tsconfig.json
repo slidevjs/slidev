@@ -40,6 +40,7 @@
     "./packages/**/*.vue",
     "./demo/**/*.ts",
     "./demo/**/*.vue",
+    "./e2e/**/*.ts",
     "./test/**/*.ts"
   ],
   "exclude": ["**/dist/**", "**/node_modules/**"]

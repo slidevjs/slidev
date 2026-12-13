@@ -1,10 +1,17 @@
 import type { ResolvedSlidevOptions } from '@slidev/types'
 import type { Plugin, ViteDevServer } from 'vite'
 import type { SlidevMcpContext } from '../mcp/server'
-import { NodeStreamableHTTPServerTransport } from '@modelcontextprotocol/node'
 import { version } from '../../package.json'
-import { createSlidevMcpServer } from '../mcp/server'
 import { getServerRefState } from './serverRef'
+
+let mcpDepsPromise: Promise<[typeof import('@modelcontextprotocol/node'), typeof import('../mcp/server')]> | undefined
+function loadMcpDeps() {
+  mcpDepsPromise ??= Promise.all([
+    import('@modelcontextprotocol/node'),
+    import('../mcp/server'),
+  ])
+  return mcpDepsPromise
+}
 
 export const MCP_ENDPOINT = '/__mcp'
 
@@ -59,6 +66,7 @@ export function createMcpPlugin(
         }
 
         try {
+          const [{ NodeStreamableHTTPServerTransport }, { createSlidevMcpServer }] = await loadMcpDeps()
           // Stateless mode: a fresh server + transport pair per request
           const mcp = createSlidevMcpServer(ctx)
           const transport = new NodeStreamableHTTPServerTransport({
