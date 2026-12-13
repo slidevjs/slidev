@@ -101,7 +101,7 @@ watch(showGotoDialog, async (show) => {
   else {
     input.value?.blur()
   }
-})
+}, { immediate: true })
 
 watch(activeElement, () => {
   if (!container.value?.contains(activeElement.value as Node))
