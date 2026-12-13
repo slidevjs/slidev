@@ -1,7 +1,6 @@
 import type { ResolvedSlidevOptions, SlidevConfig, SlidevData } from '@slidev/types'
 import type { LogLevel, ViteDevServer } from 'vite'
 import type { Argv } from 'yargs'
-import { execFile } from 'node:child_process'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import process from 'node:process'
@@ -33,13 +32,18 @@ const CONFIG_RESTART_FIELDS: (keyof SlidevConfig)[] = [
   'seoMeta',
 ]
 
-const FILES_CHANGE_RESTART = [
+// Watched under `setupRoots`, which also covers the project root
+const SETUP_FILES_CHANGE_RESTART = [
   'setup/shiki.ts',
   'setup/katex.ts',
   'setup/preparser.ts',
   'setup/transformers.ts',
   'setup/unocss.ts',
   'setup/vite-plugins.ts',
+]
+
+// Watched under `roots` only
+const FILES_CHANGE_RESTART = [
   'uno.config.ts',
   'unocss.config.ts',
   'vite.config.{js,ts,mjs,mts}',
@@ -282,9 +286,17 @@ cli.command(
       {
         name: 'e',
         fullname: 'edit',
-        action() {
+        async action() {
           const editor = process.env.EDITOR || 'code'
-          execFile(editor, [entry])
+          try {
+            const { launchEditor } = await import('./editor')
+            launchEditor(editor, entry, (error) => {
+              console.error('Failed to execute shortcut edit', error)
+            })
+          }
+          catch (error) {
+            console.error('Failed to execute shortcut edit', error)
+          }
         },
       },
       {
@@ -347,14 +359,20 @@ cli.command(
       process.stdin.on('keypress', onKeyPress)
     }
 
-    const { roots } = await initServer()
+    const { roots, setupRoots = roots } = await initServer()
     bindShortcut()
 
     // Start watcher to restart server on file changes
     const { watch } = await import('chokidar')
-    const watchGlobs = roots
-      .filter(i => !i.includes('node_modules'))
-      .flatMap(root => FILES_CHANGE_RESTART.map(i => path.join(root, i)))
+    const isWatchable = (root: string) => !root.includes('node_modules')
+    const watchGlobs = Array.from(new Set([
+      ...roots
+        .filter(isWatchable)
+        .flatMap(root => FILES_CHANGE_RESTART.map(i => path.join(root, i))),
+      ...setupRoots
+        .filter(isWatchable)
+        .flatMap(root => SETUP_FILES_CHANGE_RESTART.map(i => path.join(root, i))),
+    ]))
     const watcher = watch(watchGlobs, {
       ignored: ['node_modules', '.git'],
       ignoreInitial: true,
@@ -419,12 +437,21 @@ cli.command(
     ])
 
     for (const entryFile of entry as unknown as string[]) {
+      const deckName = entry.length > 1
+        ? path.basename(entryFile, '.md')
+        : undefined
+      const deckBase = deckName && base && base !== './'
+        ? `${base.endsWith('/')
+          ? base
+          : `${base}/`}${encodeURIComponent(deckName)}/`
+        : base
+
       const options = await resolveOptions({
         entry: entryFile,
         theme,
         inspect,
         download,
-        base,
+        base: deckBase,
         withoutNotes,
         routerMode: routerMode as 'hash' | 'history' | 'memory' | undefined,
       }, 'build')
@@ -433,11 +460,11 @@ cli.command(
       await build(
         options,
         {
-          base,
+          base: deckBase,
           build: {
-            outDir: entry.length === 1
-              ? out
-              : path.join(out, path.basename(entryFile, '.md')),
+            outDir: deckName
+              ? path.join(out, deckName)
+              : out,
           },
         },
         { ...args, entry: entryFile },

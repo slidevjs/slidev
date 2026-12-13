@@ -22,10 +22,12 @@ export async function resolveOptions(
 ): Promise<ResolvedSlidevOptions> {
   const entry = await resolveEntry(entryOptions.entry)
   const rootsInfo = await getRoots(entry)
+  const userProjectRoot = rootsInfo.userProjectRoot ?? rootsInfo.userRoot
   const initialLoaded = await parser.load(
     {
       userRoot: rootsInfo.userRoot,
       roots: [rootsInfo.userRoot],
+      setupRoots: uniq([userProjectRoot, rootsInfo.userRoot]),
       allowedRoots: uniq([rootsInfo.userWorkspaceRoot, rootsInfo.userRoot]),
     },
     entry,
@@ -53,10 +55,21 @@ export async function resolveOptions(
     ...addonRoots,
     rootsInfo.userRoot,
   ])
+  // `setup/*` filenames belong to Slidev, so they are also read from the
+  // project root. Without this, every `setup/*` hook is silently skipped when
+  // the entry markdown lives in a subdirectory, because `userRoot` is the
+  // entry's own directory. See #2603.
+  const setupRoots = uniq([
+    ...themeRoots,
+    ...addonRoots,
+    userProjectRoot,
+    rootsInfo.userRoot,
+  ])
   const loaded = await parser.load(
     {
       userRoot: rootsInfo.userRoot,
       roots,
+      setupRoots,
       allowedRoots: uniq([rootsInfo.userWorkspaceRoot, ...roots]),
     },
     entry,
@@ -88,6 +101,7 @@ export async function resolveOptions(
     themeRoots,
     addonRoots,
     roots,
+    setupRoots,
   })
 
   const data: SlidevData = {
@@ -107,6 +121,7 @@ export async function resolveOptions(
     themeRoots,
     addonRoots,
     roots,
+    setupRoots,
   }
 
   return {
@@ -122,9 +137,10 @@ export async function createDataUtils(resolved: Omit<ResolvedSlidevOptions, 'uti
   let _layouts_cache_time = 0
   let _layouts_cache: Promise<Record<string, string>> | null = null
 
+  const setupRoots = resolved.setupRoots ?? resolved.roots
   const [shikiUtils, katexOptions, indexHtml] = await Promise.all([
-    setupShiki(resolved.roots),
-    setupKatex(resolved.roots),
+    setupShiki(setupRoots),
+    setupKatex(setupRoots),
     setupIndexHtml(resolved),
   ])
 

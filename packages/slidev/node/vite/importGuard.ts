@@ -16,7 +16,12 @@ const virtualSlideMarkdownIds = new Set([
   templateTitleRendererMd.id,
   templateLegacyTitles.id,
 ])
-const RE_SLIDE_IMPORT_GUARD = /__slidev_|^\/@slidev\/(?:title-renderer|titles)\.md(?:$|[?#])/
+
+const RE_SLIDE_MARKDOWN_ID = new RegExp(
+  `^(?:[^?#]*__slidev_\\d+\\.(?:md|frontmatter)|${
+    [...virtualSlideMarkdownIds].map(id => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+  })(?:$|[?#])`,
+)
 
 export function createSlideImportGuardPlugin(): Plugin {
   let config: ResolvedConfig
@@ -31,7 +36,7 @@ export function createSlideImportGuardPlugin(): Plugin {
     },
 
     transform: {
-      filter: { id: RE_SLIDE_IMPORT_GUARD },
+      filter: { id: RE_SLIDE_MARKDOWN_ID },
       async handler(code, id) {
         if (!isSlideMarkdownId(id) || !config?.server.fs.strict)
           return null
