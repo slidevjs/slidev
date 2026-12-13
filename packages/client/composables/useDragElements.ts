@@ -347,14 +347,18 @@ export function useDragElement(directive: DirectiveBinding | null, posRaw?: stri
     dragging: computed((): boolean => activeDragElement.value === state),
     mounted() {
       const el = container.value
-      if (!el || (!enabled && !autoWidth.value))
+      if (!el)
         return
+      if (!enabled) {
+        elementZoom.value = getElementZoom(getComputedStyle(el))
+        return
+      }
       updateSize()
       if (autoWidth.value || autoHeight) {
         resizeObserver = new ResizeObserver(updateSize)
         resizeObserver.observe(el, { box: 'border-box' })
       }
-      if (enabled && !posRaw) {
+      if (!posRaw) {
         setTimeout(() => {
           if (!el.isConnected)
             return
