@@ -5,6 +5,7 @@ import fg from 'fast-glob'
 import { describe, expect, it } from 'vitest'
 import { extractImagesUsage, parseSync } from '../packages/parser/src/core'
 import { getDefaultConfig, load, parse, prettify, resolveConfig, stringify } from '../packages/parser/src/fs'
+import { getExportClickSteps, resolveSlideExport } from '../packages/parser/src/utils'
 
 function configDiff(v: SlidevConfig) {
   const defaults = getDefaultConfig()
@@ -899,6 +900,87 @@ Some content
       expect(config.drawings.enabled).toBe(false)
       expect(config.drawings.presenterOnly).toBe(true)
     })
+  })
+
+  it('slide export frontmatter', async () => {
+    const root = resolve(__dirname, 'fixtures/markdown/export')
+    const data = await load({
+      userRoot: root,
+      roots: [root],
+    }, resolve(root, 'slides.md'))
+    expect(data.headmatter.export).toEqual({ withClicks: false })
+
+    const steps = (withClicks: boolean) => data.slides.map(({ frontmatter }) => {
+      const resolved = resolveSlideExport(frontmatter.export, withClicks)
+      if (!resolved.enabled)
+        return []
+      return getExportClickSteps(
+        resolved.clicks,
+        frontmatter.clicksStart ?? 0,
+        frontmatter.clicks ?? 3,
+      )
+    })
+
+    expect(steps(false)).toEqual([
+      [3],
+      [3],
+      [3],
+      [0, 1, 2, 3],
+      [0, 2, 5],
+      [1, 2, 3],
+      [0, 3],
+      [2, 3],
+      [],
+      [],
+    ])
+    expect(steps(true)).toEqual([
+      [0, 1, 2, 3],
+      [3],
+      [3],
+      [0, 1, 2, 3],
+      [0, 2, 5],
+      [1, 2, 3],
+      [0, 3],
+      [2, 3],
+      [],
+      [],
+    ])
+  })
+
+  it('keeps config.export as an object when headmatter sets export: false', () => {
+    const config = resolveConfig({ export: false })
+    expect(config.export).toEqual({})
+  })
+
+  it('reports invalid export values', async () => {
+    const root = resolve(__dirname, 'fixtures/markdown/export')
+    const data = await load({
+      userRoot: root,
+      roots: [root],
+    }, resolve(root, 'invalid.md'))
+    const errors = Object.values(data.markdownFiles).flatMap(md => md.errors ?? [])
+    expect(errors).toEqual([
+      {
+        row: 2,
+        message: expect.stringContaining('Invalid `export` value "foo"'),
+      },
+      {
+        row: 8,
+        message: expect.stringContaining('Invalid `export.clicks` value "foo"'),
+      },
+      {
+        row: 15,
+        message: expect.stringContaining('Invalid `export.clicks` value [1,"two",3]'),
+      },
+      {
+        row: 22,
+        message: expect.stringContaining('Invalid `export.clicks` value "3-1"'),
+      },
+      {
+        row: 29,
+        message: expect.stringContaining('Invalid `export` value [0,2]'),
+      },
+    ])
   })
 
   it('detects circular src imports without overflowing', async () => {

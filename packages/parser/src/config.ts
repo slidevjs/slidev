@@ -82,6 +82,12 @@ export function resolveConfig(headmatter: any, themeMeta: SlidevThemeMeta = {}, 
     ...themeMeta.defaults,
     ...headmatter.config,
     ...headmatter,
+    export: resolveExportConfig(
+      defaultConfig.export,
+      themeMeta.defaults?.export,
+      headmatter.config?.export,
+      headmatter?.export,
+    ),
     fonts: resolveFonts({
       ...defaultConfig.fonts,
       ...themeMeta.defaults?.fonts,
@@ -249,6 +255,10 @@ export function resolveFonts(fonts: FontOptions = {}): ResolvedFontOptions {
     italic,
     weights,
   }
+}
+
+function resolveExportConfig(...sources: unknown[]): ResolvedExportOptions {
+  return Object.assign({}, ...sources.filter(v => typeof v === 'object' && v !== null && !Array.isArray(v)))
 }
 
 function resolveDrawings(options: DrawingsOptions = {}, filepath?: string): ResolvedDrawingsOptions {

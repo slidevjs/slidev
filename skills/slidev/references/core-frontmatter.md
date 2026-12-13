@@ -36,6 +36,19 @@ clicksStart: 0              # Starting click number
 ---
 ```
 
+## Export Options
+
+```yaml
+---
+export: false               # Exclude this slide from exports (PDF, PPTX, PNG, Markdown, PDF TOC)
+# or
+export: true                # Include slide with default click behavior (overrides headmatter `export: false`)
+# or
+export:
+  clicks: [0, 2, last]      # Click steps to export (boolean | (number | string)[] | string)
+---
+```
+
 ## Transitions
 
 ```yaml

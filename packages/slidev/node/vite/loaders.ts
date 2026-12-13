@@ -66,6 +66,11 @@ export function createSlidesLoader(
   function getFrontmatter(pageNo: number) {
     const defaults = (data.headmatter?.defaults || {}) as Record<string, any>
     const slide = data.slides[pageNo]?.frontmatter || {}
+    const exportOption = parser.mergeSlideExport(
+      data.headmatter?.export,
+      defaults.export,
+      slide.export,
+    )
     const frontmatter: Record<string, any> = {
       // `dir` in the headmatter applies to the whole deck, so every slide inherits it
       ...(data.headmatter?.dir
@@ -73,6 +78,9 @@ export function createSlidesLoader(
         : {}),
       ...defaults,
       ...slide,
+      ...(exportOption !== undefined
+        ? { export: exportOption }
+        : {}),
     }
     if (defaults.camera && typeof defaults.camera === 'object' && slide.camera && typeof slide.camera === 'object') {
       const merged: Record<string, any> = { ...defaults.camera }
@@ -211,6 +219,7 @@ export function createSlidesLoader(
       if (
         !equal(data.headmatter.defaults, newData.headmatter.defaults)
         || data.headmatter.dir !== newData.headmatter.dir
+        || !equal(data.headmatter.export, newData.headmatter.export)
       ) {
         moduleIds.add(templateSlides.id)
         range(data.slides.length).map(i => hmrSlidesIndexes.add(i))
