@@ -30,6 +30,13 @@ export default defineComponent({
       default: false,
     },
     /**
+     * Remove hidden content from layout while keeping it mounted.
+     */
+    displayNone: {
+      type: Boolean,
+      default: false,
+    },
+    /**
      * @deprecated use `animation` instead
      */
     fade: {
@@ -71,6 +78,7 @@ export default defineComponent({
         hide: this.hide,
         fade: this.fade,
         animation: this.animation,
+        displayNone: this.displayNone,
         handleSpecialElements: false,
       },
       {

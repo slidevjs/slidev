@@ -798,6 +798,123 @@ Some content
       expect(images).toEqual(['/real.png', '/real2.jpg'])
     })
 
+    it.each([
+      ['2-space', '  ', '```'],
+      ['4-space', '    ', '```'],
+      ['tab', '\t', '```'],
+      ['8-space nested list', '        ', '```'],
+      ['4-space tilde', '    ', '~~~'],
+      ['tab tilde', '\t', '~~~'],
+      ['4-space 4-backtick', '    ', '````'],
+    ])('strips %s indented fenced code blocks', (_, indent, fence) => {
+      const content = [
+        '![before](/before.png)',
+        `${indent}${fence}md`,
+        `${indent}![img](fake.png)`,
+        `${indent}<img src="fake-img.png" />`,
+        `${indent}<Image src="fake-comp.png" />`,
+        `${indent}${fence}`,
+        '![after](/after.png)',
+      ].join('\n')
+
+      expect(extractImagesUsage(content, {})).toEqual(['/before.png', '/after.png'])
+    })
+
+    it('strips indented fenced code blocks with CRLF line endings and nested fences', async () => {
+      const markdown = [
+        '- Level 1',
+        '  - Level 2',
+        '    ````md',
+        '    ```ts',
+        '    ![fake-nested](fake-nested.png)',
+        '    ```',
+        '    ````ts',
+        '    <img src="still-inside.png" />',
+        '    ````',
+        '',
+        '![real](/real.png)',
+      ].join('\r\n')
+
+      expect(extractImagesUsage(markdown, {})).toEqual(['/real.png'])
+      expect((await parse(markdown, 'file.md')).slides[0].images).toEqual(['/real.png'])
+      expect(parseSync(markdown, 'file.md').slides[0].images).toEqual(['/real.png'])
+    })
+
+    it('keeps real indented HTML and Vue image tags inside containers', () => {
+      const content = [
+        '  <div>',
+        '    <img src="real.png" />',
+        '    <Image src="real-comp.webp" />',
+        '    <pre>',
+        '    ~~~',
+        '    <img src="pre-fake.png" />',
+        '    </pre>',
+        '    ```md',
+        '    ![code-fake](code-fake.png)',
+        '    ```',
+        '    <img src="after-code.png" />',
+        '  </div>',
+      ].join('\n')
+
+      expect(extractImagesUsage(content, {})).toEqual(['real.png', 'real-comp.webp', 'after-code.png'])
+    })
+
+    it('handles unclosed fenced code blocks without swallowing real content after unclosed indented examples', async () => {
+      const unclosedTopLevel = [
+        '![before](/before.png)',
+        '```md',
+        '![fake](/fake.png)',
+      ].join('\n')
+      expect(extractImagesUsage(unclosedTopLevel, {})).toEqual(['/before.png'])
+
+      const unclosedIndentedAtEnd = [
+        '![before](/before.png)',
+        '    ```md',
+        '    ![fake](/fake.png)',
+      ].join('\n')
+      expect(extractImagesUsage(unclosedIndentedAtEnd, {})).toEqual(['/before.png'])
+
+      const unclosedIndentedBeforeReal = [
+        'Example fence:',
+        '',
+        '    ~~~',
+        '    ![fake](/fake.png)',
+        '',
+        '## Actual heading',
+        '![real](/real.png)',
+      ].join('\n')
+      expect(extractImagesUsage(unclosedIndentedBeforeReal, {})).toEqual(['/real.png'])
+      expect((await parse(unclosedIndentedBeforeReal, 'file.md')).slides[0]).toMatchObject({
+        title: 'Actual heading',
+        level: 2,
+        images: ['/real.png'],
+      })
+
+      const unclosedAcrossSlides = [
+        '![before](/before.png)',
+        '```md',
+        '![fake](/fake.png)',
+        '',
+        '---',
+        '',
+        '![next](/next.png)',
+      ].join('\n')
+      const parsed = await parse(unclosedAcrossSlides, 'file.md')
+      expect(parsed.slides.map(s => s.images)).toEqual([
+        ['/before.png'],
+        ['/next.png'],
+      ])
+    })
+
+    it('does not treat a triple-backtick inline code span as an unclosed fenced block', () => {
+      const content = [
+        '```inline```',
+        '![real](/real.png)',
+      ].join('\n')
+
+      expect(extractImagesUsage(content, {})).toEqual(['/real.png'])
+    })
+
     it('handles multiple sources combined', () => {
       const content = `
 # Title

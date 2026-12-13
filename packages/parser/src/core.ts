@@ -11,8 +11,8 @@ const RE_TWEET_TAG = /<Tweet\b/
 const RE_BLUESKY_TAG = /<BlueSky\b/
 const RE_MERMAID_CODEBLOCK = /^```mermaid/m
 const RE_HEADING = /^(#+) (.*)$/m
-const RE_CODE_FENCE_START = /^ {0,3}(`{3,}|~{3,})/
-const RE_PREFORMATTED_START = /^ {0,3}<pre(?:[\t >]|$)/i
+const RE_CODE_FENCE_START = /^([ \t]*)(`{3,}|~{3,})/
+const RE_PREFORMATTED_START = /^[ \t]*<pre(?:[\t >]|$)/i
 const RE_PREFORMATTED_END = /<\/pre\s*>/i
 const RE_LEADING_FENCE = /^\s*(?:`+|~+)/
 const RE_TILDE_FENCE = /^ {0,3}~~~/
@@ -64,29 +64,42 @@ function isClosingFence(line: string, opening: string) {
   return run.length >= fence.length && run === fence[0].repeat(run.length)
 }
 
-/** Remove top-level fenced examples before extracting slide metadata. */
+/** Remove fenced code blocks and preformatted HTML before extracting slide metadata. */
 function stripCodeBlocks(content: string) {
-  let fence = ''
+  const lines = content.split(RE_CRLF)
+  const result: string[] = []
   let inPreformattedHtml = false
-  return content.split(RE_CRLF).map((line) => {
-    if (fence) {
-      if (isClosingFence(line, fence))
-        fence = ''
-      return ''
-    }
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
 
     if (inPreformattedHtml || RE_PREFORMATTED_START.test(line)) {
       inPreformattedHtml = !RE_PREFORMATTED_END.test(line)
-      return ''
+      continue
     }
 
     const opening = line.match(RE_CODE_FENCE_START)
-    if (opening && (opening[1][0] !== '`' || !line.slice(opening[0].length).includes('`'))) {
-      fence = opening[1]
-      return ''
+    if (opening && (opening[2][0] !== '`' || !line.slice(opening[0].length).includes('`'))) {
+      const [opener, indent] = opening
+      let j = i + 1
+      for (; j < lines.length; j++) {
+        if (isClosingFence(lines[j], opener))
+          break
+      }
+      if (j < lines.length || RE_SHALLOW_FENCE_INDENT.test(opener)) {
+        i = j
+      }
+      else {
+        while (i + 1 < lines.length && (!lines[i + 1].trim() || lines[i + 1].startsWith(indent)))
+          i++
+      }
+      continue
     }
-    return line
-  }).join('\n')
+
+    result.push(line)
+  }
+
+  return result.join('\n')
 }
 
 export function stringify(data: SlidevMarkdown) {
