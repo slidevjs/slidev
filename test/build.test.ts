@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { access, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
@@ -54,7 +54,7 @@ describe('slidev build', () => {
   }
 
   beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'slidev-build-'))
+    dir = await realpath(await mkdtemp(join(tmpdir(), 'slidev-build-')))
     await writeFile(join(dir, 'deck-one.md'), deck)
     await writeFile(join(dir, 'vite.config.mjs'), viteConfig)
     await writeFile(join(dir, 'entry.js'), 'document.body.textContent = "fixture deck"\n')
