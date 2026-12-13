@@ -3,7 +3,7 @@ import { goPage, waitForSlideReady } from './helpers/nav'
 
 test.describe('Navigation, shortcuts, and theme', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/1')
     await waitForSlideReady(page)
   })
 
