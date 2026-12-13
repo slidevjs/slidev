@@ -184,6 +184,32 @@ f
     expect(loaded.headmatter).toEqual({ theme: 'seriph', title: 'Hello' })
   })
 
+  it.each(['\n', '\r\n'])('keeps triple hyphens in frontmatter values with %j line endings', async (eol) => {
+    const markdown = [
+      '---',
+      'title: "Before --- after"',
+      'description: |-',
+      '  First line',
+      '  ---',
+      '  Last line',
+      'layout: center',
+      '---  ',
+      '',
+      '# Slide content',
+    ].join(eol)
+    const expected = {
+      frontmatter: {
+        title: 'Before --- after',
+        description: 'First line\n---\nLast line',
+        layout: 'center',
+      },
+      content: '# Slide content',
+    }
+
+    expect((await parse(markdown, 'file.md')).slides).toMatchObject([expected])
+    expect(parseSync(markdown, 'file.md').slides).toMatchObject([expected])
+  })
+
   it('ignores slide separators inside HTML comments', async () => {
     const data = await parse(`---
 src: ./pages/one.md

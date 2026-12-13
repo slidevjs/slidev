@@ -81,6 +81,25 @@ if (__SLIDEV_FEATURE_PWA__) setupPWA()
     expect(result).toBeUndefined()
   })
 
+  it('replaces define flags in @slidev/client installed in node_modules', () => {
+    const code = 'if (__DEV__ && __SLIDEV_FEATURE_PWA__) return 1\n'
+    const expected = 'if (true && false) return 1\n'
+    for (const id of [
+      '/project/node_modules/@slidev/client/internals/NavControls.vue',
+      '/project/node_modules/@slidev/client/internals/NavControls.vue?vue&type=script&setup=true&lang.ts',
+      '/project/node_modules/@slidev/client/setup/main.ts',
+      '/project/node_modules/@slidev/cli/node_modules/@slidev/client/App.vue',
+      '/project/node_modules/.pnpm/@slidev+client@53.2.0/node_modules/@slidev/client/App.vue',
+    ])
+      expect(transformCode(DEFINE, code, id), id).toBe(expected)
+  })
+
+  it('replaces define flags in Vue SFCs from other node_modules packages', () => {
+    const code = 'const x = __DEV__\n'
+    const result = transformCode(DEFINE, code, '/project/node_modules/slidev-theme-foo/layouts/cover.vue')
+    expect(result).toBe('const x = true\n')
+  })
+
   it('is a no-op for JS/TS modules in build mode', () => {
     const code = 'const isDev = __DEV__\n'
     const result = transformCode(DEFINE, code, '/project/setup/main.ts', 'build')
