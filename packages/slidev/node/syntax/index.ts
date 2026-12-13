@@ -16,6 +16,8 @@ import MarkdownItShiki from './shiki'
 import MarkdownItSlotSugar from './slot-sugar'
 import MarkdownItSnippet from './snippet'
 
+const RE_TASK_LIST_MARKER = /^ *\[[\sx]\] /i
+
 export async function useMarkdownItPlugins(
   md: MarkdownExit,
   options: ResolvedSlidevOptions,
@@ -41,8 +43,23 @@ export async function useMarkdownItPlugins(
     const inlineRuler = (md.inline as any).ruler
     const originalInlineSpan = inlineRuler.__rules__?.find((r: any) => r.name === 'mdc_inline_span')?.fn
     if (originalInlineSpan) {
+      const taskListTokenLists = new WeakSet<object>()
+      md.core.ruler.before('inline', 'slidev_task_list_mdc_guard', (state) => {
+        const { tokens } = state
+        for (let i = 2; i < tokens.length; i++) {
+          if (
+            tokens[i].type === 'inline'
+            && tokens[i - 1].type === 'paragraph_open'
+            && tokens[i - 2].type === 'list_item_open'
+            && RE_TASK_LIST_MARKER.test(tokens[i].content)
+          ) {
+            const children = tokens[i].children ?? (tokens[i].children = [])
+            taskListTokenLists.add(children)
+          }
+        }
+      })
       inlineRuler.at('mdc_inline_span', (state: any, silent: boolean) => {
-        if (/^\s*\[[\sx]\]\s/i.test(state.src.slice(state.pos)))
+        if (taskListTokenLists.has(state.tokens) && state.pos === state.src.indexOf('['))
           return false
         return originalInlineSpan(state, silent)
       })

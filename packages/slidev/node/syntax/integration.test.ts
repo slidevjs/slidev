@@ -174,10 +174,14 @@ it('mdc with task list items does not render stray characters', async () => {
     userRoot: path.join(__dirname, '../../../../test/fixtures/'),
     data: {
       watchFiles: {},
-      slides: [{
-        index: 0,
-        source: { filepath: path.join(__dirname, '../../../../test/fixtures/test.md') },
-      }],
+      slides: [
+        {
+          index: 0,
+          source: {
+            filepath: path.join(__dirname, '../../../../test/fixtures/test.md'),
+          },
+        },
+      ],
       config: { mdc: true },
       features: {},
     },
@@ -191,11 +195,20 @@ it('mdc with task list items does not render stray characters', async () => {
   const result = await md.renderAsync(`
 - [x] checked item
 - [ ] unchecked item
+- [x] checked [x] value
 - regular [span]{.custom} item
+
+This is [x] here.
+
+[x] leading prose
 `)
 
   expect(result).toContain('checked=""')
-  expect(result).not.toContain('<span>x</span>')
+  expect(result).toContain('>checked item</label>')
+  expect(result).toContain('>unchecked item</label>')
+  expect(result).toContain('>checked <span>x</span> value</label>')
   expect(result).not.toContain('<span></span>')
   expect(result).toContain('<span class="custom">span</span>')
+  expect(result).toContain('<p>This is <span>x</span> here.</p>')
+  expect(result).toContain('<p><span>x</span> leading prose</p>')
 })
