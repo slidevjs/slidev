@@ -63,6 +63,6 @@ export default defineConfig({
 })
 ```
 
-When multiple configurations (theme, addons, user) define `presetIcons`, distinct collections coexist. Inline icon maps for the same collection name are merged by icon key (later entries override earlier ones), while loader-based collections with duplicate names override earlier ones in `theme → addon → user` order with a warning.
+When multiple configurations (theme, addons, user) define `presetIcons`, distinct collections coexist, inline icon maps for the same collection name merge by icon key, and loader-based collections with the same name follow `theme → addon → user` precedence.
 
 Learn more about [UnoCSS configurations](https://unocss.dev/guide/config-file)
