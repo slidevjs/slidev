@@ -1,45 +1,26 @@
 import type { BuiltinLayouts } from './builtin-layouts'
 import type { SlidevThemeConfig } from './types'
 
-/**
- * Corner of the slide for the camera bubble.
- * The bubble is inset by 30 canvas pixels so it lines up with the built-in default.
- */
 export type CameraAnchor = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
 
 /**
  * Position and size of the camera view overlay, in slide-canvas pixels
- * (the same coordinate system as `canvasWidth`).
- *
- * Slide frontmatter overrides the deck headmatter, which overrides the position
- * saved in the browser. Named anchors stay in that corner of the slide when the window resizes.
- *
- * @example
- * ```yaml
- * camera:
- *   position: bottom-left
- *   size: 160
- * ```
  */
 export interface CameraConfig {
   /**
-   * Horizontal position in canvas pixels from the left of the slide.
-   *
-   * Also accepts a named anchor (`top-left`, `top-right`, `bottom-left`, `bottom-right`).
-   * Use `position` when both axes share the same anchor.
+   * Horizontal position in canvas pixels from the left of the slide, or a named corner anchor
    */
   x?: number | CameraAnchor
   /**
-   * Vertical position in canvas pixels from the top of the slide.
+   * Vertical position in canvas pixels from the top of the slide
    */
   y?: number
   /**
-   * Diameter of the camera bubble, in canvas pixels.
-   * The on-screen size scales with the slide.
+   * Diameter of the camera bubble in canvas pixels
    */
   size?: number
   /**
-   * Place the bubble in a corner of the slide.
+   * Named corner of the slide (`top-left`, `top-right`, `bottom-left`, `bottom-right`)
    */
   position?: CameraAnchor
 }
@@ -220,19 +201,7 @@ export interface HeadmatterConfig extends TransitionOptions {
    */
   record?: boolean | 'dev' | 'build'
   /**
-   * Default position and size of the camera view overlay, in slide-canvas pixels.
-   *
-   * A slide can override this in its own frontmatter.
-   * Manual drags on a configured deck last for the current page load;
-   * with no `camera` config, drags are saved in the browser as before.
-   *
-   * @example
-   * ```yaml
-   * camera:
-   *   x: 40
-   *   y: 40
-   *   size: 200
-   * ```
+   * Default position and size of the camera view overlay, in slide-canvas pixels
    *
    * @default {}
    */
@@ -487,17 +456,7 @@ export interface Frontmatter extends TransitionOptions {
    */
   zoom?: number
   /**
-   * Position and size of the camera view, in slide-canvas pixels.
-   *
-   * In the deck headmatter this is the default for every slide.
-   * On a slide, fields set here override that default.
-   *
-   * @example
-   * ```yaml
-   * camera:
-   *   position: bottom-left
-   *   size: 160
-   * ```
+   * Position and size of the camera view overlay for this slide, in slide-canvas pixels
    */
   camera?: CameraConfig
   /**

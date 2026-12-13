@@ -2,7 +2,6 @@ import type { ResolvedSlidevOptions, SlideInfo, SlidePatch, SlidevData, SlidevSe
 import type { ModuleNode, Plugin, Rolldown, ViteDevServer } from 'vite'
 import type { VirtualModuleContext } from '../virtual/types'
 import { notNullish, range } from '@antfu/utils'
-import { mergeCameraConfig } from '@slidev/parser/core'
 import * as parser from '@slidev/parser/fs'
 import equal from 'fast-deep-equal'
 import MarkdownExit from 'markdown-exit'
@@ -67,7 +66,6 @@ export function createSlidesLoader(
   function getFrontmatter(pageNo: number) {
     const defaults = (data.headmatter?.defaults || {}) as Record<string, any>
     const slide = data.slides[pageNo]?.frontmatter || {}
-    const camera = mergeCameraConfig(defaults.camera, slide.camera)
     const frontmatter: Record<string, any> = {
       // `dir` in the headmatter applies to the whole deck, so every slide inherits it
       ...(data.headmatter?.dir
@@ -76,10 +74,19 @@ export function createSlidesLoader(
       ...defaults,
       ...slide,
     }
-    if (camera)
-      frontmatter.camera = camera
-    else
-      delete frontmatter.camera
+    if (defaults.camera && typeof defaults.camera === 'object' && slide.camera && typeof slide.camera === 'object') {
+      const merged: Record<string, any> = { ...defaults.camera }
+      // A slide-level anchor replaces inherited x/y coordinates instead of being shadowed by them
+      if (slide.camera.position != null || typeof slide.camera.x === 'string') {
+        delete merged.x
+        delete merged.y
+      }
+      for (const [k, v] of Object.entries(slide.camera)) {
+        if (v != null)
+          merged[k] = v
+      }
+      frontmatter.camera = merged
+    }
     return frontmatter
   }
 

@@ -1,28 +1,19 @@
 import type { CameraAnchor, CameraConfig } from '@slidev/types'
 
-/** Named corners accepted by `camera.position` and `camera.x`. */
-export const CAMERA_ANCHORS = [
+const CAMERA_ANCHORS = new Set<string>([
   'top-left',
   'top-right',
   'bottom-left',
   'bottom-right',
-] as const
-
-/**
- * Inset from the slide edge for named anchors and the built-in default, in canvas pixels.
- */
-export const CAMERA_EDGE_MARGIN = 30
-
-/** Smallest diameter the resize handle can produce, in canvas pixels. */
+])
+const CAMERA_EDGE_MARGIN = 30
 export const CAMERA_MIN_SIZE = 10
 
-/** Slide canvas size, in the same pixels as `canvasWidth`. */
-export interface CameraCanvas {
+export interface CameraSize {
   width: number
   height: number
 }
 
-/** On-screen box of the main slide, from `getBoundingClientRect`. */
 export interface CameraScreenRect {
   left: number
   top: number
@@ -36,110 +27,83 @@ export interface CameraPlacement {
   size: number
 }
 
-/**
- * Where a drag or resize is kept.
- * `session` is per slide and lasts until reload. `storage` is the shared localStorage value.
- */
-export type CameraAdjustmentTarget = 'session' | 'storage'
-
-interface NormalizedCamera {
-  x?: number
-  y?: number
-  anchor?: CameraAnchor
-  size?: number
+export interface ResolveCameraOptions {
+  slide?: CameraConfig | null
+  global?: CameraConfig | null
+  session?: Partial<CameraPlacement> | null
+  stored?: Partial<CameraPlacement> | null
+  canvas: CameraSize
 }
 
-/**
- * Default bubble diameter when nothing else specifies a size.
- * Uses the slide canvas, so the on-screen size matches the old window default when the slide fills the window.
- *
- * @param canvas - Slide canvas size, in pixels
- * @returns Diameter in canvas pixels
- */
-export function builtinCameraSize(canvas: CameraCanvas): number {
-  return Math.round(Math.min(canvas.height, canvas.width / 8))
+function finite(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? value
+    : undefined
 }
 
-/**
- * Canvas coordinates for a named corner of the slide.
- *
- * @param anchor - Corner name
- * @param canvas - Slide canvas size, in pixels
- * @param size - Bubble diameter, in canvas pixels
- * @param margin - Inset from the slide edges. Defaults to {@link CAMERA_EDGE_MARGIN}
- * @returns Top-left of the bubble, in canvas pixels
- */
-export function cameraAnchorPosition(
-  anchor: CameraAnchor,
-  canvas: CameraCanvas,
-  size: number,
-  margin = CAMERA_EDGE_MARGIN,
-): Pick<CameraPlacement, 'x' | 'y'> {
+function normalizeAnchor(value: unknown): CameraAnchor | undefined {
+  if (typeof value !== 'string')
+    return undefined
+  const normalized = value.trim().toLowerCase()
+  return CAMERA_ANCHORS.has(normalized)
+    ? normalized as CameraAnchor
+    : undefined
+}
+
+function normalizeCameraConfig(config?: CameraConfig | null) {
+  if (!config || typeof config !== 'object')
+    return {}
+  const size = finite(config.size)
   return {
-    x: anchor.endsWith('right')
-      ? canvas.width - size - margin
-      : margin,
-    y: anchor.startsWith('bottom')
-      ? canvas.height - size - margin
-      : margin,
+    x: finite(config.x),
+    y: finite(config.y),
+    anchor: normalizeAnchor(config.position) ?? normalizeAnchor(config.x),
+    size: size == null
+      ? undefined
+      : Math.max(CAMERA_MIN_SIZE, size),
   }
 }
 
-/** Browser viewport size, in screen pixels. */
-export interface CameraWindow {
-  width: number
-  height: number
+function builtinCameraSize(canvas: CameraSize) {
+  return Math.round(Math.min(canvas.height, canvas.width / 8))
+}
+
+function anchorPosition(anchor: CameraAnchor, canvas: CameraSize, size: number) {
+  return {
+    x: anchor.endsWith('right')
+      ? canvas.width - size - CAMERA_EDGE_MARGIN
+      : CAMERA_EDGE_MARGIN,
+    y: anchor.startsWith('bottom')
+      ? canvas.height - size - CAMERA_EDGE_MARGIN
+      : CAMERA_EDGE_MARGIN,
+  }
+}
+
+function getScale(rect: CameraScreenRect, canvas: CameraSize) {
+  return canvas.width > 0 && rect.width > 0
+    ? rect.width / canvas.width
+    : 0
+}
+
+export function hasCameraConfig(config?: CameraConfig | null): boolean {
+  const n = normalizeCameraConfig(config)
+  return n.x != null || n.y != null || n.anchor != null || n.size != null
 }
 
 /**
- * Pull the bubble back when its top-left passes the right or bottom of the window.
- * It may still sit outside the slide, or hang off the left and top.
- *
- * @param placement - Position and size in screen pixels
- * @param windowSize - Browser viewport size, in screen pixels
- * @param margin - Inset used when pulling back. Defaults to {@link CAMERA_EDGE_MARGIN}
- * @returns The placement, moved only if it left the window
+ * Pull the bubble back only when its top-left passes the right or bottom edge of the window.
  */
-export function clampCameraToWindow(
-  placement: CameraPlacement,
-  windowSize: CameraWindow,
-  margin = CAMERA_EDGE_MARGIN,
-): CameraPlacement {
+export function clampCameraToWindow(placement: CameraPlacement, windowSize: CameraSize): CameraPlacement {
   let { x, y } = placement
   if (x >= windowSize.width)
-    x = windowSize.width - placement.size - margin
+    x = windowSize.width - placement.size - CAMERA_EDGE_MARGIN
   if (y >= windowSize.height)
-    y = windowSize.height - placement.size - margin
+    y = windowSize.height - placement.size - CAMERA_EDGE_MARGIN
   return { x, y, size: placement.size }
 }
 
-/**
- * Scale from slide-canvas pixels to the main slide's on-screen box.
- *
- * @param rect - Main slide bounding box, in screen pixels
- * @param canvas - Slide canvas size, in pixels
- * @returns Screen pixels per canvas pixel, or `0` when either box is empty
- */
-export function cameraScale(rect: CameraScreenRect, canvas: CameraCanvas): number {
-  if (canvas.width <= 0 || rect.width <= 0)
-    return 0
-  return rect.width / canvas.width
-}
-
-/**
- * Map a canvas placement onto the screen using the main slide's bounding box.
- *
- * @param placement - Position and size in canvas pixels
- * @param rect - Main slide bounding box, in screen pixels
- * @param canvas - Slide canvas size, in pixels
- * @returns Position and size in screen pixels
- */
-export function projectCamera(
-  placement: CameraPlacement,
-  rect: CameraScreenRect,
-  canvas: CameraCanvas,
-): CameraPlacement {
-  const scale = cameraScale(rect, canvas)
+export function projectCamera(placement: CameraPlacement, rect: CameraScreenRect, canvas: CameraSize): CameraPlacement {
+  const scale = getScale(rect, canvas)
   return {
     x: rect.left + placement.x * scale,
     y: rect.top + placement.y * scale,
@@ -147,20 +111,8 @@ export function projectCamera(
   }
 }
 
-/**
- * Map a screen placement back into slide-canvas pixels.
- *
- * @param placement - Position and size in screen pixels
- * @param rect - Main slide bounding box, in screen pixels
- * @param canvas - Slide canvas size, in pixels
- * @returns Position and size in canvas pixels. Returns `placement` unchanged when the slide box is empty
- */
-export function unprojectCamera(
-  placement: CameraPlacement,
-  rect: CameraScreenRect,
-  canvas: CameraCanvas,
-): CameraPlacement {
-  const scale = cameraScale(rect, canvas)
+export function unprojectCamera(placement: CameraPlacement, rect: CameraScreenRect, canvas: CameraSize): CameraPlacement {
+  const scale = getScale(rect, canvas)
   if (scale === 0)
     return { ...placement }
   return {
@@ -170,100 +122,46 @@ export function unprojectCamera(
   }
 }
 
-function normalizeAnchor(value: unknown): CameraAnchor | undefined {
-  if (typeof value !== 'string')
+/**
+ * Convert legacy screen-pixel `slidev-webcam-pos` / `slidev-webcam-size` localStorage values
+ * into slide-canvas coordinates once the slide bounding box is known.
+ */
+export function migrateLegacyCamera(
+  posRaw: string | null,
+  sizeRaw: string | null,
+  rect: CameraScreenRect,
+  canvas: CameraSize,
+): Partial<CameraPlacement> | undefined {
+  const scale = getScale(rect, canvas)
+  if (scale === 0)
     return undefined
-  const normalized = value.trim().toLowerCase()
-  return (CAMERA_ANCHORS as readonly string[]).includes(normalized)
-    ? normalized as CameraAnchor
-    : undefined
-}
 
-function finite(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value)
-    ? value
-    : undefined
-}
-
-/**
- * Read the fields a camera config actually sets.
- * Unknown anchors and non-numeric coordinates are ignored.
- *
- * @param config - Slide or headmatter camera config
- * @returns Normalized axes. `size` is at least {@link CAMERA_MIN_SIZE}
- */
-export function normalizeCameraConfig(config?: CameraConfig | null): NormalizedCamera {
-  if (!config || typeof config !== 'object')
-    return {}
-  const anchor = normalizeAnchor(config.position) ?? (typeof config.x === 'string'
-    ? normalizeAnchor(config.x)
-    : undefined)
-  const size = finite(config.size)
-  return {
-    x: finite(config.x),
-    y: finite(config.y),
-    anchor,
-    size: size == null
-      ? undefined
-      : Math.max(CAMERA_MIN_SIZE, size),
+  const result: Partial<CameraPlacement> = {}
+  if (posRaw) {
+    try {
+      const parsed = JSON.parse(posRaw)
+      const x = finite(parsed?.x)
+      const y = finite(parsed?.y)
+      if (x != null && y != null) {
+        result.x = (x - rect.left) / scale
+        result.y = (y - rect.top) / scale
+      }
+    }
+    catch {}
   }
+
+  if (sizeRaw) {
+    const parsed = Number(sizeRaw)
+    if (Number.isFinite(parsed) && parsed > 0)
+      result.size = Math.max(CAMERA_MIN_SIZE, parsed / scale)
+  }
+
+  return result.x != null || result.size != null
+    ? result
+    : undefined
 }
 
-/**
- * Whether a config sets any position or size field.
- *
- * @param config - Slide or headmatter camera config
- * @returns `true` when the config should take part in placement
- */
-export function hasCameraConfig(config?: CameraConfig | null): boolean {
-  const normalized = normalizeCameraConfig(config)
-  return normalized.x != null || normalized.y != null || normalized.anchor != null || normalized.size != null
-}
-
-/**
- * Decide where a manual drag or resize is stored.
- * Configured decks keep the adjustment on the current slide for this page load.
- * Decks with no camera config keep writing the shared browser value.
- *
- * @param slide - Current slide `camera` frontmatter
- * @param global - Deck headmatter `camera`
- * @returns `session` when either config sets a field, otherwise `storage`
- */
-export function cameraAdjustmentTarget(
-  slide?: CameraConfig | null,
-  global?: CameraConfig | null,
-): CameraAdjustmentTarget {
-  return hasCameraConfig(slide) || hasCameraConfig(global)
-    ? 'session'
-    : 'storage'
-}
-
-export interface ResolveCameraOptions {
-  /** Current slide frontmatter, already merged with `defaults.camera`. */
-  slide?: CameraConfig | null
-  /** Deck headmatter `camera`. */
-  global?: CameraConfig | null
-  /** Drag or resize remembered for this slide during the current page load. */
-  session?: Partial<CameraPlacement> | null
-  /** Saved drag (`slidev-webcam-slide-pos` / `slidev-webcam-slide-size`), in canvas pixels. */
-  stored?: Partial<CameraPlacement> | null
-  /** Slide canvas size, in pixels. */
-  canvas: CameraCanvas
-  /** Inset for named anchors. Defaults to {@link CAMERA_EDGE_MARGIN}. */
-  margin?: number
-}
-
-/**
- * Resolve the camera bubble's position and diameter on the slide canvas.
- *
- * Each of `x`, `y`, and `size` uses the first value that is set, in this order:
- * session override, slide frontmatter, headmatter, the saved position, then the built-in bottom-right default.
- *
- * @param options - Config layers and the slide canvas
- * @returns Top-left position and diameter, in canvas pixels
- */
 export function resolveCamera(options: ResolveCameraOptions): CameraPlacement {
-  const margin = options.margin ?? CAMERA_EDGE_MARGIN
   const slide = normalizeCameraConfig(options.slide)
   const global = normalizeCameraConfig(options.global)
   const session = options.session ?? {}
@@ -273,28 +171,17 @@ export function resolveCamera(options: ResolveCameraOptions): CameraPlacement {
     ?? global.size
     ?? finite(stored.size)
     ?? builtinCameraSize(options.canvas)
-  const fallback = cameraAnchorPosition('bottom-right', options.canvas, size, margin)
-
-  function axis(
-    which: 'x' | 'y',
-    fromAnchor: (anchor: CameraAnchor) => number,
-  ): number {
-    return finite(session[which])
-      ?? slide[which]
-      ?? (slide.anchor
-        ? fromAnchor(slide.anchor)
-        : undefined)
-      ?? global[which]
-      ?? (global.anchor
-        ? fromAnchor(global.anchor)
-        : undefined)
-      ?? finite(stored[which])
-      ?? fallback[which]
-  }
+  const slideAnchor = slide.anchor
+    ? anchorPosition(slide.anchor, options.canvas, size)
+    : undefined
+  const globalAnchor = global.anchor
+    ? anchorPosition(global.anchor, options.canvas, size)
+    : undefined
+  const fallback = anchorPosition('bottom-right', options.canvas, size)
 
   return {
-    x: axis('x', anchor => cameraAnchorPosition(anchor, options.canvas, size, margin).x),
-    y: axis('y', anchor => cameraAnchorPosition(anchor, options.canvas, size, margin).y),
+    x: finite(session.x) ?? slide.x ?? slideAnchor?.x ?? global.x ?? globalAnchor?.x ?? finite(stored.x) ?? fallback.x,
+    y: finite(session.y) ?? slide.y ?? slideAnchor?.y ?? global.y ?? globalAnchor?.y ?? finite(stored.y) ?? fallback.y,
     size,
   }
 }
