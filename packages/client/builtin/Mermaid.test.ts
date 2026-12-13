@@ -1,40 +1,22 @@
 import type { MermaidConfig } from 'mermaid'
-import type { Component, RendererNode } from 'vue'
+import type { Component, RendererElement, RendererNode } from 'vue'
 import lz from 'lz-string'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRenderer, defineComponent, h, nextTick, ref, ssrContextKey } from 'vue'
 
-interface TestNode extends RendererNode {
-  tag: string
-  text: string
-  children: TestNode[]
-  props: Record<string, any>
-}
-
-function createNode(tag: string, text = ''): TestNode {
-  return { tag, text, children: [], props: {} }
-}
-
-function createTestRenderer() {
-  return createRenderer<TestNode, TestNode>({
-    createElement: tag => createNode(tag),
-    createText: text => createNode('#text', text),
-    createComment: text => createNode('#comment', text),
-    setText: (node, text) => { node.text = text },
-    setElementText: (node, text) => { node.text = text },
-    insert: (child, parent) => {
-      parent.children.push(child)
-    },
-    remove: (child) => {
-      child.children = []
-    },
-    patchProp: (el, key, _prev, next) => {
-      el.props[key] = next
-    },
-    parentNode: () => null,
-    nextSibling: () => null,
-  })
-}
+function noop() {}
+const testRenderer = createRenderer<RendererNode, RendererElement>({
+  createElement: () => ({} as RendererElement),
+  createText: () => ({}),
+  createComment: () => ({}),
+  setText: noop,
+  setElementText: noop,
+  insert: noop,
+  remove: noop,
+  patchProp: noop,
+  parentNode: () => null,
+  nextSibling: () => null,
+})
 
 const mocks = vi.hoisted(() => ({
   isDark: null as any,
@@ -82,25 +64,15 @@ vi.mock('../logic/dark', () => ({
   },
 }))
 
-vi.mock('../internals/ShadowRoot.vue', () => ({
-  default: defineComponent({
-    name: 'ShadowRoot',
-    props: {
-      innerHtml: String,
-    },
-    setup(props) {
-      return () => h('div', { 'data-inner-html': props.innerHtml })
-    },
-  }),
-}))
-
 async function flushAsyncRender() {
   await nextTick()
-  await new Promise(resolve => setTimeout(resolve, 20))
+  await new Promise(resolve => setTimeout(resolve, 0))
   await nextTick()
 }
 
 describe('mermaid theme precedence', () => {
+  const cleanups: Array<() => void> = []
+
   beforeEach(() => {
     vi.resetModules()
     mocks.isDark = ref(false)
@@ -117,6 +89,8 @@ describe('mermaid theme precedence', () => {
   })
 
   afterEach(() => {
+    while (cleanups.length)
+      cleanups.pop()!()
     vi.unstubAllGlobals()
   })
 
@@ -127,8 +101,7 @@ describe('mermaid theme precedence', () => {
       // Vitest compiles .vue in SSR mode (ssrRender without client render); provide a noop render
       render: () => h('div'),
     } as Component
-    const root = createNode('root')
-    const { render } = createTestRenderer()
+    const root = {} as RendererElement
     const codeLz = lz.compressToBase64('graph TD\n  A --> B')
     const Wrapper = defineComponent({
       setup() {
@@ -140,7 +113,8 @@ describe('mermaid theme precedence', () => {
         },
       },
     })
-    render(h(Wrapper), root)
+    testRenderer.render(h(Wrapper), root)
+    cleanups.push(() => testRenderer.render(null, root))
     await flushAsyncRender()
   }
 

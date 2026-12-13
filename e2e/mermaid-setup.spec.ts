@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import type { ChildProcess } from 'node:child_process'
 import { spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -37,7 +38,7 @@ async function waitForServer(url: string, logs: string[], timeoutMs = 60_000) {
 }
 
 async function expectMermaidRectFill(
-  page: import('@playwright/test').Page,
+  page: Page,
   slideNo: number,
   expected: string,
   negate = false,
@@ -142,25 +143,33 @@ graph TD
 
   test('keeps setup/mermaid.ts base theme and primaryColor under dark mode and allows per-diagram overrides', async ({ browser }) => {
     const darkContext = await browser.newContext({ colorScheme: 'dark' })
-    const darkPage = await darkContext.newPage()
+    try {
+      const darkPage = await darkContext.newPage()
 
-    await darkPage.goto(`${baseUrl}/1`)
-    await expectMermaidRectFill(darkPage, 1, 'rgb(187, 37, 40)')
+      await darkPage.goto(`${baseUrl}/1`)
+      await expectMermaidRectFill(darkPage, 1, 'rgb(187, 37, 40)')
 
-    await darkPage.goto(`${baseUrl}/2`)
-    await expectMermaidRectFill(darkPage, 2, 'rgb(187, 37, 40)', true)
-    await darkContext.close()
+      await darkPage.goto(`${baseUrl}/2`)
+      await expectMermaidRectFill(darkPage, 2, 'rgb(187, 37, 40)', true)
+    }
+    finally {
+      await darkContext.close()
+    }
 
     const lightContext = await browser.newContext({ colorScheme: 'light' })
-    const lightPage = await lightContext.newPage()
+    try {
+      const lightPage = await lightContext.newPage()
 
-    await lightPage.goto(`${baseUrl}/1`)
-    await expectMermaidRectFill(lightPage, 1, 'rgb(187, 37, 40)')
+      await lightPage.goto(`${baseUrl}/1`)
+      await expectMermaidRectFill(lightPage, 1, 'rgb(187, 37, 40)')
 
-    // Toggle dark mode in the UI and confirm configured base theme remains active
-    await lightPage.locator('[title="Switch to dark mode theme"]').click()
-    await expect(lightPage.locator('html')).toHaveClass(/dark/)
-    await expectMermaidRectFill(lightPage, 1, 'rgb(187, 37, 40)')
-    await lightContext.close()
+      // Toggle dark mode in the UI and confirm configured base theme remains active
+      await lightPage.locator('[title="Switch to dark mode theme"]').click()
+      await expect(lightPage.locator('html')).toHaveClass(/dark/)
+      await expectMermaidRectFill(lightPage, 1, 'rgb(187, 37, 40)')
+    }
+    finally {
+      await lightContext.close()
+    }
   })
 })

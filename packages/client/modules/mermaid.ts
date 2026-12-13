@@ -54,12 +54,9 @@ export async function renderMermaid(
   }
 
   // fallback: existing mermaid
-  const setupConfig = clearUndefined({
-    ...await setupMermaid() || {},
-  })
   const config: MermaidConfig = {
     startOnLoad: false,
-    ...setupConfig,
+    ...await setupMermaid(),
     ...cleanedOptions,
   }
   config.theme ??= isDark
