@@ -401,3 +401,30 @@ image:
 # Page 32
 
 End
+
+---
+routeAlias: v-click-display-none
+---
+
+# Display None
+
+<div class="cy-display-none-directive">
+  <p class="cy-dn-before">Before</p>
+  <div v-click.display-none class="cy-dn-target">
+    <input class="cy-dn-input" type="text" value="initial" />
+  </div>
+  <p class="cy-dn-after">After</p>
+</div>
+
+<div class="cy-display-none-component">
+  <p class="cy-dnc-before">Before</p>
+  <v-click display-none><p class="cy-dnc-target">Component</p></v-click>
+  <p class="cy-dnc-after">After</p>
+</div>
+
+<div class="cy-display-none-control">
+  <p class="cy-ctrl-before">Before</p>
+  <p v-click class="cy-ctrl-target">Plain</p>
+  <p class="cy-ctrl-after">After</p>
+</div>
+

@@ -393,4 +393,75 @@ test.describe('Basic', () => {
       await expectJoinedText(visibleTargets, text)
     }
   })
+
+  test('v-click display-none collapses layout while preserving DOM state', async ({ page }) => {
+    await page.goto('/v-click-display-none')
+    await waitForSlideReady(page)
+
+    const slide = page.locator('#slideshow .slidev-page-33')
+    const before = slide.locator('.cy-dn-before')
+    const target = slide.locator('.cy-dn-target')
+    const input = slide.locator('.cy-dn-input')
+    const after = slide.locator('.cy-dn-after')
+    const compBefore = slide.locator('.cy-dnc-before')
+    const compTarget = slide.locator('.cy-dnc-target')
+    const compAfter = slide.locator('.cy-dnc-after')
+    const ctrlBefore = slide.locator('.cy-ctrl-before')
+    const ctrlTarget = slide.locator('.cy-ctrl-target')
+    const ctrlAfter = slide.locator('.cy-ctrl-after')
+
+    const gapBetween = async (a: typeof before, b: typeof after) => {
+      const aTop = await a.evaluate(el => el.getBoundingClientRect().top)
+      const bTop = await b.evaluate(el => el.getBoundingClientRect().top)
+      return Math.round(bTop - aTop)
+    }
+
+    // Hidden initially: collapsed with display: none, yet still mounted in the DOM
+    await expect(target).toBeAttached()
+    await expect(target).toHaveClass(/slidev-vclick-display-none/)
+    await expect(target).toHaveCSS('display', 'none')
+    await expect(compTarget).toHaveCSS('display', 'none')
+    await expect(ctrlTarget).toHaveCSS('opacity', '0')
+    await expect(ctrlTarget).not.toHaveCSS('display', 'none')
+
+    const collapsedGap = await gapBetween(before, after)
+    const collapsedCompGap = await gapBetween(compBefore, compAfter)
+    const initialCtrlGap = await gapBetween(ctrlBefore, ctrlAfter)
+
+    // Click 1 reveals directive target and expands vertical space
+    await rightArrow(page)
+    await expect(target).not.toHaveClass(/slidev-vclick-display-none/)
+    await expect(target).toHaveCSS('opacity', '1')
+    expect(await gapBetween(before, after)).toBeGreaterThan(collapsedGap)
+
+    // Edit input inside target to prove component/DOM state survives hide + reveal
+    await input.fill('preserved')
+    await input.blur()
+
+    // Click 2 reveals <v-click display-none> component target
+    await rightArrow(page)
+    await expect(compTarget).not.toHaveClass(/slidev-vclick-display-none/)
+    await expect(compTarget).toHaveCSS('opacity', '1')
+    expect(await gapBetween(compBefore, compAfter)).toBeGreaterThan(collapsedCompGap)
+
+    // Click 3 reveals plain v-click control without changing its gap
+    await rightArrow(page)
+    await expect(ctrlTarget).toHaveCSS('opacity', '1')
+    expect(await gapBetween(ctrlBefore, ctrlAfter)).toBe(initialCtrlGap)
+
+    // Go back to click 0: targets collapse back to display: none and gaps shrink back
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowLeft')
+    await expect(target).toHaveClass(/slidev-vclick-display-none/)
+    await expect(target).toHaveCSS('display', 'none')
+    await expect(compTarget).toHaveCSS('display', 'none')
+    expect(await gapBetween(before, after)).toBe(collapsedGap)
+    expect(await gapBetween(compBefore, compAfter)).toBe(collapsedCompGap)
+
+    // Go forward again: input value is still preserved
+    await rightArrow(page)
+    await expect(target).toHaveCSS('opacity', '1')
+    await expect(input).toHaveValue('preserved')
+  })
 })
