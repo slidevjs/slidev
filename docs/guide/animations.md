@@ -266,12 +266,7 @@ For example, keeping a conclusion visible while revealing follow-up points:
 <v-click at="+1">Thank you!</v-click>
 ```
 
-- Click 0 displays `Introduction`.
-- Click 1 displays `Explanation`.
-- Click 2 displays `Conclusion`.
-- Click 3 displays `Conclusion` and `Key takeaway`.
-- Click 4 displays `Conclusion`, `Key takeaway`, and `Thank you!`.
-- The next click advances the slide.
+Here `Conclusion` appears at click 2 and remains visible through clicks 3 and 4 as `Key takeaway` and `Thank you!` are revealed, without adding an extra click before advancing the slide.
 
 See [`VSwitch` Component](/builtin/components#vswitch) for more details.
 

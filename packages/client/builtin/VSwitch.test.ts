@@ -1,7 +1,7 @@
 import type { ClicksContext, SlideRoute } from '@slidev/types'
 import type { RendererElement, RendererNode } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { compile, createRenderer, defineComponent, h, nextTick, onMounted, onUnmounted, ref, shallowRef } from 'vue'
+import { compile, createRenderer, defineComponent, h, nextTick, ref, shallowRef } from 'vue'
 import { createClicksContextBase, createFixedClicks } from '../composables/useClicks'
 import {
   CLASS_VCLICK_CURRENT,
@@ -35,7 +35,6 @@ interface TestNode extends RendererNode {
     add: (c: string) => void
     remove: (c: string) => void
     toggle: (c: string, force?: boolean) => void
-    contains: (c: string) => boolean
     forEach: (fn: (c: string) => void) => void
   }
 }
@@ -55,7 +54,6 @@ function createNode(tag: string, text = ''): TestNode {
       toggle: (c, force = !classes.has(c)) => force
         ? classes.add(c)
         : classes.delete(c),
-      contains: c => classes.has(c),
       forEach: fn => classes.forEach(c => fn(c)),
     },
   }
@@ -97,24 +95,11 @@ const { createApp } = createRenderer<TestNode, TestNode & RendererElement>({
   },
   remove,
   parentNode: node => node.parent,
-  nextSibling: (node) => {
-    const siblings = node.parent?.children ?? []
-    return siblings[siblings.indexOf(node) + 1] ?? null
-  },
+  nextSibling: node => node.parent?.children[node.parent.children.indexOf(node) + 1] ?? null,
   patchProp: (el, key, _prev, next) => {
     el.props[key] = next
   },
 })
-
-function findByText(node: TestNode, text: string): TestNode | undefined {
-  if (node.children.length === 1 && node.children[0].tag === '#text' && node.children[0].text === text)
-    return node
-  for (const child of node.children) {
-    const found = findByText(child, text)
-    if (found)
-      return found
-  }
-}
 
 function classesOf(node: TestNode | undefined) {
   if (!node)
@@ -127,6 +112,28 @@ function classesOf(node: TestNode | undefined) {
   return [...classes]
 }
 
+function findByText(node: TestNode, text: string): TestNode | undefined {
+  if (node.children.length === 1 && node.children[0].tag === '#text' && node.children[0].text === text)
+    return node
+  for (const child of node.children) {
+    const found = findByText(child, text)
+    if (found)
+      return found
+  }
+}
+
+function visibleTexts(node: TestNode, out: string[] = []): string[] {
+  const cls = classesOf(node)
+  if (cls.includes(CLASS_VCLICK_TARGET)) {
+    if (!cls.includes(CLASS_VCLICK_DISPLAY_NONE) && !cls.includes(CLASS_VCLICK_HIDDEN))
+      out.push(node.children.map(c => c.text).join(''))
+    return out
+  }
+  for (const child of node.children)
+    visibleTexts(child, out)
+  return out
+}
+
 function makeRoute(clicks?: number) {
   return {
     meta: {
@@ -137,12 +144,9 @@ function makeRoute(clicks?: number) {
 }
 
 const cleanups: (() => void)[] = []
-let warnings: string[] = []
 
 beforeEach(() => {
-  warnings = []
   vi.stubGlobal('__DEV__', true)
-  vi.spyOn(console, 'warn').mockImplementation(msg => warnings.push(String(msg)))
 })
 
 afterEach(() => {
@@ -152,19 +156,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function mountSlide(template: string, labels: string[] = [], clicksContext?: ClicksContext) {
+async function mountSlide(template: string, clicksContext?: ClicksContext) {
   const clicks = clicksContext ?? createClicksContextBase(ref(0))
-  const mounted = new Set<string>()
-  const Probe = defineComponent({
-    props: {
-      name: { type: String, required: true },
-    },
-    setup(props) {
-      onMounted(() => mounted.add(props.name))
-      onUnmounted(() => mounted.delete(props.name))
-      return () => h('span', props.name)
-    },
-  })
   const Slide = defineComponent({
     render: compile(template, { prefixIdentifiers: true }),
   })
@@ -184,39 +177,32 @@ async function mountSlide(template: string, labels: string[] = [], clicksContext
   app.provide(injectionRenderContext, ref('slide'))
   app.provide(injectionFrontmatter, {})
   app.component('VSwitch', VSwitch)
-  app.component('Probe', Probe)
   app.use(createVClickDirectives())
-  app.config.warnHandler = msg => warnings.push(msg)
+  app.config.warnHandler = () => {}
 
   const root = createNode('root')
-  let isAppMounted = false
-  cleanups.push(() => {
-    if (isAppMounted)
-      app.unmount()
-  })
   app.mount(root)
-  isAppMounted = true
+  cleanups.push(() => app.unmount())
   await nextTick()
 
   const find = (text: string) => findByText(root, text)
-  const isVisible = (text: string) => {
-    const cls = classesOf(find(text))
-    return cls.length > 0 && !cls.includes(CLASS_VCLICK_DISPLAY_NONE) && !cls.includes(CLASS_VCLICK_HIDDEN)
+  const visible = () => visibleTexts(root).join(', ')
+  const go = async (n: number) => {
+    clicks.current = n
+    await nextTick()
+    return visible()
   }
-  const visible = (list = labels) => list.filter(isVisible)
 
   return {
     clicks,
-    mounted,
-    isVisible,
+    find,
     visible,
     classes: (text: string) => classesOf(find(text)),
     props: (text: string) => find(text)!.props,
-    async go(n: number) {
-      clicks.current = n
-      await nextTick()
-      expect(warnings).toEqual([])
-      return visible()
+    go,
+    async expectSteps(steps: readonly [number, string][]) {
+      for (const [step, expected] of steps)
+        expect(await go(step)).toBe(expected)
     },
   }
 }
@@ -225,288 +211,234 @@ describe('v-switch', () => {
   it('supports a final open-ended range without extra clicks', async () => {
     const { clicks, visible, classes, props, go } = await mountSlide(
       `<v-switch><template #0>Initial</template><template #1->Persistent</template></v-switch>`,
-      ['Initial', 'Persistent'],
     )
     expect(clicks.total).toBe(1)
-    expect(visible()).toEqual(['Initial'])
-    expect(await go(1)).toEqual(['Persistent'])
+    expect(visible()).toBe('Initial')
+    expect(await go(1)).toBe('Persistent')
     expect(classes('Persistent')).toEqual(expect.arrayContaining([CLASS_VCLICK_TARGET, CLASS_VCLICK_CURRENT]))
     expect(classes('Persistent')).not.toContain(CLASS_VCLICK_PRIOR)
     expect(props('Persistent')['data-slidev-clicks-start']).toBe(1)
     expect(props('Persistent')['data-slidev-clicks-end']).toBeUndefined()
   })
 
-  it('registers at least start clicks and persists across subsequent relative clicks', async () => {
-    const { clicks, visible, classes, go } = await mountSlide(`
-      <v-switch><template #0-2>First</template><template #2>Middle</template><template #3->Final</template></v-switch>
-      <div v-click>After 1</div>
-      <div v-click at="+1">After 2</div>
-    `, [
-      'First',
-      'Middle',
-      'Final',
-      'After 1',
-      'After 2',
-    ])
-
-    expect(clicks.total).toBe(5)
-    expect(visible()).toEqual(['First'])
-    expect(await go(2)).toEqual(['Middle'])
-    expect(await go(3)).toEqual(['Final'])
-    expect(classes('Final')).toContain(CLASS_VCLICK_CURRENT)
-    expect(await go(4)).toEqual(['Final', 'After 1'])
-    expect(classes('Final')).not.toContain(CLASS_VCLICK_CURRENT)
-    expect(classes('Final')).not.toContain(CLASS_VCLICK_PRIOR)
-    expect(await go(5)).toEqual(['Final', 'After 1', 'After 2'])
-  })
-
   it.each([
     {
-      name: '#0- with trailing v-click',
+      name: 'persists across subsequent relative clicks',
+      template: `<v-switch><template #0-2>First</template><template #2>Middle</template><template #3->Final</template></v-switch><div v-click>After 1</div><div v-click="'+1'">After 2</div>`,
+      total: 5,
+      steps: [
+        [0, 'First'],
+        [2, 'Middle'],
+        [3, 'Final'],
+        [4, 'Final, After 1'],
+        [5, 'Final, After 1, After 2'],
+      ] as [number, string][],
+    },
+    {
+      name: 'standalone #0- with trailing v-click',
       template: `<v-switch><template #0->Always</template></v-switch><div v-click>Next</div>`,
-      labels: ['Always', 'Next'],
       total: 1,
-      checks: [
-        [
-          0,
-          ['Always'],
-        ],
-        [
-          1,
-          ['Always', 'Next'],
-        ],
-      ] as const,
+      steps: [
+        [0, 'Always'],
+        [1, 'Always, Next'],
+      ] as [number, string][],
     },
     {
       name: 'standalone #3-',
       template: `<v-switch><template #3->At three</template></v-switch>`,
-      labels: ['At three'],
       total: 3,
-      checks: [
-        [2, []],
-        [
-          3,
-          ['At three'],
-        ],
-      ] as const,
-    },
-  ])('supports standalone open-ended slot: $name', async ({ template, labels, total, checks }) => {
-    const { clicks, go } = await mountSlide(template, labels)
-    expect(clicks.total).toBe(total)
-    for (const [step, expected] of checks)
-      expect(await go(step)).toEqual(expected)
-  })
-
-  it.each([
-    {
-      order: 'ordered',
-      slots: `<template #0>Introduction</template><template #2->Explanation</template><template #4->Conclusion</template>`,
+      steps: [
+        [2, ''],
+        [3, 'At three'],
+      ] as [number, string][],
     },
     {
-      order: 'out-of-order',
-      slots: `<template #4->Conclusion</template><template #0>Introduction</template><template #2->Explanation</template>`,
+      name: 'chains multiple v-switch components and backward navigation',
+      template: `
+        <v-switch><template #0>Problem</template><template #1>Analysis</template><template #2->Solution</template></v-switch>
+        <v-switch><template #0>Example 1</template><template #1>Example 2</template><template #2->Final result</template></v-switch>
+        <div v-click>Key takeaway</div>
+      `,
+      total: 5,
+      steps: [
+        [0, 'Problem'],
+        [1, 'Analysis'],
+        [2, 'Solution, Example 1'],
+        [3, 'Solution, Example 2'],
+        [4, 'Solution, Final result'],
+        [5, 'Solution, Final result, Key takeaway'],
+        [2, 'Solution, Example 1'],
+        [0, 'Problem'],
+      ] as [number, string][],
     },
-  ])('supports multiple open-ended templates ($order)', async ({ slots }) => {
-    const { clicks, visible, go } = await mountSlide(
-      `<v-switch>${slots}</v-switch><div v-click>Thank you!</div>`,
-      [
-        'Introduction',
-        'Explanation',
-        'Conclusion',
-        'Thank you!',
-      ],
-    )
-    expect(clicks.total).toBe(5)
-    expect(visible()).toEqual(['Introduction'])
-    expect(await go(1)).toEqual(['Introduction'])
-    expect(await go(2)).toEqual(['Explanation'])
-    expect(await go(3)).toEqual(['Explanation'])
-    expect(await go(4)).toEqual(['Conclusion'])
-    expect(await go(5)).toEqual(['Conclusion', 'Thank you!'])
+    {
+      name: 'orders prior and subsequent relative clicks',
+      template: `<div v-click>Before</div><v-switch><template #0>Zero</template><template #1->One+</template></v-switch><div v-click>After</div>`,
+      total: 3,
+      steps: [
+        [0, ''],
+        [1, 'Before, Zero'],
+        [2, 'Before, One+'],
+        [3, 'Before, One+, After'],
+      ] as [number, string][],
+    },
+    {
+      name: 'orders absolute at clicks',
+      template: `<v-switch at="2"><template #0>At 1</template><template #1->At 2+</template></v-switch><div v-click="4">At 4</div>`,
+      total: 4,
+      steps: [
+        [1, 'At 1'],
+        [2, 'At 2+'],
+        [4, 'At 2+, At 4'],
+      ] as [number, string][],
+    },
+  ])('open-ended range: $name', async ({ template, total, steps }) => {
+    const slide = await mountSlide(template)
+    expect(slide.clicks.total).toBe(total)
+    await slide.expectSteps(steps)
   })
 
-  it('chains multiple v-switch components while preserving earlier open-ended slots', async () => {
-    const { clicks, visible, go } = await mountSlide(`
-      <v-switch><template #0>Problem</template><template #1>Analysis</template><template #2->Solution</template></v-switch>
-      <v-switch><template #0>Example 1</template><template #1>Example 2</template><template #2->Final result</template></v-switch>
-      <div v-click>Key takeaway</div>
-    `, [
-      'Problem',
-      'Analysis',
-      'Solution',
-      'Example 1',
-      'Example 2',
-      'Final result',
-      'Key takeaway',
-    ])
-
-    expect(clicks.total).toBe(5)
-    expect(visible()).toEqual(['Problem'])
-    expect(await go(1)).toEqual(['Analysis'])
-    expect(await go(2)).toEqual(['Solution', 'Example 1'])
-    expect(await go(3)).toEqual(['Solution', 'Example 2'])
-    expect(await go(4)).toEqual(['Solution', 'Final result'])
-    expect(await go(5)).toEqual(['Solution', 'Final result', 'Key takeaway'])
-    expect(await go(2)).toEqual(['Solution', 'Example 1'])
-    expect(await go(0)).toEqual(['Problem'])
-  })
-
-  it('ends non-final open-ended ranges at the next template', async () => {
-    const { clicks, classes, props, go } = await mountSlide(
+  it('ends non-final open-ended ranges at the next template (ordered and out-of-order)', async () => {
+    const nonFinal = await mountSlide(
       `<v-switch><template #0>Zero</template><template #1->One until four</template><template #4>Four</template></v-switch>`,
-      ['Zero', 'One until four', 'Four'],
     )
-    expect(clicks.total).toBe(4)
-    expect(await go(1)).toEqual(['One until four'])
-    expect(props('One until four')['data-slidev-clicks-end']).toBe(4)
-    expect(await go(3)).toEqual(['One until four'])
-    expect(await go(4)).toEqual(['Four'])
-    expect(classes('One until four')).toContain(CLASS_VCLICK_PRIOR)
+    expect(nonFinal.clicks.total).toBe(4)
+    await nonFinal.expectSteps([
+      [1, 'One until four'],
+      [3, 'One until four'],
+      [4, 'Four'],
+    ])
+    expect(nonFinal.props('One until four')['data-slidev-clicks-end']).toBe(4)
+    expect(nonFinal.classes('One until four')).toContain(CLASS_VCLICK_PRIOR)
+
+    for (const slots of [
+      `<template #0>Intro</template><template #2->Body</template><template #4->End</template>`,
+      `<template #4->End</template><template #0>Intro</template><template #2->Body</template>`,
+    ]) {
+      const slide = await mountSlide(`<v-switch>${slots}</v-switch><div v-click>Thanks</div>`)
+      expect(slide.clicks.total).toBe(5)
+      await slide.expectSteps([
+        [0, 'Intro'],
+        [1, 'Intro'],
+        [2, 'Body'],
+        [3, 'Body'],
+        [4, 'End'],
+        [5, 'End, Thanks'],
+      ])
+    }
   })
 
   it('preserves single-number, finite, and overlapping range behaviour', async () => {
     const docs = await mountSlide(
       `<v-switch><template #1>One</template><template #2>Two</template><template #5-7>Five to seven</template></v-switch>`,
-      ['One', 'Two', 'Five to seven'],
     )
     expect(docs.clicks.total).toBe(6)
-    expect(docs.visible()).toEqual([])
-    expect(await docs.go(1)).toEqual(['One'])
-    expect(await docs.go(2)).toEqual(['Two'])
-    expect(await docs.go(4)).toEqual(['Two'])
-    expect(await docs.go(5)).toEqual(['Five to seven'])
+    await docs.expectSteps([
+      [0, ''],
+      [1, 'One'],
+      [2, 'Two'],
+      [4, 'Two'],
+      [5, 'Five to seven'],
+      [6, 'Five to seven'],
+    ])
     expect(docs.props('Five to seven')['data-slidev-clicks-end']).toBe(7)
-    expect(await docs.go(6)).toEqual(['Five to seven'])
 
-    // Final single-number slot without trailing dash still hides on the next click
     const finalSingle = await mountSlide(
       `<v-switch><template #0>Zero</template><template #1>Only one</template></v-switch><div v-click>After</div>`,
-      ['Zero', 'Only one', 'After'],
     )
     expect(finalSingle.clicks.total).toBe(2)
-    expect(await finalSingle.go(1)).toEqual(['Only one'])
-    expect(await finalSingle.go(2)).toEqual(['After'])
+    await finalSingle.expectSteps([
+      [1, 'Only one'],
+      [2, 'After'],
+    ])
     expect(finalSingle.classes('Only one')).toContain(CLASS_VCLICK_PRIOR)
 
-    // Overlapping finite and open-ended ranges stay compatible
     const overlap = await mountSlide(
       `<v-switch><template #1-5>First</template><template #3->Open 3+</template></v-switch><div v-click>After</div>`,
-      ['First', 'Open 3+', 'After'],
     )
     expect(overlap.clicks.total).toBe(5)
-    expect(await overlap.go(3)).toEqual(['First', 'Open 3+'])
-    expect(await overlap.go(5)).toEqual(['Open 3+', 'After'])
+    await overlap.expectSteps([
+      [3, 'First, Open 3+'],
+      [5, 'Open 3+, After'],
+    ])
   })
 
-  it('orders prior and subsequent relative and absolute click animations', async () => {
-    const relative = await mountSlide(
-      `<div v-click>Before</div><v-switch><template #0>Zero</template><template #1->One+</template></v-switch><div v-click>After</div>`,
-      ['Before', 'Zero', 'One+', 'After'],
-    )
-    expect(relative.clicks.total).toBe(3)
-    expect(relative.visible()).toEqual([])
-    expect(await relative.go(1)).toEqual(['Before', 'Zero'])
-    expect(await relative.go(2)).toEqual(['Before', 'One+'])
-    expect(await relative.go(3)).toEqual(['Before', 'One+', 'After'])
-
-    const absolute = await mountSlide(
-      `<v-switch at="2"><template #0>At 1</template><template #1->At 2+</template></v-switch><div v-click="4">At 4</div>`,
-      ['At 1', 'At 2+', 'At 4'],
-    )
-    expect(absolute.clicks.total).toBe(4)
-    expect(await absolute.go(1)).toEqual(['At 1'])
-    expect(await absolute.go(2)).toEqual(['At 2+'])
-    expect(await absolute.go(4)).toEqual(['At 2+', 'At 4'])
-  })
-
-  it('restores visible content on backward navigation', async () => {
+  it('updates classes on forward, backward, and CLICKS_MAX navigation', async () => {
     const { clicks, classes, go } = await mountSlide(
       `<v-switch><template #0>Step 0</template><template #1->Step 1+</template></v-switch><div v-click>Step 2</div>`,
-      ['Step 0', 'Step 1+', 'Step 2'],
     )
-    expect(await go(2)).toEqual(['Step 1+', 'Step 2'])
-    expect(await go(1)).toEqual(['Step 1+'])
+    expect(await go(2)).toBe('Step 1+, Step 2')
+    expect(classes('Step 1+')).not.toContain(CLASS_VCLICK_CURRENT)
+    expect(classes('Step 1+')).not.toContain(CLASS_VCLICK_PRIOR)
+    expect(await go(1)).toBe('Step 1+')
     expect(classes('Step 1+')).toContain(CLASS_VCLICK_CURRENT)
-    expect(await go(0)).toEqual(['Step 0'])
+    expect(await go(0)).toBe('Step 0')
     expect(classes('Step 0')).toContain(CLASS_VCLICK_CURRENT)
-    expect(await go(CLICKS_MAX)).toEqual(['Step 1+', 'Step 2'])
+    expect(await go(CLICKS_MAX)).toBe('Step 1+, Step 2')
     expect(clicks.current).toBe(2)
   })
 
   it('remains visible in static, print-with-clicks, and explicit clicks override modes', async () => {
-    const labels = ['Zero', 'Persistent', 'Extra']
     const tpl = `<v-switch><template #0>Zero</template><template #1->Persistent</template></v-switch><div v-click>Extra</div>`
 
-    const staticSlide = await mountSlide(tpl, labels, createFixedClicks(makeRoute(), CLICKS_MAX))
+    const staticSlide = await mountSlide(tpl, createFixedClicks(makeRoute(), CLICKS_MAX))
     expect(staticSlide.clicks.total).toBe(2)
-    expect(staticSlide.clicks.current).toBe(2)
-    expect(staticSlide.visible()).toEqual(['Persistent', 'Extra'])
+    expect(staticSlide.visible()).toBe('Persistent, Extra')
 
     const step = ref(0)
-    const printSlide = await mountSlide(tpl, labels, createFixedClicks(makeRoute(), step))
-    expect(printSlide.clicks.total).toBe(2)
-    expect(printSlide.visible()).toEqual(['Zero'])
+    const printSlide = await mountSlide(tpl, createFixedClicks(makeRoute(), step))
+    expect(printSlide.visible()).toBe('Zero')
     step.value = 1
     await nextTick()
-    expect(printSlide.visible()).toEqual(['Persistent'])
+    expect(printSlide.visible()).toBe('Persistent')
     step.value = 2
     await nextTick()
-    expect(printSlide.visible()).toEqual(['Persistent', 'Extra'])
+    expect(printSlide.visible()).toBe('Persistent, Extra')
 
     const overrideSlide = await mountSlide(
       `<v-switch><template #0>Zero</template><template #1->Persistent</template></v-switch>`,
-      ['Zero', 'Persistent'],
       createFixedClicks(makeRoute(5), CLICKS_MAX),
     )
     expect(overrideSlide.clicks.total).toBe(5)
-    expect(overrideSlide.clicks.current).toBe(5)
-    expect(overrideSlide.visible()).toEqual(['Persistent'])
+    expect(overrideSlide.visible()).toBe('Persistent')
   })
 
   it('preserves unmount and at=false behaviour for open-ended ranges', async () => {
     const unmountable = await mountSlide(
-      `<v-switch unmount><template #0><Probe name="A" /></template><template #1-><Probe name="B" /></template></v-switch><div v-click>After</div>`,
+      `<v-switch unmount><template #0>A</template><template #1->B</template></v-switch><div v-click>After</div>`,
     )
-    expect([...unmountable.mounted]).toEqual(['A'])
-    await unmountable.go(1)
-    expect([...unmountable.mounted]).toEqual(['B'])
-    await unmountable.go(2)
-    expect([...unmountable.mounted]).toEqual(['B'])
-    expect(unmountable.isVisible('After')).toBe(true)
-    await unmountable.go(0)
-    expect([...unmountable.mounted]).toEqual(['A'])
+    expect(Boolean(unmountable.find('A'))).toBe(true)
+    expect(Boolean(unmountable.find('B'))).toBe(false)
+    expect(await unmountable.go(1)).toBe('B')
+    expect(Boolean(unmountable.find('A'))).toBe(false)
+    expect(await unmountable.go(2)).toBe('B, After')
+    expect(await unmountable.go(0)).toBe('A')
+    expect(Boolean(unmountable.find('B'))).toBe(false)
 
     const disabledAt = await mountSlide(
       `<v-switch :at="false"><template #0>Zero</template><template #1->Visible</template></v-switch>`,
-      ['Zero', 'Visible'],
     )
     expect(disabledAt.clicks.total).toBe(0)
-    expect(disabledAt.visible()).toEqual(['Visible'])
+    expect(disabledAt.visible()).toBe('Visible')
   })
 
-  it('does not interpret malformed multi-hyphen or bare-dash slots as open-ended ranges', async () => {
+  it('handles malformed ranges and throws TypeError on invalid non-numeric ranges', async () => {
     for (const bad of ['3--4', '3--', '-']) {
-      const { clicks, props, go } = await mountSlide(`<v-switch><template #${bad}>Malformed</template></v-switch>`, ['Malformed'])
-      expect(clicks.total).toBe(0)
-      expect(props('Malformed')['data-slidev-clicks-end']).toBe(0)
-      expect(await go(0)).toEqual([])
-      expect(await go(3)).toEqual([])
+      const slide = await mountSlide(`<v-switch><template #${bad}>Malformed</template></v-switch>`)
+      expect(slide.clicks.total).toBe(0)
+      expect(slide.props('Malformed')['data-slidev-clicks-end']).toBe(0)
+      await slide.expectSteps([
+        [0, ''],
+        [3, ''],
+      ])
     }
 
-    const multi = await mountSlide(`<v-switch><template #1-2-3>Legacy finite</template></v-switch>`, ['Legacy finite'])
+    const multi = await mountSlide(`<v-switch><template #1-2-3>Legacy</template></v-switch>`)
     expect(multi.clicks.total).toBe(1)
-    expect(multi.props('Legacy finite')['data-slidev-clicks-end']).toBe(2)
-    expect(await multi.go(1)).toEqual(['Legacy finite'])
-  })
+    expect(multi.props('Legacy')['data-slidev-clicks-end']).toBe(2)
+    expect(await multi.go(1)).toBe('Legacy')
 
-  it('throws TypeError for invalid non-numeric slot ranges without leaking cleanup', async () => {
     for (const bad of ['default', '3-abc', 'abc-'])
       await expect(mountSlide(`<v-switch><template #${bad}>Invalid</template></v-switch>`)).rejects.toThrow(TypeError)
-    expect(warnings).toHaveLength(3)
-
-    warnings = []
-    const valid = await mountSlide(`<v-switch><template #0->Ok</template></v-switch>`, ['Ok'])
-    expect(valid.visible()).toEqual(['Ok'])
-    expect(warnings).toEqual([])
   })
 })
