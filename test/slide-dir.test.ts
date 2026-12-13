@@ -40,7 +40,7 @@ async function loadFrontmatter(headmatter: Record<string, any>, slides: Record<s
     withoutNotes: true,
   } as unknown as ResolvedSlidevOptions
   const plugin = createSlidesLoader(options, {})
-  const load = plugin.load as (id: string) => Promise<{ code: string }>
+  const { handler: load } = plugin.load as { handler: (id: string) => Promise<{ code: string }> }
   return Promise.all(options.data.slides.map(async (_, i) => {
     const { code } = await load.call({}, `/project/slides.md__slidev_${i + 1}.frontmatter`)
     return JSON.parse(code.match(/^export const frontmatterData = (.*)$/m)![1])
