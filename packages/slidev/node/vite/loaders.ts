@@ -64,14 +64,30 @@ export function createSlidesLoader(
   }
 
   function getFrontmatter(pageNo: number) {
-    return {
+    const defaults = (data.headmatter?.defaults || {}) as Record<string, any>
+    const slide = data.slides[pageNo]?.frontmatter || {}
+    const frontmatter: Record<string, any> = {
       // `dir` in the headmatter applies to the whole deck, so every slide inherits it
       ...(data.headmatter?.dir
         ? { dir: data.headmatter.dir }
         : {}),
-      ...(data.headmatter?.defaults as object || {}),
-      ...(data.slides[pageNo]?.frontmatter || {}),
+      ...defaults,
+      ...slide,
     }
+    if (defaults.camera && typeof defaults.camera === 'object' && slide.camera && typeof slide.camera === 'object') {
+      const merged: Record<string, any> = { ...defaults.camera }
+      // A slide-level anchor replaces inherited x/y coordinates instead of being shadowed by them
+      if (slide.camera.position != null || typeof slide.camera.x === 'string') {
+        delete merged.x
+        delete merged.y
+      }
+      for (const [k, v] of Object.entries(slide.camera)) {
+        if (v != null)
+          merged[k] = v
+      }
+      frontmatter.camera = merged
+    }
+    return frontmatter
   }
 
   return {
