@@ -52,12 +52,10 @@ export default defineComponent({
       else {
         const parts = range.split('-')
         const isOpenEnded = parts.length === 2 && parts[0].trim() !== '' && parts[1] === ''
-        const [start, end] = isOpenEnded
-          ? [
-              Number(parts[0]),
-              lastStart ?? Number.POSITIVE_INFINITY,
-            ]
-          : parts.map(Number)
+        const start = Number(parts[0])
+        const end = isOpenEnded
+          ? lastStart ?? Number.POSITIVE_INFINITY
+          : Number(parts[1])
         if (!Number.isFinite(start) || (!isOpenEnded && !Number.isFinite(end)))
           throw new TypeError(`Invalid range for v-switch: ${range}`)
         contents.push([start, end, slot, elRef])

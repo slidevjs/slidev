@@ -237,7 +237,7 @@ You can also specify the enter and leave index for the `v-click` directive by pa
 </div>
 ```
 
-You can also use `v-switch` to switch between templates across click ranges:
+You can also use `v-switch` to achieve the same effect:
 
 ```md
 <v-switch>
@@ -247,13 +247,7 @@ You can also use `v-switch` to switch between templates across click ranges:
 </v-switch>
 ```
 
-Slot names support:
-
-- `#N` — single-number slot: shown until the next template with a higher start click, or for 1 click (`N` to `N + 1`) when no later template follows.
-- `#N-M` — finite range: shown from click `N` until click `M` (exclusive).
-- `#N-` — open-ended range: a non-final `#N-` ends at the next higher template, whereas a final `#N-` stays visible until the end of the slide (across any subsequent `v-click` animations).
-
-For example, keeping a conclusion visible while revealing follow-up points:
+Use an open-ended range (`#N-`) to keep the final slot visible until the slide advances (including across subsequent `v-click` animations). A non-final `#N-` ends at the next template's start click:
 
 ```md
 <v-switch>
@@ -265,8 +259,6 @@ For example, keeping a conclusion visible while revealing follow-up points:
 <v-click at="+1">Key takeaway</v-click>
 <v-click at="+1">Thank you!</v-click>
 ```
-
-Here `Conclusion` appears at click 2 and remains visible through clicks 3 and 4 as `Key takeaway` and `Thank you!` are revealed, without adding an extra click before advancing the slide.
 
 See [`VSwitch` Component](/builtin/components#vswitch) for more details.
 
