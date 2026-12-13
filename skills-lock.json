@@ -40,10 +40,26 @@
       "sourceType": "github",
       "via": "@antfu/skills"
     },
+    "antfu-review": {
+      "commit": "4d26183aa3b91563455ad335ddaecd110711b59c",
+      "computedHash": "fb50b03da96956e07498ca4a96f2c53987d18b9b9d2c14e24c47a52e480d9a9d",
+      "skillPath": "skills/antfu-review/SKILL.md",
+      "source": "antfu/skills",
+      "sourceType": "github",
+      "via": "@antfu/skills"
+    },
     "antfu-simplify": {
       "commit": "4d26183aa3b91563455ad335ddaecd110711b59c",
       "computedHash": "36a684783c6cafa65cd81a35c5c0952d849ba6d69981e01b84c6d2e935638b12",
       "skillPath": "skills/antfu-simplify/SKILL.md",
+      "source": "antfu/skills",
+      "sourceType": "github",
+      "via": "@antfu/skills"
+    },
+    "antfu-upgrade-deps": {
+      "commit": "4d26183aa3b91563455ad335ddaecd110711b59c",
+      "computedHash": "fdad94928d6de177bd2b6056a817b3727690976e95a2ac7fcf3552b37dc4d06a",
+      "skillPath": "skills/antfu-upgrade-deps/SKILL.md",
       "source": "antfu/skills",
       "sourceType": "github",
       "via": "@antfu/skills"
@@ -188,14 +204,14 @@
       "skillPath": "skills/tsdown/SKILL.md",
       "source": "tsdown",
       "sourceType": "node_modules",
-      "version": "0.23.7"
+      "version": "0.23.10"
     },
     "unhead-vue": {
       "computedHash": "9ddae03a3c0d1ae77a4a1b77a1ab307720dcaa35d074ea6a1e06398d08635f9d",
       "skillPath": "skills/unhead-vue/SKILL.md",
       "source": "@unhead/vue",
       "sourceType": "node_modules",
-      "version": "3.5.3"
+      "version": "3.5.5"
     },
     "unslop": {
       "commit": "67f6abcbeaa4b549c30f7fd7074424b3f747dcab",
