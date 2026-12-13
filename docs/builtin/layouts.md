@@ -60,6 +60,25 @@ class: my-cool-content-on-the-right
 ---
 ```
 
+You can also pass an object to `image` (`{ src, width, height, style, class }`) to customize the image element and column size. In `image-left` and `image-right`, `width` sets the image column width (a CSS length or percentage string such as `320px` or `30%`, or a pixel number; defaults to `50%`; use `0px` for a zero-width column). `height`, `style`, and `class` are applied directly to the image element:
+
+```yaml
+---
+layout: image-left
+
+image:
+  src: /path/to/the/image
+  width: 30%
+  height: 100%
+  class: rounded-xl
+  style:
+    opacity: 0.9
+
+# a custom class name to the content
+class: my-cool-content-on-the-right
+---
+```
+
 ## `image-right`
 
 Shows an image on the right side of the screen, the content will be placed on the left side.
@@ -72,7 +91,7 @@ Shows an image on the right side of the screen, the content will be placed on th
 ---
 layout: image-right
 
-# the image source
+# the image source (string or { src, width, height, style, class })
 image: /path/to/the/image
 
 # a custom class name to the content
@@ -92,7 +111,7 @@ Shows an image as the main content of the page.
 ---
 layout: image
 
-# the image source
+# the image source (string or { src, width, height, style, class })
 image: /path/to/the/image
 ---
 ```

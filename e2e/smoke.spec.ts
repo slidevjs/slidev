@@ -29,7 +29,7 @@ test.describe('Smoke test', () => {
   test('should throw no error in Play mode', async ({ page }) => {
     const errors = collectPageErrors(page)
 
-    await page.goto('/')
+    await page.goto('/1')
     await expect(page.locator('#slide-content')).toBeVisible()
     await stepThroughAllSlides(page)
 
@@ -39,7 +39,7 @@ test.describe('Smoke test', () => {
   test('should throw no error in Presenter mode', async ({ page }) => {
     const errors = collectPageErrors(page)
 
-    await page.goto('/presenter')
+    await page.goto('/presenter/1')
     await expect(page.locator('.grid-container')).toBeVisible()
     await stepThroughAllSlides(page)
 
