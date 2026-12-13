@@ -148,6 +148,63 @@ jobs:
 3. Commit and push the changes to your repository. The GitHub Actions workflow will automatically deploy your slides to GitHub Pages every time you push to the `main` branch.
 4. You can access your slides at `https://<username>.github.io/<repository-name>/`.
 
+#### Multiple slide decks on one site {#github-pages-multiple-decks}
+
+You can also publish several slide decks on one GitHub Pages site, each in its own folder, for example `https://<username>.github.io/talks/intro/` and `https://<username>.github.io/talks/workshop/`. Build each of them with its own [base path](#base) and [output directory](#output-directory), then publish the `dist` folder:
+
+```bash
+$ slidev build intro.md --base /talks/intro/ --out dist/intro
+$ slidev build workshop.md --base /talks/workshop/ --out dist/workshop
+```
+
+With this layout, `/talks/intro/` works, but opening or refreshing a link to a single slide, such as `/talks/intro/11`, shows the GitHub Pages 404 page. Slidev writes a `404.html` into every build to handle these links, but GitHub Pages only uses the [`404.html` at the root of the site](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-custom-404-page-for-your-github-pages-site), not the ones inside each folder.
+
+There are two ways to make links to single slides work:
+
+- Set `routerMode: hash` in the [headmatter](/custom/#headmatter) of each slide deck. The links then look like `/talks/intro/#/11` and need no fallback.
+- Keep the default links, and add one `404.html` at the root of the published folder (`dist/404.html` in the example above). It loads the slide deck the link belongs to, so the address stays the same and the requested slide opens.
+
+::: details 404.html
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<title>Not found</title>
+<p>Not found</p>
+<script type="module">
+  const prefix = '/talks/' // Public path to the published site
+  const route = /^(?:\d+|presenter(?:\/(?:\d+|print))?|overview|notes(?:-edit)?|entry|print|export(?:\/\d+)?)\/?$/
+
+  async function openDeck() {
+    if (!location.pathname.startsWith(prefix))
+      return
+    const [deck, ...rest] = location.pathname.slice(prefix.length).split('/')
+    if (!/^[\w.-]+$/.test(deck) || !route.test(rest.join('/')))
+      return
+
+    const response = await fetch(prefix + deck + '/index.html', { redirect: 'error' })
+    if (!response.ok)
+      return
+    const html = await response.text()
+    if (html.includes('id="app"')) {
+      document.open()
+      document.write(html)
+      document.close()
+    }
+  }
+
+  openDeck().catch(() => { /* Keep the Not found page on network errors. */ })
+</script>
+```
+
+:::
+
+Set `prefix` to the part of the path before the slide deck folders: `/<repository-name>/` for a project site, or `/` for a user or organization site at `https://<username>.github.io/` and for a custom domain that serves the folders at its root. The folder names can contain letters, digits, dots, underscores, and hyphens.
+
+::: warning
+This fallback needs JavaScript, and the response for the link itself still has the HTTP status 404, so search engines and link previews may not pick up links to single slides. If that matters to you, use the hash mode above, or a host with rewrite rules such as [Netlify](#netlify), with one rule for each slide deck.
+:::
+
 ### Netlify
 
 Create `netlify.toml` in your project root with the following content:
