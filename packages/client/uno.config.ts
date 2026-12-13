@@ -43,7 +43,7 @@ export default defineConfig({
 
     'slidev-glass-effect': 'shadow-xl backdrop-blur-8 border border-main bg-main bg-opacity-75!',
   },
-  // Slidev Specific Variants, probably extrat to a preset later
+  // Slidev Specific Variants, probably extract to a preset later
   variants: [
     // `forward:` and `backward:` variant to selectively apply styles based on the direction of the slide
     // For example, `forward:text-red` will only apply to the slides that are navigated forward

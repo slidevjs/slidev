@@ -1,6 +1,30 @@
 import type { BuiltinLayouts } from './builtin-layouts'
 import type { SlidevThemeConfig } from './types'
 
+export type CameraAnchor = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
+
+/**
+ * Position and size of the camera view overlay, in slide-canvas pixels
+ */
+export interface CameraConfig {
+  /**
+   * Horizontal position in canvas pixels from the left of the slide, or a named corner anchor
+   */
+  x?: number | CameraAnchor
+  /**
+   * Vertical position in canvas pixels from the top of the slide
+   */
+  y?: number
+  /**
+   * Diameter of the camera bubble in canvas pixels
+   */
+  size?: number
+  /**
+   * Named corner of the slide (`top-left`, `top-right`, `bottom-left`, `bottom-right`)
+   */
+  position?: CameraAnchor
+}
+
 export interface Headmatter extends HeadmatterConfig, Omit<Frontmatter, 'title' | 'transition'> {
   /**
    * Default frontmatter options applied to all slides
@@ -176,6 +200,12 @@ export interface HeadmatterConfig extends TransitionOptions {
    * @default 'dev'
    */
   record?: boolean | 'dev' | 'build'
+  /**
+   * Default position and size of the camera view overlay, in slide-canvas pixels
+   *
+   * @default {}
+   */
+  camera?: CameraConfig
   /**
    * Expose the server to inbound requests (listen to `0.0.0.0`)
    *
@@ -425,6 +455,10 @@ export interface Frontmatter extends TransitionOptions {
    * @default 1
    */
   zoom?: number
+  /**
+   * Position and size of the camera view overlay for this slide, in slide-canvas pixels
+   */
+  camera?: CameraConfig
   /**
    * Default click animation for the slide
    */

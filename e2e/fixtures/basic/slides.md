@@ -2,6 +2,10 @@
 
 Hello World
 
+<!--
+Speaker notes for Page 1
+-->
+
 ---
 
 # Page 2
@@ -21,6 +25,10 @@ p {
   border: 1px solid green;
 }
 </style>
+
+<!--
+Speaker notes for Page 2
+-->
 
 ---
 src: sub/page1.md
@@ -243,3 +251,153 @@ url: about:blank
   <v-click mount at="4" animation="up"><div class="cy-mount-f">F</div></v-click>
   <template v-click.mount="4"><div class="cy-mount-g">G</div><div class="cy-mount-h">H</div></template>
 </div>
+
+---
+
+# Page 20
+
+```mermaid
+graph LR
+  A[Start] --> B[End]
+```
+
+---
+routeAlias: automatic-drag-width
+zoom: 1.25
+dragPos:
+  auto-width: 400,220,_,60
+---
+
+# Automatic drag width
+
+<div id="drag-directive" v-drag="[120,180,NaN,NaN]" class="border-2 p-2" style="zoom: 1.25"><span>Short</span></div>
+
+<v-drag id="drag-component" pos="120,300,_,_,25">Component width</v-drag>
+
+<div id="drag-frontmatter" v-drag="'auto-width'" style="width: 120px">Frontmatter width</div>
+
+<div id="drag-fixed" v-drag="[400,300,100,NaN]">Fixed width</div>
+
+<svg id="drag-svg" viewBox="0 0 100 50" v-drag="[650,150,100,NaN]"><rect width="80" height="35" fill="red" /></svg>
+
+---
+routeAlias: image-left-30
+layout: image-left
+image:
+  src: '#2563eb'
+  width: 30%
+---
+
+# Image left
+
+---
+routeAlias: image-right-30
+layout: image-right
+image:
+  src: '#2563eb'
+  width: 30%
+---
+
+# Image right
+
+---
+routeAlias: image-left-default
+layout: image-left
+image: '#2563eb'
+---
+
+# Image left with default width
+
+---
+routeAlias: image-right-default
+layout: image-right
+image: '#2563eb'
+---
+
+# Image right with default width
+
+---
+routeAlias: image-left-320px
+layout: image-left
+image:
+  src: '#2563eb'
+  width: 320px
+---
+
+# Image left with fixed width
+
+---
+routeAlias: image-right-320px
+layout: image-right
+image:
+  src: '#2563eb'
+  width: 320px
+---
+
+# Image right with fixed width
+
+---
+routeAlias: image-left-options
+layout: image-left
+class: custom-content-col
+image:
+  src: '#2563eb'
+  width: 30%
+  height: 240px
+  class: custom-image-box
+  style:
+    opacity: 0.5
+    borderRadius: 12px
+---
+
+# Image left with object options
+
+---
+routeAlias: image-right-string-style
+layout: image-right
+class: custom-content-col
+image:
+  src: '#2563eb'
+  width: 300
+  height: 200
+  class: custom-image-box
+  style: 'opacity: 0.6; border-radius: 16px'
+---
+
+# Image right with string style
+
+---
+routeAlias: image-options
+layout: image
+image:
+  src: '#2563eb'
+  width: 480px
+  height: 280px
+  class: custom-image-root
+  style:
+    opacity: 0.75
+    borderRadius: 10px
+---
+
+# Image layout with object options
+
+---
+
+# Page 31
+
+<div class="cy-vswitch-open-ended">
+  <v-switch>
+    <template #0>Initial</template>
+    <template #1>Intermediate</template>
+    <template #2->Final</template>
+  </v-switch>
+  <div v-click>After 1</div>
+  <div v-click="'+1'">After 2</div>
+</div>
+<div class="cy-vswitch-total">{{ $nav.clicksTotal }}</div>
+
+---
+
+# Page 32
+
+End
