@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import Fuse from 'fuse.js'
-import { computed, ref, watch } from 'vue'
+import type Fuse from 'fuse.js'
+import { computed, ref, shallowRef, watch } from 'vue'
 import TitleRenderer from '#slidev/title-renderer'
 import { useNav } from '../composables/useNav'
 import { activeElement, showGotoDialog } from '../state'
@@ -14,23 +14,47 @@ const selectedIndex = ref(0)
 
 const { go, slides } = useNav()
 
+const FuseCtor = shallowRef<typeof Fuse>()
+let loadingFuse: Promise<void> | undefined
+function ensureFuse() {
+  if (FuseCtor.value || loadingFuse)
+    return
+  loadingFuse = import('fuse.js').then((m) => {
+    FuseCtor.value = m.default
+  })
+}
+
 function notNull<T>(value: T | null | undefined): value is T {
   return value !== null && value !== undefined
 }
 
-const fuse = computed(() => new Fuse(slides.value.map(i => i.meta?.slide).filter(notNull), {
-  keys: ['no', 'title'],
-  threshold: 0.3,
-  shouldSort: true,
-  minMatchCharLength: 1,
-}))
+const slideItems = computed(() => slides.value.map(i => i.meta?.slide).filter(notNull))
+
+const fuse = computed(() => {
+  const FuseClass = FuseCtor.value
+  if (!FuseClass)
+    return null
+  return new FuseClass(slideItems.value, {
+    keys: ['no', 'title'],
+    threshold: 0.3,
+    shouldSort: true,
+    minMatchCharLength: 1,
+  })
+})
 
 const path = computed(() => text.value.startsWith('/')
   ? text.value.substring(1)
   : text.value)
-const result = computed(() => path.value
-  ? fuse.value.search(path.value).map(result => result.item)
-  : [])
+const result = computed(() => {
+  if (!path.value)
+    return []
+  if (fuse.value)
+    return fuse.value.search(path.value).map(result => result.item)
+  const query = path.value.toLowerCase()
+  return slideItems.value.filter(item =>
+    String(item.no) === query || item.title?.toLowerCase().includes(query),
+  )
+})
 const valid = computed(() => !!result.value.length)
 
 function goTo() {
@@ -82,6 +106,7 @@ function scroll() {
 }
 
 function updateText(event: Event) {
+  ensureFuse()
   selectedIndex.value = 0
   text.value = (event.target as HTMLInputElement).value
 }
@@ -93,6 +118,7 @@ function select(no: number) {
 
 watch(showGotoDialog, async (show) => {
   if (show) {
+    ensureFuse()
     text.value = ''
     selectedIndex.value = 0
     // delay the focus to avoid the g character coming from the key that triggered showGotoDialog
@@ -101,7 +127,7 @@ watch(showGotoDialog, async (show) => {
   else {
     input.value?.blur()
   }
-}, { immediate: true })
+})
 
 watch(activeElement, () => {
   if (!container.value?.contains(activeElement.value as Node))
