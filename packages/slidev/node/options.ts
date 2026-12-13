@@ -22,11 +22,12 @@ export async function resolveOptions(
 ): Promise<ResolvedSlidevOptions> {
   const entry = await resolveEntry(entryOptions.entry)
   const rootsInfo = await getRoots(entry)
+  const userProjectRoot = rootsInfo.userProjectRoot ?? rootsInfo.userRoot
   const initialLoaded = await parser.load(
     {
       userRoot: rootsInfo.userRoot,
       roots: [rootsInfo.userRoot],
-      setupRoots: uniq([rootsInfo.userProjectRoot, rootsInfo.userRoot]),
+      setupRoots: uniq([userProjectRoot, rootsInfo.userRoot]),
       allowedRoots: uniq([rootsInfo.userWorkspaceRoot, rootsInfo.userRoot]),
     },
     entry,
@@ -61,7 +62,7 @@ export async function resolveOptions(
   const setupRoots = uniq([
     ...themeRoots,
     ...addonRoots,
-    rootsInfo.userProjectRoot,
+    userProjectRoot,
     rootsInfo.userRoot,
   ])
   const loaded = await parser.load(
@@ -136,9 +137,11 @@ export async function createDataUtils(resolved: Omit<ResolvedSlidevOptions, 'uti
   let _layouts_cache_time = 0
   let _layouts_cache: Promise<Record<string, string>> | null = null
 
+  const setupRoots = resolved.setupRoots ?? resolved.roots
+
   return {
-    ...await setupShiki(resolved.setupRoots),
-    katexOptions: await setupKatex(resolved.setupRoots),
+    ...await setupShiki(setupRoots),
+    katexOptions: await setupKatex(setupRoots),
     indexHtml: await setupIndexHtml(resolved),
     define: getDefine(resolved),
     iconsResolvePath: [resolved.clientRoot, ...resolved.roots].reverse(),

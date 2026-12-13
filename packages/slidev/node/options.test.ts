@@ -190,7 +190,12 @@ describe('resolveOptions', () => {
     expect(options.roots).toEqual(['/theme', '/addon', '/project/slides'])
     // `setup/*` is additionally read from the project root, at a lower
     // precedence than the entry's own directory
-    expect(options.setupRoots).toEqual(['/theme', '/addon', '/project', '/project/slides'])
+    expect(options.setupRoots).toEqual([
+      '/theme',
+      '/addon',
+      '/project',
+      '/project/slides',
+    ])
     expect(mocks.load).toHaveBeenNthCalledWith(1, {
       allowedRoots: ['/workspace', '/project/slides'],
       roots: ['/project/slides'],

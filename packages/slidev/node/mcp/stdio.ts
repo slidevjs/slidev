@@ -22,7 +22,7 @@ export async function startMcpStdioServer(entry: string) {
     getData: () => parser.load({
       userRoot,
       roots: [userRoot],
-      setupRoots: uniq([userProjectRoot, userRoot]),
+      setupRoots: uniq([userProjectRoot ?? userRoot, userRoot]),
     }, entry),
   })
   await server.connect(new StdioServerTransport())

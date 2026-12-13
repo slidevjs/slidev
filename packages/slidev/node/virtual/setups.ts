@@ -5,7 +5,7 @@ function createSetupTemplate(name: string): VirtualModuleTemplate {
   const id = `/@slidev/setups/${name}`
   return {
     id,
-    getContent({ setupRoots }) {
+    getContent({ roots, setupRoots = roots }) {
       const imports: string[] = []
       const globs = setupRoots.map((root) => {
         const glob = join(root, `setup/${name}.{ts,js,mts,mjs}`)

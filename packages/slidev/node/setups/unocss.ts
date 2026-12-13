@@ -9,7 +9,7 @@ import { loadSetups } from '../setups/load'
 import { loadModule } from '../utils'
 
 export default async function setupUnocss(
-  { clientRoot, roots, setupRoots, data, utils }: ResolvedSlidevOptions,
+  { clientRoot, roots, setupRoots = roots, data, utils }: ResolvedSlidevOptions,
 ) {
   function loadFileConfigs(root: string) {
     // `uno.config.ts` is not a Slidev-specific filename, so it stays on

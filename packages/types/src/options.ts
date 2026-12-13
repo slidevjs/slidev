@@ -11,8 +11,9 @@ export interface RootsInfo {
    * Directory of the closest `package.json` at or above `userRoot`.
    * Equals `userRoot` when the entry sits next to the `package.json`,
    * and is an ancestor of it when the entry lives in a subdirectory.
+   * Defaults to `userRoot` when omitted.
    */
-  userProjectRoot: string
+  userProjectRoot?: string
   userPkgJson: Record<string, any>
   userWorkspaceRoot: string
 }
@@ -71,13 +72,14 @@ export interface ResolvedSlidevOptions extends RootsInfo, SlidevEntryOptions {
   /**
    * Roots to look up `setup/*` files in.
    * =`[...themeRoots, ...addonRoots, userProjectRoot, userRoot]`
+   * Defaults to `roots` when omitted.
    *
    * `setup/*` filenames are owned by Slidev, so they are also read from
    * `userProjectRoot`. That keeps them working when the entry markdown lives
    * in a subdirectory of the project. Generically named files (`components/`,
    * `layouts/`, `styles/`, `uno.config.ts`, `vite.config.ts`) stay on `roots`.
    */
-  setupRoots: string[]
+  setupRoots?: string[]
   mode: 'dev' | 'build' | 'export'
   utils: ResolvedSlidevUtils
 }

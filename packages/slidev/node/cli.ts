@@ -338,7 +338,7 @@ cli.command(
       process.stdin.on('keypress', onKeyPress)
     }
 
-    const { roots, setupRoots } = await initServer()
+    const { roots, setupRoots = roots } = await initServer()
     bindShortcut()
 
     // Start watcher to restart server on file changes
