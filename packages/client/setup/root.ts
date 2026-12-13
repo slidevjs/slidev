@@ -70,6 +70,21 @@ export default function setupRoot() {
   // Suppress sends and incoming patches until initial load settles.
   let loading = true
 
+  function canSend() {
+    const shouldSend = isPresenter.value
+      ? syncDirections.value.presenterSend
+      : syncDirections.value.viewerSend
+
+    if (!shouldSend)
+      return false
+    if (!hasPrimarySlide.value || isNotesViewer.value || isPrintMode.value)
+      return false
+    // we allow Presenter mode, or Viewer mode from trusted origins to update the shared state
+    if (!isPresenter.value && !TRUST_ORIGINS.includes(location.host.split(':')[0]))
+      return false
+    return true
+  }
+
   // update shared state
   function updateSharedState() {
     if (loading)
@@ -81,16 +96,7 @@ export default function setupRoot() {
       followed = undefined
     }
 
-    const shouldSend = isPresenter.value
-      ? syncDirections.value.presenterSend
-      : syncDirections.value.viewerSend
-
-    if (!shouldSend)
-      return
-    if (!hasPrimarySlide.value || isNotesViewer.value || isPrintMode.value)
-      return
-    // we allow Presenter mode, or Viewer mode from trusted origins to update the shared state
-    if (!isPresenter.value && !TRUST_ORIGINS.includes(location.host.split(':')[0]))
+    if (!canSend())
       return
 
     patch('page', +currentSlideNo.value)
@@ -102,6 +108,29 @@ export default function setupRoot() {
       time: Date.now(),
     })
   }
+
+  // Keep shared clicksTotal (and clamped clicks from non-slide controllers like /clicker)
+  // accurate once a slide mounts, without echoing page/lastUpdate back to other windows.
+  function syncSlideClicks() {
+    if (loading || pending || !canSend())
+      return
+    const ctx = clicksContext.value
+    if (!ctx.isMounted || +sharedState.page !== +currentSlideNo.value)
+      return
+    const total = ctx.total
+    const current = ctx.current
+    const sharedClicks = +sharedState.clicks || 0
+    if (sharedClicks > total || sharedClicks < ctx.clicksStart) {
+      if (followed && followed.page === +currentSlideNo.value)
+        followed = { page: followed.page, clicks: current }
+      if (queryClicks.value !== current)
+        queryClicks.value = current
+      patch('clicks', current)
+    }
+    if (sharedState.clicksTotal !== total)
+      patch('clicksTotal', total)
+  }
+
   const router = useRouter()
   router.afterEach((_to, _from, failure) => {
     // a failed or cancelled navigation moved nothing
@@ -109,6 +138,16 @@ export default function setupRoot() {
       updateSharedState()
   })
   watch(clicksContext, updateSharedState)
+  watch(
+    () => [
+      clicksContext.value.isMounted,
+      clicksContext.value.total,
+      sharedState.page,
+      sharedState.clicks,
+      sharedState.clicksTotal,
+    ],
+    syncSlideClicks,
+  )
 
   function canReceive() {
     const enabled = isPresenter.value
@@ -129,8 +168,10 @@ export default function setupRoot() {
       },
     })
       .finally(() => {
-        if (pending === target)
+        if (pending === target) {
           pending = undefined
+          syncSlideClicks()
+        }
       })
   }
 

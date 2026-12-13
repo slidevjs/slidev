@@ -41,6 +41,7 @@ test.describe('Overview and secondary routes', () => {
 
     await expect(page.getByRole('link', { name: 'Slides' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Presenter' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Clicker' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Notes' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Overview' })).toBeVisible()
 

@@ -89,7 +89,9 @@ Click the "Screen Mirror" option in the presenter view's segment control, then s
 
 Slidev provides a simplified, mobile-first clicker view at `http://localhost:<port>/clicker` (or from the `/entry` portal when running with `--remote`).
 
-Designed for smartphones and tablets, Clicker Mode offers two large touch buttons (**Next** and **Previous**) along with an elapsed timer, slide progress, and a collapsible speaker notes drawer. It syncs live with both Play mode and Presenter mode, keeps the screen awake with Wake Lock, provides subtle haptic feedback on supported mobile devices, and supports keyboard or Bluetooth clicker navigation (`ArrowRight` / `PageDown` / `Space` and `ArrowLeft` / `PageUp`).
+Designed for smartphones and tablets, Clicker Mode offers two large touch buttons (**Next** and **Previous**) along with an interactive elapsed timer, slide and click progress, and a collapsible speaker notes drawer. It syncs live with both Play mode and Presenter mode (including `v-click` animations), keeps the screen awake with Wake Lock, provides subtle haptic feedback on supported mobile devices, and supports keyboard or Bluetooth clicker navigation (`ArrowRight` / `PageDown` / `Space` and `ArrowLeft` / `PageUp`).
+
+![](/screenshots/clicker-mode.png)
 
 ## Slide Overview {#slides-overview}
 

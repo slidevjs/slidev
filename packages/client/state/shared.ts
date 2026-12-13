@@ -25,7 +25,7 @@ export interface SharedState {
 
   lastUpdate?: {
     id: string
-    type: 'presenter' | 'viewer' | 'clicker'
+    type: 'presenter' | 'viewer'
     time: number
   }
 }
