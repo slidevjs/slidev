@@ -132,7 +132,7 @@ test.describe('Navigation, shortcuts, and theme', () => {
     // Hovering empty bottom-left corner reveals NavControls cleanly
     const nav = await revealNavControls(page)
     await nav.getByTitle('Go to previous slide').click()
-    await expect(page).toHaveURL('/32')
+    await expect(page).toHaveURL('/v-click-display-none?clicks=3')
 
     // Keyboard focus also reveals NavControls
     await page.mouse.move(640, 200)

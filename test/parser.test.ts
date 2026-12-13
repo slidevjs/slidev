@@ -5,6 +5,7 @@ import fg from 'fast-glob'
 import { describe, expect, it } from 'vitest'
 import { extractImagesUsage, parseSync } from '../packages/parser/src/core'
 import { getDefaultConfig, load, parse, prettify, resolveConfig, stringify } from '../packages/parser/src/fs'
+import { getExportClickSteps, resolveSlideExport } from '../packages/parser/src/utils'
 
 function configDiff(v: SlidevConfig) {
   const defaults = getDefaultConfig()
@@ -797,6 +798,123 @@ Some content
       expect(images).toEqual(['/real.png', '/real2.jpg'])
     })
 
+    it.each([
+      ['2-space', '  ', '```'],
+      ['4-space', '    ', '```'],
+      ['tab', '\t', '```'],
+      ['8-space nested list', '        ', '```'],
+      ['4-space tilde', '    ', '~~~'],
+      ['tab tilde', '\t', '~~~'],
+      ['4-space 4-backtick', '    ', '````'],
+    ])('strips %s indented fenced code blocks', (_, indent, fence) => {
+      const content = [
+        '![before](/before.png)',
+        `${indent}${fence}md`,
+        `${indent}![img](fake.png)`,
+        `${indent}<img src="fake-img.png" />`,
+        `${indent}<Image src="fake-comp.png" />`,
+        `${indent}${fence}`,
+        '![after](/after.png)',
+      ].join('\n')
+
+      expect(extractImagesUsage(content, {})).toEqual(['/before.png', '/after.png'])
+    })
+
+    it('strips indented fenced code blocks with CRLF line endings and nested fences', async () => {
+      const markdown = [
+        '- Level 1',
+        '  - Level 2',
+        '    ````md',
+        '    ```ts',
+        '    ![fake-nested](fake-nested.png)',
+        '    ```',
+        '    ````ts',
+        '    <img src="still-inside.png" />',
+        '    ````',
+        '',
+        '![real](/real.png)',
+      ].join('\r\n')
+
+      expect(extractImagesUsage(markdown, {})).toEqual(['/real.png'])
+      expect((await parse(markdown, 'file.md')).slides[0].images).toEqual(['/real.png'])
+      expect(parseSync(markdown, 'file.md').slides[0].images).toEqual(['/real.png'])
+    })
+
+    it('keeps real indented HTML and Vue image tags inside containers', () => {
+      const content = [
+        '  <div>',
+        '    <img src="real.png" />',
+        '    <Image src="real-comp.webp" />',
+        '    <pre>',
+        '    ~~~',
+        '    <img src="pre-fake.png" />',
+        '    </pre>',
+        '    ```md',
+        '    ![code-fake](code-fake.png)',
+        '    ```',
+        '    <img src="after-code.png" />',
+        '  </div>',
+      ].join('\n')
+
+      expect(extractImagesUsage(content, {})).toEqual(['real.png', 'real-comp.webp', 'after-code.png'])
+    })
+
+    it('handles unclosed fenced code blocks without swallowing real content after unclosed indented examples', async () => {
+      const unclosedTopLevel = [
+        '![before](/before.png)',
+        '```md',
+        '![fake](/fake.png)',
+      ].join('\n')
+      expect(extractImagesUsage(unclosedTopLevel, {})).toEqual(['/before.png'])
+
+      const unclosedIndentedAtEnd = [
+        '![before](/before.png)',
+        '    ```md',
+        '    ![fake](/fake.png)',
+      ].join('\n')
+      expect(extractImagesUsage(unclosedIndentedAtEnd, {})).toEqual(['/before.png'])
+
+      const unclosedIndentedBeforeReal = [
+        'Example fence:',
+        '',
+        '    ~~~',
+        '    ![fake](/fake.png)',
+        '',
+        '## Actual heading',
+        '![real](/real.png)',
+      ].join('\n')
+      expect(extractImagesUsage(unclosedIndentedBeforeReal, {})).toEqual(['/real.png'])
+      expect((await parse(unclosedIndentedBeforeReal, 'file.md')).slides[0]).toMatchObject({
+        title: 'Actual heading',
+        level: 2,
+        images: ['/real.png'],
+      })
+
+      const unclosedAcrossSlides = [
+        '![before](/before.png)',
+        '```md',
+        '![fake](/fake.png)',
+        '',
+        '---',
+        '',
+        '![next](/next.png)',
+      ].join('\n')
+      const parsed = await parse(unclosedAcrossSlides, 'file.md')
+      expect(parsed.slides.map(s => s.images)).toEqual([
+        ['/before.png'],
+        ['/next.png'],
+      ])
+    })
+
+    it('does not treat a triple-backtick inline code span as an unclosed fenced block', () => {
+      const content = [
+        '```inline```',
+        '![real](/real.png)',
+      ].join('\n')
+
+      expect(extractImagesUsage(content, {})).toEqual(['/real.png'])
+    })
+
     it('handles multiple sources combined', () => {
       const content = `
 # Title
@@ -899,6 +1017,87 @@ Some content
       expect(config.drawings.enabled).toBe(false)
       expect(config.drawings.presenterOnly).toBe(true)
     })
+  })
+
+  it('slide export frontmatter', async () => {
+    const root = resolve(__dirname, 'fixtures/markdown/export')
+    const data = await load({
+      userRoot: root,
+      roots: [root],
+    }, resolve(root, 'slides.md'))
+    expect(data.headmatter.export).toEqual({ withClicks: false })
+
+    const steps = (withClicks: boolean) => data.slides.map(({ frontmatter }) => {
+      const resolved = resolveSlideExport(frontmatter.export, withClicks)
+      if (!resolved.enabled)
+        return []
+      return getExportClickSteps(
+        resolved.clicks,
+        frontmatter.clicksStart ?? 0,
+        frontmatter.clicks ?? 3,
+      )
+    })
+
+    expect(steps(false)).toEqual([
+      [3],
+      [3],
+      [3],
+      [0, 1, 2, 3],
+      [0, 2, 5],
+      [1, 2, 3],
+      [0, 3],
+      [2, 3],
+      [],
+      [],
+    ])
+    expect(steps(true)).toEqual([
+      [0, 1, 2, 3],
+      [3],
+      [3],
+      [0, 1, 2, 3],
+      [0, 2, 5],
+      [1, 2, 3],
+      [0, 3],
+      [2, 3],
+      [],
+      [],
+    ])
+  })
+
+  it('keeps config.export as an object when headmatter sets export: false', () => {
+    const config = resolveConfig({ export: false })
+    expect(config.export).toEqual({})
+  })
+
+  it('reports invalid export values', async () => {
+    const root = resolve(__dirname, 'fixtures/markdown/export')
+    const data = await load({
+      userRoot: root,
+      roots: [root],
+    }, resolve(root, 'invalid.md'))
+    const errors = Object.values(data.markdownFiles).flatMap(md => md.errors ?? [])
+    expect(errors).toEqual([
+      {
+        row: 2,
+        message: expect.stringContaining('Invalid `export` value "foo"'),
+      },
+      {
+        row: 8,
+        message: expect.stringContaining('Invalid `export.clicks` value "foo"'),
+      },
+      {
+        row: 15,
+        message: expect.stringContaining('Invalid `export.clicks` value [1,"two",3]'),
+      },
+      {
+        row: 22,
+        message: expect.stringContaining('Invalid `export.clicks` value "3-1"'),
+      },
+      {
+        row: 29,
+        message: expect.stringContaining('Invalid `export` value [0,2]'),
+      },
+    ])
   })
 
   it('detects circular src imports without overflowing', async () => {

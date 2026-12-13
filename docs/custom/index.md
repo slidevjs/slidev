@@ -158,6 +158,9 @@ Also every slide accepts the following configuration in its frontmatter block. T
 clicks: 0
 # custom start clicks count
 clicksStart: 0
+# configure export behavior for this slide (exclude with `false`, or configure `{ clicks }`)
+# Learn more: https://sli.dev/features/slide-export
+export: undefined # or boolean | { clicks?: boolean | (number | string)[] | string }
 # background image URL, local asset path, or color/gradient
 background: undefined # or string (e.g. 'https://cover.sli.dev' or '/image.png')
 # completely disable and hide the slide

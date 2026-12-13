@@ -85,6 +85,14 @@ In the presenter view, you can switch the main slide area to "Screen Mirror" mod
 
 Click the "Screen Mirror" option in the presenter view's segment control, then select the screen or window you want to mirror. This is useful when you want to see exactly what your audience sees on the projector or external display (e.g. live coding / live demo).
 
+## Clicker Mode {#clicker-mode}
+
+Slidev provides a simplified, mobile-first clicker view at `http://localhost:<port>/clicker` (or from the `/entry` portal when running with `--remote`).
+
+Designed for smartphones and tablets, Clicker Mode offers two large touch buttons (**Next** and **Previous**) along with an interactive elapsed timer, slide and click progress, and a collapsible speaker notes drawer. It syncs live with both Play mode and Presenter mode (including `v-click` animations), keeps the screen awake with Wake Lock, provides subtle haptic feedback on supported mobile devices, and supports keyboard or Bluetooth clicker navigation (`ArrowRight` / `PageDown` / `Space` and `ArrowLeft` / `PageUp`).
+
+![](/screenshots/clicker-mode.png)
+
 ## Slide Overview {#slides-overview}
 
 > Available since v0.48.0
@@ -95,6 +103,8 @@ controls rounded shadow></video>
 You can visit an overview of all of your slides by first opening the [Quick Overview panel](#quick-overview) and then clicking the <carbon-list-boxes class="inline-icon-btn"/> on the top right, or by visiting `http://localhost:<port>/overview` directly.
 
 The overview page gives you a linear list of all your slides, with all of your notes on the side. You can double-click on the notes to edit the notes directly, and drag the clicks sliders to preview the steps in your slides.
+
+Clicking a slide number in the left rail updates the URL hash (for example `http://localhost:<port>/overview#slide-24`), making it easy to refresh the page or share a direct link to a specific slide section in long decks.
 
 ## Notes Editor {#notes-editor}
 

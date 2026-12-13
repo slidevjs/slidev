@@ -36,11 +36,49 @@ test.describe('Overview and secondary routes', () => {
     await expect(page.getByText('Speaker notes for Page 1')).toBeVisible()
   })
 
+  test('preserves and restores /overview scroll position via URL hash', async ({ page }) => {
+    await page.goto('/overview')
+    await expect(page.locator('.overview-slide-block').first()).toBeVisible()
+
+    const navButton = (n: number) => page.locator('nav button', {
+      hasText: new RegExp(`^${n}$`),
+    })
+
+    // Clicking a slide number updates the hash and scrolls the block into view
+    await navButton(10).click()
+    await expect(page).toHaveURL(/\/overview#slide-10$/)
+    await expect(page.locator('#slide-10')).toBeInViewport()
+
+    // Reloading preserves scroll position at the hashed slide
+    await page.reload()
+    await expect(page.locator('#slide-10')).toBeInViewport()
+
+    // Clicking the already-active slide after scrolling away scrolls back to it
+    await page.locator('main').evaluate((el) => {
+      el.scrollTop = 0
+    })
+    await expect(page.locator('#slide-10')).not.toBeInViewport()
+    await navButton(10).click()
+    await expect(page.locator('#slide-10')).toBeInViewport()
+
+    // Rapid clicks settle on the final clicked slide without scrolling back
+    await navButton(2).click()
+    await navButton(15).click()
+    await expect(page).toHaveURL(/\/overview#slide-15$/)
+    await expect(page.locator('#slide-15')).toBeInViewport()
+
+    // Out-of-range hash on fresh load is safely ignored
+    await page.goto('/overview#slide-999')
+    await page.reload()
+    await expect(page.locator('#slide-1')).toBeInViewport()
+  })
+
   test('renders /entry page with working links to core views', async ({ page }) => {
     await page.goto('/entry')
 
     await expect(page.getByRole('link', { name: 'Slides' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Presenter' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Clicker' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Notes' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Overview' })).toBeVisible()
 
