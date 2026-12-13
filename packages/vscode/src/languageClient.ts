@@ -52,23 +52,44 @@ export function useLanguageClient() {
   )
 
   let restartPromise = Promise.resolve()
+  function restartServer() {
+    const run = async () => {
+      if (client.isRunning())
+        await client.stop()
+      const roots = snippetProjectRoots.value
+      const files = Object.keys(roots).sort()
+      if (!files.length)
+        return
+      client.clientOptions.documentSelector = files.map(pattern => ({ language: 'markdown', pattern }))
+      client.clientOptions.initializationOptions = { snippetProjectRoots: roots }
+      await client.start()
+      if (snippetProjectRoots.value !== roots && client.isRunning())
+        await client.sendNotification(serverProtocol.UPDATE_PROJECT_ROOTS_NOTIFICATION, snippetProjectRoots.value)
+    }
+    restartPromise = restartPromise.then(run, run)
+    return restartPromise
+  }
+
+  let started = false
+  let lastFiles = ''
   watch(
     () => JSON.stringify(snippetProjectRoots.value),
-    (serializedRoots) => {
-      const roots: Record<string, string> = JSON.parse(serializedRoots)
-      const files = Object.keys(roots)
-      const restart = async () => {
-        if (client.isRunning())
-          await client.stop()
-        if (!files.length)
-          return
-        client.clientOptions.documentSelector = files.map(pattern => ({ language: 'markdown', pattern }))
-        client.clientOptions.initializationOptions = { snippetProjectRoots: roots }
-        await client.start()
+    () => {
+      const roots = snippetProjectRoots.value
+      const files = Object.keys(roots).sort()
+      const filesKey = files.join('\n')
+      if (filesKey !== lastFiles) {
+        lastFiles = filesKey
+        const promise = restartServer()
+        if (started)
+          window.setStatusBarMessage('Restarting Slidev language server...', promise)
+        started = true
       }
-      restartPromise = restartPromise.then(restart, restart)
-      window.setStatusBarMessage('Updating Slidev language server...', restartPromise)
+      else if (client.isRunning()) {
+        void client.sendNotification(serverProtocol.UPDATE_PROJECT_ROOTS_NOTIFICATION, roots).catch(() => {})
+      }
     },
+    { immediate: true },
   )
 
   const labsInfo = createLabsInfo(serverProtocol)

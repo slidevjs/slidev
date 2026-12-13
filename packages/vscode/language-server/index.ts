@@ -1,13 +1,21 @@
 import { createConnection, createServer, createSimpleProject } from '@volar/language-server/node'
 import { slidevLanguagePlugin } from './languagePlugin'
 import { create as createPrettierService } from './prettierService'
+import { UPDATE_PROJECT_ROOTS_NOTIFICATION } from './protocol'
 import { createSnippetService } from './snippetService'
 import { create as createYamlService } from './volar-service-yaml'
 
 const connection = createConnection()
 const server = createServer(connection)
 
+let snippetProjectRoots: Record<string, string> = {}
+
+connection.onNotification(UPDATE_PROJECT_ROOTS_NOTIFICATION, (roots?: Record<string, string>) => {
+  snippetProjectRoots = roots ?? {}
+})
+
 connection.onInitialize((params) => {
+  snippetProjectRoots = params.initializationOptions?.snippetProjectRoots ?? {}
   return server.initialize(
     params,
     createSimpleProject([slidevLanguagePlugin]),
@@ -40,7 +48,7 @@ connection.onInitialize((params) => {
         },
       }),
       createPrettierService(),
-      createSnippetService(params.initializationOptions?.snippetProjectRoots),
+      createSnippetService(() => snippetProjectRoots),
     ],
   )
 })
