@@ -121,3 +121,31 @@ fonts:
   provider: none
 ---
 ```
+
+## Bundle fonts for offline use
+
+The default provider keeps the stylesheet and font files on its CDN. A browser may use cached copies, so test a new profile before presenting without internet access.
+
+To include a font in your build, install its package. This example uses Space Mono.
+
+```bash
+npm install @fontsource/space-mono
+```
+
+Set the provider to `none` and select the same family in your deck's frontmatter.
+
+```yaml
+---
+fonts:
+  provider: none
+  sans: Space Mono
+---
+```
+
+Import the weight you use in [`style.css`](/custom/directory-structure#style) so Vite includes the font files in the build.
+
+```css
+@import '@fontsource/space-mono/400.css';
+```
+
+Keep the build's own assets available when you test. Open the built deck in a fresh profile or a [separate browser desktop](https://cloudbrowser.tv/browser-in-browser), then block requests to your font provider. In Chrome DevTools, inspect a slide's text and check **Computed → Rendered Fonts** to see whether the packaged font was used. Include the other weights and styles your slides use.
