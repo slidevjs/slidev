@@ -29,7 +29,7 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Use Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
           cache: pnpm
@@ -40,7 +40,7 @@ jobs:
       - name: Install
         run: nci
         env:
-          CYPRESS_INSTALL_BINARY: 0
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
 
       - name: Build
         run: nr build
@@ -76,7 +76,7 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Use Node.js lts/*
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
           cache: pnpm
@@ -132,14 +132,15 @@ jobs:
         run: pnpm build
         working-directory: ../temp/slidev-project
 
-      - name: E2E Smoke Test
-        uses: cypress-io/github-action@0ed14f5d30c4ad6e5e8ffb6f57dbb69150137a3f # v7.4.10
+      - name: Install Playwright browsers for E2E
         if: ${{ matrix.os != 'windows-latest' }}
-        with:
-          install-command: echo
-          build: echo
-          start: pnpm --dir ../temp/slidev-project dev --port 3041
-          spec: cypress/e2e/examples/smoke.spec.ts
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: E2E Smoke Test
+        if: ${{ matrix.os != 'windows-latest' }}
+        env:
+          PLAYWRIGHT_SERVER_COMMAND: pnpm --dir ../temp/slidev-project dev --port 3041
+        run: pnpm exec playwright test e2e/smoke.spec.ts
 
       # Global-mode tests are exercised against npm only. pnpm v11 isolates
       # each top-level `pnpm add -g <pkg>` into its own install group whose
@@ -162,13 +163,3 @@ jobs:
         run: slidev build template.md
         if: ${{ matrix.pm == 'npm' }}
         working-directory: ../temp
-      # Commented out because it's not working
-      # - name: E2E test in global mode
-      #   uses: cypress-io/github-action@v7
-      #   if: ${{ matrix.os != 'windows' }}
-      #   with:
-      #     project: ${{ github.workspace }}
-      #     install-command: echo
-      #     build: echo
-      #     start: ${{ 'bash -c "slidev ../template.md"' }}
-      #     spec: cypress/e2e/examples/noError.spec.ts
