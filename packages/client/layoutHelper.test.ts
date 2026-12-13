@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { handleBackground } from './layoutHelper'
+import { handleBackground, resolveImageOptions } from './layoutHelper'
 
 describe('handleBackground', () => {
   it('forces white text over an image by default', () => {
@@ -16,5 +16,65 @@ describe('handleBackground', () => {
   it('never sets a text color for a color background', () => {
     expect(handleBackground('#123456').color).toBeUndefined()
     expect(handleBackground('rgb(0, 0, 0)', false, 'cover', 'light').color).toBeUndefined()
+  })
+})
+
+describe('resolveImageOptions', () => {
+  it('returns undefined fields for undefined or empty string', () => {
+    expect(resolveImageOptions()).toEqual({
+      src: undefined,
+      width: undefined,
+      height: undefined,
+      style: undefined,
+      class: undefined,
+    })
+    expect(resolveImageOptions('')).toEqual({
+      src: undefined,
+      width: undefined,
+      height: undefined,
+      style: undefined,
+      class: undefined,
+    })
+  })
+
+  it('normalizes string image prop to src', () => {
+    expect(resolveImageOptions('/photo.png')).toEqual({
+      src: '/photo.png',
+      width: undefined,
+      height: undefined,
+      style: undefined,
+      class: undefined,
+    })
+  })
+
+  it('preserves object options and normalizes numeric sizes to px', () => {
+    expect(resolveImageOptions({
+      src: '/photo.png',
+      width: '30%',
+      height: 240,
+      style: { opacity: 0.5 },
+      class: 'rounded-lg',
+    })).toEqual({
+      src: '/photo.png',
+      width: '30%',
+      height: '240px',
+      style: { opacity: 0.5 },
+      class: 'rounded-lg',
+    })
+  })
+
+  it('supports zero numeric size and ignores empty size strings', () => {
+    expect(resolveImageOptions({
+      src: '/photo.png',
+      width: 0,
+      height: '',
+      style: 'border-radius: 8px',
+    })).toEqual({
+      src: '/photo.png',
+      width: '0px',
+      height: undefined,
+      style: 'border-radius: 8px',
+      class: undefined,
+    })
   })
 })

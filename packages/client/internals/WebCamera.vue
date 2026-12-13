@@ -1,32 +1,204 @@
 <script setup lang="ts">
-import { useDraggable, useEventListener, useLocalStorage } from '@vueuse/core'
-import { computed, onMounted, ref, watchEffect } from 'vue'
+import type { CameraConfig } from '@slidev/types'
+import type { CameraPlacement, CameraScreenRect } from '../logic/camera'
+import { StorageSerializers, useDraggable, useElementBounding, useLocalStorage } from '@vueuse/core'
+import { computed, nextTick, onUnmounted, ref, watch, watchEffect } from 'vue'
+import { useNav } from '../composables/useNav'
+import { configs, slideHeight, slideWidth } from '../env'
+import { CAMERA_MIN_SIZE, clampCameraToWindow, hasCameraConfig, migrateLegacyCamera, projectCamera, resolveCamera, unprojectCamera } from '../logic/camera'
 import { recorder } from '../logic/recording'
 import { currentCamera } from '../state'
+import { mainSlideElement } from './SlideContainer.vue'
 
-const size = useLocalStorage('slidev-webcam-size', Math.round(Math.min(window.innerHeight, (window.innerWidth) / 8)))
-const position = useLocalStorage('slidev-webcam-pos', {
-  x: window.innerWidth - size.value - 30,
-  y: window.innerHeight - size.value - 30,
-}, { deep: true })
+const CAMERA_MOVE_MS = 450
+
+const { currentSlideNo, currentFrontmatter } = useNav()
+const { streamCamera, showAvatar } = recorder
+
+const canvas = computed(() => ({
+  width: slideWidth.value,
+  height: slideHeight.value,
+}))
+const slideCamera = computed(() => currentFrontmatter.value?.camera as CameraConfig | undefined)
+const isConfigured = computed(() => hasCameraConfig(slideCamera.value) || hasCameraConfig(configs.camera))
+
+const storedSize = useLocalStorage<number | null>('slidev-webcam-slide-size', null, {
+  writeDefaults: false,
+  serializer: StorageSerializers.number,
+})
+const storedPosition = useLocalStorage<{ x: number, y: number } | null>('slidev-webcam-slide-pos', null, {
+  writeDefaults: false,
+  deep: true,
+  serializer: StorageSerializers.object,
+})
+
+const canvasPlacement = ref<CameraPlacement>({ x: 0, y: 0, size: 0 })
+const sessionPlacements = new Map<number, CameraPlacement>()
+
+const slideBounds = useElementBounding(mainSlideElement)
+const slideRect = computed<CameraScreenRect>(() => ({
+  left: slideBounds.left.value,
+  top: slideBounds.top.value,
+  width: slideBounds.width.value,
+  height: slideBounds.height.value,
+}))
+const hasSlideBox = computed(() => slideRect.value.width > 0 && slideRect.value.height > 0)
+
+const screenSize = ref(0)
+const motion = ref(false)
+let motionTimer: ReturnType<typeof setTimeout> | undefined
+let hasPlaced = false
+let legacyMigrated = false
+let applyToken = 0
+
+function beginMotion() {
+  motion.value = true
+  clearTimeout(motionTimer)
+  motionTimer = setTimeout(() => {
+    motion.value = false
+  }, CAMERA_MOVE_MS)
+}
+
+function endMotion() {
+  motion.value = false
+  clearTimeout(motionTimer)
+}
+
+onUnmounted(endMotion)
 
 const frame = ref<HTMLDivElement | undefined>()
 const handler = ref<HTMLDivElement | undefined>()
 const video = ref<HTMLVideoElement | undefined>()
 
-const { streamCamera, showAvatar } = recorder
-
-const { style: containerStyle } = useDraggable(frame, {
-  initialValue: position,
+const { x: dragX, y: dragY, style: containerStyle, isDragging } = useDraggable(frame, {
+  initialValue: { x: 0, y: 0 },
   onMove({ x, y }) {
-    position.value.x = x
-    position.value.y = y
+    rememberScreen(x, y, screenSize.value)
   },
 })
 const { isDragging: handlerDown } = useDraggable(handler, {
   onMove({ x, y }) {
-    size.value = Math.max(10, Math.min(x - position.value.x, y - position.value.y) / 0.8536)
+    const nextScreenSize = Math.max(1, Math.min(x - dragX.value, y - dragY.value) / 0.8536)
+    rememberScreen(dragX.value, dragY.value, nextScreenSize)
   },
+})
+
+function persist(placement: CameraPlacement) {
+  if (isConfigured.value) {
+    sessionPlacements.set(currentSlideNo.value, placement)
+    return
+  }
+  storedPosition.value = { x: placement.x, y: placement.y }
+  storedSize.value = placement.size
+}
+
+function migrateLegacyStorage() {
+  if (legacyMigrated || !hasSlideBox.value)
+    return
+  legacyMigrated = true
+  if (storedPosition.value != null && storedSize.value != null)
+    return
+  try {
+    const migrated = migrateLegacyCamera(
+      storedPosition.value == null
+        ? window.localStorage.getItem('slidev-webcam-pos')
+        : null,
+      storedSize.value == null
+        ? window.localStorage.getItem('slidev-webcam-size')
+        : null,
+      slideRect.value,
+      canvas.value,
+    )
+    if (!migrated)
+      return
+    if (migrated.x != null && migrated.y != null)
+      storedPosition.value = { x: migrated.x, y: migrated.y }
+    if (migrated.size != null)
+      storedSize.value = migrated.size
+  }
+  catch {}
+}
+
+function syncScreen() {
+  if (!hasSlideBox.value)
+    return
+  const projected = projectCamera(canvasPlacement.value, slideRect.value, canvas.value)
+  const screen = clampCameraToWindow(projected, { width: window.innerWidth, height: window.innerHeight })
+  screenSize.value = screen.size
+  dragX.value = screen.x
+  dragY.value = screen.y
+}
+
+function rememberScreen(screenX: number, screenY: number, screenDiameter: number) {
+  endMotion()
+  if (!hasSlideBox.value)
+    return
+  const screen = clampCameraToWindow(
+    { x: screenX, y: screenY, size: screenDiameter },
+    { width: window.innerWidth, height: window.innerHeight },
+  )
+  const next = unprojectCamera(screen, slideRect.value, canvas.value)
+  next.size = Math.max(CAMERA_MIN_SIZE, next.size)
+  canvasPlacement.value = next
+  persist(next)
+  syncScreen()
+}
+
+async function applyForSlide() {
+  const token = ++applyToken
+  migrateLegacyStorage()
+  const next = resolveCamera({
+    slide: slideCamera.value,
+    global: configs.camera,
+    session: isConfigured.value
+      ? sessionPlacements.get(currentSlideNo.value)
+      : null,
+    stored: {
+      x: storedPosition.value?.x,
+      y: storedPosition.value?.y,
+      size: storedSize.value ?? undefined,
+    },
+    canvas: canvas.value,
+  })
+  const moved = next.x !== canvasPlacement.value.x
+    || next.y !== canvasPlacement.value.y
+    || next.size !== canvasPlacement.value.size
+  // Enable transition while still at the previous coordinates so the move animates.
+  if (moved && hasPlaced) {
+    beginMotion()
+    await nextTick()
+    if (token !== applyToken || isDragging.value || handlerDown.value)
+      return
+  }
+  canvasPlacement.value = next
+  if (hasSlideBox.value) {
+    syncScreen()
+    hasPlaced = true
+  }
+}
+
+watch(
+  [
+    currentSlideNo,
+    slideCamera,
+    () => configs.camera,
+    canvas,
+  ],
+  () => {
+    if (isDragging.value || handlerDown.value)
+      return
+    void applyForSlide()
+  },
+  { immediate: true, deep: true },
+)
+
+watch(slideRect, () => {
+  if (isDragging.value || handlerDown.value || !hasSlideBox.value)
+    return
+  if (!hasPlaced)
+    void applyForSlide()
+  else
+    syncScreen()
 })
 
 watchEffect(() => {
@@ -34,37 +206,36 @@ watchEffect(() => {
     video.value.srcObject = streamCamera.value!
 }, { flush: 'post' })
 
+const posTransition = computed(() =>
+  motion.value
+    ? `left ${CAMERA_MOVE_MS}ms ease, top ${CAMERA_MOVE_MS}ms ease`
+    : 'none',
+)
+
 const frameStyle = computed(() => ({
-  width: `${size.value}px`,
-  height: `${size.value}px`,
+  width: `${screenSize.value}px`,
+  height: `${screenSize.value}px`,
+  transition: motion.value
+    ? `width ${CAMERA_MOVE_MS}ms ease, height ${CAMERA_MOVE_MS}ms ease`
+    : 'none',
 }))
 
 const handleStyle = computed(() => ({
   width: '14px',
   height: '14px',
   // 0.5 + 0.5 / sqrt(2)
-  top: `${size.value * 0.8536 - 7}px`,
-  left: `${size.value * 0.8536 - 7}px`,
+  top: `${screenSize.value * 0.8536 - 7}px`,
+  left: `${screenSize.value * 0.8536 - 7}px`,
   cursor: 'nwse-resize',
+  transition: posTransition.value,
 }))
-
-function fixPosition() {
-  // move back if the camera is outside of the canvas
-  if (position.value.x >= window.innerWidth)
-    position.value.x = window.innerWidth - size.value - 30
-  if (position.value.y >= window.innerHeight)
-    position.value.y = window.innerHeight - size.value - 30
-}
-
-useEventListener('resize', fixPosition)
-onMounted(fixPosition)
 </script>
 
 <template>
   <div
-    v-if="streamCamera && showAvatar && currentCamera !== 'none'"
+    v-if="streamCamera && showAvatar && currentCamera !== 'none' && hasSlideBox"
     class="fixed z-camera"
-    :style="containerStyle"
+    :style="[containerStyle, { transition: posTransition }]"
   >
     <div
       ref="frame"

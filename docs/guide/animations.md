@@ -247,6 +247,19 @@ You can also use `v-switch` to achieve the same effect:
 </v-switch>
 ```
 
+Use an open-ended range (`#N-`) to keep the final slot visible until the slide advances (including across subsequent `v-click` animations). A non-final `#N-` ends at the next template's start click:
+
+```md
+<v-switch>
+  <template #0>Introduction</template>
+  <template #1>Explanation</template>
+  <template #2->Conclusion</template>
+</v-switch>
+
+<v-click at="+1">Key takeaway</v-click>
+<v-click at="+1">Thank you!</v-click>
+```
+
 See [`VSwitch` Component](/builtin/components#vswitch) for more details.
 
 ### Mount on Click {#mount-on-click}
