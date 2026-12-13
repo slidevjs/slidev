@@ -479,7 +479,7 @@ b
   })
 
   it('assigns grid coordinates after loading nested slides', async () => {
-    const filepath = resolve(userRoot, 'grid.md')
+    const filepath = slash(resolve(userRoot, 'grid.md'))
     const data = await load({
       userRoot,
       roots: [userRoot],
@@ -500,8 +500,8 @@ b
   })
 
   it.each(['---\nsrc: ./minimal.md\nnested: true', '--- nested\nsrc: ./minimal.md'])('nests every imported slide with %s', async (frontmatter) => {
-    const filepath = resolve(userRoot, 'grid.md')
-    const imported = resolve(userRoot, 'minimal.md')
+    const filepath = slash(resolve(userRoot, 'grid.md'))
+    const imported = slash(resolve(userRoot, 'minimal.md'))
     const data = await load({
       userRoot,
       roots: [userRoot],
