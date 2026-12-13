@@ -40,30 +40,31 @@ export async function useMarkdownItPlugins(
   md.use(MarkdownItSlotSugar)
   if (config.comark || config.mdc) {
     md.use(MarkdownItComark)
-    const inlineRuler = (md.inline as any).ruler
-    const originalInlineSpan = inlineRuler.__rules__?.find((r: any) => r.name === 'mdc_inline_span')?.fn
-    if (originalInlineSpan) {
-      const taskListTokenLists = new WeakSet<object>()
-      md.core.ruler.before('inline', 'slidev_task_list_mdc_guard', (state) => {
-        const { tokens } = state
-        for (let i = 2; i < tokens.length; i++) {
-          if (
-            tokens[i].type === 'inline'
-            && tokens[i - 1].type === 'paragraph_open'
-            && tokens[i - 2].type === 'list_item_open'
-            && RE_TASK_LIST_MARKER.test(tokens[i].content)
-          ) {
-            const children = tokens[i].children ?? (tokens[i].children = [])
-            taskListTokenLists.add(children)
-          }
+    const taskListTokenLists = new WeakSet<object>()
+    md.core.ruler.before('inline', 'slidev_task_list_mdc_guard', (state) => {
+      const { tokens } = state
+      for (let i = 2; i < tokens.length; i++) {
+        if (
+          tokens[i].type === 'inline'
+          && tokens[i - 1].type === 'paragraph_open'
+          && tokens[i - 2].type === 'list_item_open'
+          && RE_TASK_LIST_MARKER.test(tokens[i].content)
+        ) {
+          taskListTokenLists.add(tokens[i].children ??= [])
         }
-      })
-      inlineRuler.at('mdc_inline_span', (state: any, silent: boolean) => {
-        if (taskListTokenLists.has(state.tokens) && state.pos === state.src.indexOf('['))
-          return false
-        return originalInlineSpan(state, silent)
-      })
-    }
+      }
+    })
+    md.inline.ruler.before('text', 'slidev_task_list_marker', (state, silent) => {
+      if (state.pos !== 0 || !taskListTokenLists.has(state.tokens))
+        return false
+      const match = RE_TASK_LIST_MARKER.exec(state.src)
+      if (!match)
+        return false
+      if (!silent)
+        state.pending += match[0]
+      state.pos += match[0].length
+      return true
+    })
   }
   md.use(MarkdownItStyleScoped)
   md.use(MarkdownItGitHubAlerts as any)
