@@ -8,8 +8,8 @@ description: |
 
 Presenter and notes views render slide notes with syntax-highlighted fenced code blocks and let you switch between two views:
 
-- **Rendered** — rendered Markdown with Shiki-highlighted code blocks (default).
-- **Source** — raw Markdown source highlighted with Shiki.
+- **Rendered** - rendered Markdown with Shiki-highlighted code blocks (default).
+- **Source** - raw Markdown source highlighted with Shiki.
 
 Code blocks in notes use the presentation's configured Shiki themes (`vitesse-light` / `vitesse-dark` by default, customizable via `setup/shiki.ts`) and wrap long lines instead of scrolling horizontally.
 
@@ -23,3 +23,11 @@ console.log(timing.value)
 ```
 -->
 ````
+
+### Rendered
+
+![Presenter notes in Rendered mode](/screenshots/notes-rendered.png)
+
+### Source
+
+![Presenter notes in Source mode](/screenshots/notes-source.png)
