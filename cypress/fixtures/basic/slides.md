@@ -273,3 +273,19 @@ image: '#2563eb'
 ---
 
 # Image right with default width
+
+---
+layout: image-left
+image: '#2563eb'
+imageWidth: 320px
+---
+
+# Image left with fixed width
+
+---
+layout: image-right
+image: '#2563eb'
+imageWidth: 320px
+---
+
+# Image right with fixed width
