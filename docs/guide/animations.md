@@ -305,6 +305,27 @@ Positions work the same way as without `.mount`, including relative values and r
 > - Click animations inside mounted content are registered too late to be counted, so don't nest `v-click` inside a `.mount` element.
 > - The slide can also be rendered in other places, such as the next-click preview in presenter mode and the overview, where the content is mounted for that preview too. Check [`$renderContext`](/guide/global-context#render-context) if your code should only run in the main slide.
 
+### Collapse Hidden Elements {#display-none}
+
+By default, a hidden `v-click` element keeps its space in the layout. Add the `.display-none` modifier (or the `display-none` prop on components) to collapse it with `display: none` while keeping it mounted in the DOM:
+
+```md
+<p>Before</p>
+<p v-click.display-none>Inserted on click</p>
+<p>After</p>
+
+<v-click display-none>Inserted on click</v-click>
+<v-after display-none>Shown together with the previous click</v-after>
+<v-clicks display-none>
+
+- Item 1
+- Item 2
+
+</v-clicks>
+```
+
+Following elements shift when the element appears and collapse back after its hide transition finishes. [Click animation presets](#click-animation-presets) still apply, and component state (such as form input values) is preserved while hidden because the element stays mounted. Use [`.mount`](#mount-on-click) instead when you want the element unmounted while hidden.
+
 ### Custom Total Clicks Count {#total}
 
 By default, Slidev automatically calculates how many clicks are required before going to the next slide. You can override this via the `clicks` frontmatter option:
