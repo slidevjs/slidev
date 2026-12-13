@@ -11,7 +11,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { slash, uniq } from '@antfu/utils'
 import { dirname, isAbsolute, relative, resolve } from 'pathe'
 import YAML from 'yaml'
-import { detectFeatures, parse, parseRangeString, stringify, validateExportClicks } from './core'
+import { detectFeatures, mergeSlideExport, parse, parseRangeString, stringify, validateSlideExport } from './core'
 
 /**
  * Whether `filePath` resolves inside any of `roots` (no `..` escape).
@@ -209,17 +209,28 @@ export async function load(
       }
     }
     else {
-      const frontmatter = {
+      const mergedExport = mergeSlideExport(slide.frontmatter.export, frontmatterOverride?.export)
+      const frontmatter: Record<string, any> = {
         ...slide.frontmatter,
         ...frontmatterOverride,
+        ...(mergedExport !== undefined
+          ? { export: mergedExport }
+          : {}),
       }
-      const exportClicksError = validateExportClicks(frontmatter.exportClicks)
-      if (exportClicksError) {
-        md.errors ??= []
-        md.errors.push({
-          row: slide.start,
-          message: exportClicksError,
-        })
+      for (const value of [
+        frontmatter.export,
+        typeof frontmatter.defaults === 'object' && frontmatter.defaults !== null && !Array.isArray(frontmatter.defaults)
+          ? (frontmatter.defaults as Record<string, unknown>).export
+          : undefined,
+      ]) {
+        const exportError = validateSlideExport(value)
+        if (exportError) {
+          md.errors ??= []
+          md.errors.push({
+            row: slide.start,
+            message: exportError,
+          })
+        }
       }
       slides.push({
         frontmatter,

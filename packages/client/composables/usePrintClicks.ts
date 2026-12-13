@@ -1,5 +1,5 @@
 import type { SlideRoute } from '@slidev/types'
-import { getExportClickSteps, resolveExportClicks } from '@slidev/parser/utils'
+import { getExportClickSteps, resolveSlideExport } from '@slidev/parser/utils'
 import { computed } from 'vue'
 import { CLICKS_MAX } from '../constants'
 import { createFixedClicks } from './useClicks'
@@ -7,16 +7,18 @@ import { useNav } from './useNav'
 
 /**
  * The click steps a slide renders in the print route,
- * from the `withClicks` export option and the slide's `exportClicks` frontmatter
+ * from the `withClicks` export option and the slide's `export` frontmatter
  */
 export function usePrintClicks(route: SlideRoute) {
   const { isPrintWithClicks } = useNav()
 
-  const exportClicks = computed(() => resolveExportClicks(route.meta.slide?.frontmatter.exportClicks, isPrintWithClicks.value))
+  const exportConfig = computed(() => resolveSlideExport(route.meta.slide?.frontmatter.export, isPrintWithClicks.value))
 
-  // the first page also measures the total clicks. null skips the slide (`exportClicks: []`)
+  // the first page also measures the total clicks. null skips the slide (`export: false` or `export: { clicks: [] }`)
   const firstClick = computed(() => {
-    const steps = exportClicks.value
+    if (!exportConfig.value.enabled)
+      return null
+    const steps = exportConfig.value.clicks
     if (steps === false)
       return CLICKS_MAX
     if (steps === true)
@@ -35,8 +37,8 @@ export function usePrintClicks(route: SlideRoute) {
 
   // clicks0.total can be any number >=0 when rendering, so this is empty in intermediate states
   const extraClicks = computed(() => {
-    const steps = exportClicks.value
-    if (steps === false)
+    const steps = exportConfig.value.clicks
+    if (!exportConfig.value.enabled || steps === false)
       return []
     return getExportClickSteps(steps, clicks0.clicksStart, clicks0.total)
       .filter(i => i > clicks0.current)

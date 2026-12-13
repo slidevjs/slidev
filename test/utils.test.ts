@@ -8,7 +8,7 @@ import { slash } from '@antfu/utils'
 import MarkdownExit from 'markdown-exit'
 import { describe, expect, it } from 'vitest'
 import YAML from 'yaml'
-import { getExportClickSteps, parseAspectRatio, parseRangeString, resolveExportClicks, validateExportClicks } from '../packages/parser/src'
+import { getExportClickSteps, mergeSlideExport, parseAspectRatio, parseRangeString, resolveSlideExport, validateSlideExport } from '../packages/parser/src'
 import { getRoots, toAtFS } from '../packages/slidev/node/resolver'
 import { createMakeAbsoluteImportGlob, generateCoollabsFontsUrl, generateGoogleFontsUrl, stringifyMarkdownTokens, updateFrontmatterPatch } from '../packages/slidev/node/utils'
 
@@ -37,64 +37,135 @@ describe('utils', () => {
     expect(parseRangeString(5, '9-')).toEqual([])
   })
 
-  it('export-clicks', () => {
-    expect(resolveExportClicks(undefined, false)).toBe(false)
-    expect(resolveExportClicks(undefined, true)).toBe(true)
-    expect(resolveExportClicks(null, true)).toBe(true)
-    expect(resolveExportClicks('last', true)).toBe(false)
-    expect(resolveExportClicks(true, false)).toBe(true)
-    expect(resolveExportClicks([5, 0, 2, 2], false)).toEqual([0, 2, 2, 5])
-    expect(resolveExportClicks('0,2-3', false)).toEqual([
-      0,
-      [2, 3],
-    ])
-    expect(resolveExportClicks('3; 1-2', false)).toEqual([
-      [1, 2],
-      3,
-    ])
-    expect(resolveExportClicks(['0', '2-3'], false)).toEqual([
-      0,
-      [2, 3],
-    ])
-    expect(resolveExportClicks([0, 'last'], false)).toEqual([0, Infinity])
-    expect(resolveExportClicks('2-', false)).toEqual([
-      [2, Infinity],
-    ])
-    expect(resolveExportClicks('all', false)).toBe(true)
-    expect(resolveExportClicks('none', true)).toEqual([])
-    expect(resolveExportClicks([], true)).toEqual([])
-    expect(resolveExportClicks('', true)).toEqual([])
-    expect(resolveExportClicks([1.5, -1, 2], false)).toEqual([2])
-    expect(resolveExportClicks('foo', true)).toBe(true)
-    expect(resolveExportClicks('foo', false)).toBe(false)
-    expect(resolveExportClicks('3-3', false)).toEqual([
-      [3, 3],
-    ])
-    expect(resolveExportClicks('3-1', true)).toBe(true)
-    expect(resolveExportClicks('3-1', false)).toBe(false)
-    expect(resolveExportClicks('3-1,4', false)).toEqual([4])
-    expect(resolveExportClicks('1 - 3, 5 -', false)).toEqual([
-      [1, 3],
-      [5, Infinity],
-    ])
-    expect(resolveExportClicks('last,last', true)).toBe(false)
-    expect(resolveExportClicks('99999999999999999999', false)).toBe(false)
-    expect(resolveExportClicks('0-99999999999999999999', false)).toBe(false)
+  it('slide-export', () => {
+    expect(resolveSlideExport(undefined, false)).toEqual({ enabled: true, clicks: false })
+    expect(resolveSlideExport(undefined, true)).toEqual({ enabled: true, clicks: true })
+    expect(resolveSlideExport(null, true)).toEqual({ enabled: true, clicks: true })
+    expect(resolveSlideExport(false, false)).toEqual({ enabled: false, clicks: [] })
+    expect(resolveSlideExport(false, true)).toEqual({ enabled: false, clicks: [] })
+    expect(resolveSlideExport(true, false)).toEqual({ enabled: true, clicks: false })
+    expect(resolveSlideExport(true, true)).toEqual({ enabled: true, clicks: true })
+    expect(resolveSlideExport({}, true)).toEqual({ enabled: true, clicks: true })
+    expect(resolveSlideExport({ format: 'pdf' }, false)).toEqual({ enabled: true, clicks: false })
+    expect(resolveSlideExport({ clicks: false }, true)).toEqual({ enabled: true, clicks: false })
+    expect(resolveSlideExport({ clicks: 'last' }, true)).toEqual({ enabled: true, clicks: false })
+    expect(resolveSlideExport({ clicks: true }, false)).toEqual({ enabled: true, clicks: true })
+    expect(resolveSlideExport({
+      clicks: [5, 0, 2, 2],
+    }, false)).toEqual({
+      enabled: true,
+      clicks: [0, 2, 2, 5],
+    })
+    expect(resolveSlideExport({ clicks: '0,2-3' }, false)).toEqual({
+      enabled: true,
+      clicks: [
+        0,
+        [2, 3],
+      ],
+    })
+    expect(resolveSlideExport({ clicks: '3; 1-2' }, false)).toEqual({
+      enabled: true,
+      clicks: [
+        [1, 2],
+        3,
+      ],
+    })
+    expect(resolveSlideExport({
+      clicks: ['0', '2-3'],
+    }, false)).toEqual({
+      enabled: true,
+      clicks: [
+        0,
+        [2, 3],
+      ],
+    })
+    expect(resolveSlideExport({
+      clicks: [0, 'last'],
+    }, false)).toEqual({
+      enabled: true,
+      clicks: [0, Infinity],
+    })
+    expect(resolveSlideExport({ clicks: '2-' }, false)).toEqual({
+      enabled: true,
+      clicks: [
+        [2, Infinity],
+      ],
+    })
+    expect(resolveSlideExport({ clicks: 'all' }, false)).toEqual({ enabled: true, clicks: true })
+    expect(resolveSlideExport({ clicks: 'none' }, true)).toEqual({ enabled: true, clicks: [] })
+    expect(resolveSlideExport({ clicks: [] }, true)).toEqual({ enabled: true, clicks: [] })
+    expect(resolveSlideExport({ clicks: '' }, true)).toEqual({ enabled: true, clicks: [] })
+    expect(resolveSlideExport({
+      clicks: [1.5, -1, 2],
+    }, false)).toEqual({
+      enabled: true,
+      clicks: [2],
+    })
+    expect(resolveSlideExport({ clicks: 'foo' }, true)).toEqual({ enabled: true, clicks: true })
+    expect(resolveSlideExport({ clicks: 'foo' }, false)).toEqual({ enabled: true, clicks: false })
+    expect(resolveSlideExport('foo', true)).toEqual({ enabled: true, clicks: true })
+    expect(resolveSlideExport({ clicks: '3-3' }, false)).toEqual({
+      enabled: true,
+      clicks: [
+        [3, 3],
+      ],
+    })
+    expect(resolveSlideExport({ clicks: '3-1' }, true)).toEqual({ enabled: true, clicks: true })
+    expect(resolveSlideExport({ clicks: '3-1' }, false)).toEqual({ enabled: true, clicks: false })
+    expect(resolveSlideExport({ clicks: '3-1,4' }, false)).toEqual({
+      enabled: true,
+      clicks: [4],
+    })
+    expect(resolveSlideExport({ clicks: '1 - 3, 5 -' }, false)).toEqual({
+      enabled: true,
+      clicks: [
+        [1, 3],
+        [5, Infinity],
+      ],
+    })
+    expect(resolveSlideExport({ clicks: 'last,last' }, true)).toEqual({ enabled: true, clicks: false })
+    expect(resolveSlideExport({ clicks: '99999999999999999999' }, false)).toEqual({ enabled: true, clicks: false })
+    expect(resolveSlideExport({ clicks: '0-99999999999999999999' }, false)).toEqual({ enabled: true, clicks: false })
 
-    expect(validateExportClicks(undefined)).toBeUndefined()
-    expect(validateExportClicks(true)).toBeUndefined()
-    expect(validateExportClicks('last')).toBeUndefined()
-    expect(validateExportClicks('0,2-3,last')).toBeUndefined()
-    expect(validateExportClicks('1 - 3, 5 -')).toBeUndefined()
-    expect(validateExportClicks([])).toBeUndefined()
-    expect(validateExportClicks('foo')).toMatch(/Invalid `exportClicks` value "foo"/)
-    expect(validateExportClicks(false)).toMatch(/Invalid `exportClicks` value false/)
-    expect(validateExportClicks([1, 'two'])).toMatch(/Invalid `exportClicks` value \[1,"two"\]/)
-    expect(validateExportClicks('3-3')).toBeUndefined()
-    expect(validateExportClicks('3-1')).toMatch(/Invalid `exportClicks` value "3-1"/)
-    expect(validateExportClicks('3-1,4')).toMatch(/Invalid `exportClicks` value "3-1,4"/)
-    expect(validateExportClicks('99999999999999999999')).toMatch(/Invalid `exportClicks` value "99999999999999999999"/)
-    expect(validateExportClicks('0-99999999999999999999')).toMatch(/Invalid `exportClicks` value "0-99999999999999999999"/)
+    // Precedence merging: headmatter / defaults / per-slide
+    expect(mergeSlideExport(undefined, undefined)).toBeUndefined()
+    expect(mergeSlideExport({ clicks: true }, false)).toBe(false)
+    expect(mergeSlideExport(false, true)).toBe(true)
+    expect(mergeSlideExport({ clicks: true }, true)).toBe(true)
+    expect(mergeSlideExport(false, {
+      clicks: [0, 2],
+    })).toEqual({
+      clicks: [0, 2],
+    })
+    expect(mergeSlideExport({ clicks: true, format: 'pdf' }, { clicks: '1-3' })).toEqual({ format: 'pdf', clicks: '1-3' })
+    expect(mergeSlideExport({ clicks: true }, { clicks: false }, undefined)).toEqual({ clicks: false })
+    expect(mergeSlideExport(false, undefined, undefined)).toBe(false)
+
+    // Validation
+    expect(validateSlideExport(undefined)).toBeUndefined()
+    expect(validateSlideExport(null)).toBeUndefined()
+    expect(validateSlideExport(true)).toBeUndefined()
+    expect(validateSlideExport(false)).toBeUndefined()
+    expect(validateSlideExport({})).toBeUndefined()
+    expect(validateSlideExport({ format: 'pdf', withClicks: false })).toBeUndefined()
+    expect(validateSlideExport({ clicks: true })).toBeUndefined()
+    expect(validateSlideExport({ clicks: false })).toBeUndefined()
+    expect(validateSlideExport({ clicks: 'last' })).toBeUndefined()
+    expect(validateSlideExport({ clicks: '0,2-3,last' })).toBeUndefined()
+    expect(validateSlideExport({ clicks: '1 - 3, 5 -' })).toBeUndefined()
+    expect(validateSlideExport({ clicks: [] })).toBeUndefined()
+    expect(validateSlideExport({ clicks: '3-3' })).toBeUndefined()
+    expect(validateSlideExport('foo')).toMatch(/Invalid `export` value "foo"/)
+    expect(validateSlideExport(123)).toMatch(/Invalid `export` value 123/)
+    expect(validateSlideExport([0, 2])).toMatch(/Invalid `export` value \[0,2\]/)
+    expect(validateSlideExport({ clicks: 'foo' })).toMatch(/Invalid `export\.clicks` value "foo"/)
+    expect(validateSlideExport({
+      clicks: [1, 'two'],
+    })).toMatch(/Invalid `export\.clicks` value \[1,"two"\]/)
+    expect(validateSlideExport({ clicks: '3-1' })).toMatch(/Invalid `export\.clicks` value "3-1"/)
+    expect(validateSlideExport({ clicks: '3-1,4' })).toMatch(/Invalid `export\.clicks` value "3-1,4"/)
+    expect(validateSlideExport({ clicks: '99999999999999999999' })).toMatch(/Invalid `export\.clicks` value "99999999999999999999"/)
+    expect(validateSlideExport({ clicks: '0-99999999999999999999' })).toMatch(/Invalid `export\.clicks` value "0-99999999999999999999"/)
 
     expect(getExportClickSteps(false, 0, 3)).toEqual([3])
     expect(getExportClickSteps(true, 0, 3)).toEqual([0, 1, 2, 3])

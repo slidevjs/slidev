@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ScreenshotSession } from '../logic/screenshot'
 import { sleep } from '@antfu/utils'
-import { getExportClickSteps, parseRangeString, resolveExportClicks } from '@slidev/parser/utils'
+import { getExportClickSteps, parseRangeString, resolveSlideExport } from '@slidev/parser/utils'
 import { useHead } from '@unhead/vue'
 import { provideLocal, useElementSize, useStyleTag, watchDebounced } from '@vueuse/core'
 import { computed, ref, useTemplateRef, watch } from 'vue'
@@ -57,15 +57,17 @@ function doPrint() {
   setTimeout(window.print, 100)
 }
 
-// slides with `exportClicks: last` only have their final state (see SlidesShow.vue),
-// so only a list of steps needs filtering here (an empty one skips the slide)
+// slides with `export: false` are excluded; slides with `export: { clicks: false | 'last' }`
+// only have their final state (see SlidesShow.vue), so only a list of steps needs filtering here
 function shouldCaptureClick() {
   const route = slides.value[currentSlideNo.value - 1]
-  const exportClicks = resolveExportClicks(route?.meta.slide.frontmatter.exportClicks, isPrintWithClicks.value)
-  if (typeof exportClicks === 'boolean')
+  const resolved = resolveSlideExport(route?.meta.slide.frontmatter.export, isPrintWithClicks.value)
+  if (!resolved.enabled)
+    return false
+  if (typeof resolved.clicks === 'boolean')
     return true
   const { clicksStart, total } = clicksContext.value
-  return getExportClickSteps(exportClicks, clicksStart, total).includes(clicks.value)
+  return getExportClickSteps(resolved.clicks, clicksStart, total).includes(clicks.value)
 }
 
 async function capturePngs() {

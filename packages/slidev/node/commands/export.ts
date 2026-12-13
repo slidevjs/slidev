@@ -4,7 +4,7 @@ import fs from 'node:fs/promises'
 import process from 'node:process'
 import { clearUndefined, ensureSuffix, slash } from '@antfu/utils'
 import { outlinePdfFactory } from '@lillallol/outline-pdf'
-import { getExportClickSteps, parseRangeString, resolveExportClicks } from '@slidev/parser/core'
+import { getExportClickSteps, mergeSlideExport, parseRangeString, resolveSlideExport } from '@slidev/parser/core'
 import { blue, cyan, dim, green, yellow } from 'ansis'
 import { Presets, SingleBar } from 'cli-progress'
 import { resolve } from 'mlly'
@@ -17,6 +17,7 @@ export interface ExportOptions {
   total: number
   range?: string
   slides: SlideInfo[]
+  headmatter?: Record<string, any>
   port?: number
   base?: string
   format?: 'pdf' | 'png' | 'pptx' | 'pptx-editable' | 'md'
@@ -44,6 +45,27 @@ export function resolveExportDarkMode(dark: boolean | undefined, colorSchema: Sl
   if (colorSchema === 'light dark' || colorSchema === 'dark light')
     return dark ?? colorSchema === 'dark light'
   return dark || colorSchema === 'dark'
+}
+
+export function getSlideExportOption(slide: SlideInfo | undefined, headmatter?: Record<string, any>) {
+  return mergeSlideExport(
+    headmatter?.export,
+    (headmatter?.defaults as Record<string, unknown> | undefined)?.export,
+    slide?.frontmatter?.export,
+  )
+}
+
+export function resolveExportPages(
+  total: number,
+  slides: SlideInfo[],
+  range: string | undefined,
+  withClicks: boolean,
+  headmatter?: Record<string, any>,
+) {
+  return parseRangeString(total, range).filter((no) => {
+    const resolved = resolveSlideExport(getSlideExportOption(slides[no - 1], headmatter), withClicks)
+    return resolved.enabled && (!Array.isArray(resolved.clicks) || resolved.clicks.length > 0)
+  })
 }
 
 interface ExportPngResult {
@@ -195,6 +217,7 @@ export async function exportSlides({
   format = 'pdf',
   output = 'slides',
   slides,
+  headmatter,
   base = '/',
   timeout = 30000,
   wait = 0,
@@ -210,7 +233,7 @@ export async function exportSlides({
   waitUntil,
   omitBackground = false,
 }: ExportOptions) {
-  const pages: number[] = parseRangeString(total, range)
+  const pages: number[] = resolveExportPages(total, slides, range, withClicks, headmatter)
 
   // Writers disagree about who creates the parent directory of `--output`, so
   // the ones calling `fs.writeFile` directly failed with ENOENT on a path like
@@ -228,7 +251,7 @@ export async function exportSlides({
       // Calculate height for every slides to be in the viewport to trigger the rendering of iframes (twitter, youtube...)
       height: perSlide
         ? height
-        : height * pages.length,
+        : height * Math.max(1, pages.length),
     },
     deviceScaleFactor: scale,
   })
@@ -382,13 +405,14 @@ export async function exportSlides({
     capture: (no: number, clicks?: string) => Promise<any>,
     no: number,
   ) {
-    const frontmatter = slides[no - 1]?.frontmatter ?? {}
-    const exportClicks = resolveExportClicks(frontmatter.exportClicks, withClicks)
+    const slide = slides[no - 1]
+    const frontmatter = slide?.frontmatter ?? {}
+    const resolved = resolveSlideExport(getSlideExportOption(slide, headmatter), withClicks)
 
-    // `exportClicks: []` skips the slide
-    if (Array.isArray(exportClicks) && !exportClicks.length)
+    // `export: false` or `export: { clicks: [] }` skips the slide
+    if (!resolved.enabled || (Array.isArray(resolved.clicks) && !resolved.clicks.length))
       return
-    if (exportClicks === false) {
+    if (resolved.clicks === false) {
       await go(no, undefined, false)
       await capture(no)
       return
@@ -397,7 +421,7 @@ export async function exportSlides({
     const clicksStart = +(frontmatter.clicksStart ?? 0)
     await go(no, undefined, true)
     const total = Math.max(clicksStart, await getClicksTotal(no))
-    for (const step of getExportClickSteps(exportClicks, clicksStart, total)) {
+    for (const step of getExportClickSteps(resolved.clicks, clicksStart, total)) {
       const clicks = step
         ? String(step)
         : undefined
@@ -487,7 +511,7 @@ export async function exportSlides({
     const count = await slideContainers.count()
 
     const ids = await slideContainers.evaluateAll(els => els.map(el => el.id))
-    // Slides with `exportClicks` can have multiple pages even without `--with-clicks`
+    // Slides with `export: { clicks: ... }` can have multiple pages even without `--with-clicks`
     const pagesPerSlide: Record<number, number> = {}
     for (const id of ids) {
       const slideNo = +id.split('-')[0]
@@ -662,14 +686,16 @@ export async function exportSlides({
     const outlinePdf = outlinePdfFactory(pdfLib)
     const slideIndexes = await getSlidesIndex()
 
-    // slides skipped with `exportClicks: []` have no page to point to
-    const tocTree = slides.filter(slide => slide.title && slideIndexes[slide.index + 1] != null)
+    // slides excluded with `export: false` or `export: { clicks: [] }` have no page to point to
+    const tocTree = slides.filter(slide => slide.title && pages.includes(slide.index + 1) && slideIndexes[slide.index + 1] != null)
       .reduce((acc: TocItem[], slide) => {
         addToTree(acc, slide, slideIndexes)
         return acc
       }, [])
 
     const outline = makeOutline(tocTree)
+    if (!outline)
+      return pdf
 
     return await outlinePdf({ outline, pdf })
   }
@@ -708,6 +734,7 @@ export function getExportOptions(args: ExportArgs, options: ResolvedSlidevOption
   return {
     output: outFilename,
     slides: options.data.slides,
+    headmatter: options.data.headmatter,
     total: options.data.slides.length,
     range,
     format: (format || 'pdf') as 'pdf' | 'png' | 'pptx' | 'pptx-editable' | 'md',

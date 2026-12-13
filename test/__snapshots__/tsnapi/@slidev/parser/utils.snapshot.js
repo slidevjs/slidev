@@ -3,10 +3,11 @@
  */
 // #region Functions
 export function getExportClickSteps(_, _, _) {}
+export function mergeSlideExport(..._) {}
 export function parseAspectRatio(_) {}
 export function parseRangeString(_, _) {}
 export function parseTimesplits(_) {}
 export function parseTimeString(_) {}
-export function resolveExportClicks(_, _) {}
-export function validateExportClicks(_) {}
+export function resolveSlideExport(_, _) {}
+export function validateSlideExport(_) {}
 // #endregion

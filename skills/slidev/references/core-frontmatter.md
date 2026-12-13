@@ -33,7 +33,19 @@ class: text-white
 ---
 clicks: 5                   # Total clicks for this slide
 clicksStart: 0              # Starting click number
-exportClicks: [0, 2, last]  # Click steps to export, overrides --with-clicks ([] skips the slide)
+---
+```
+
+## Export Options
+
+```yaml
+---
+export: false               # Exclude this slide from exports (PDF, PPTX, PNG, Markdown, PDF TOC)
+# or
+export: true                # Include slide with default click behavior (overrides headmatter `export: false`)
+# or
+export:
+  clicks: [0, 2, last]      # Click steps to export (boolean | (number | string)[] | string)
 ---
 ```
 

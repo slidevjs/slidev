@@ -8,6 +8,10 @@ export interface LoadRootsInfo {
   setupRoots?: string[];
   allowedRoots?: string[];
 }
+export interface ResolvedSlideExport {
+  enabled: boolean;
+  clicks: boolean | ExportClickStep[];
+}
 export interface SlidevParserOptions {
   noParseYAML?: boolean;
   preserveCR?: boolean;
@@ -39,6 +43,7 @@ export declare function getExportClickSteps(_: boolean | ExportClickStep[], _: n
 export declare function injectPreparserExtensionLoader(_: PreparserExtensionLoader): void;
 export declare function isPathInsideRoots(_: string, _: string[]): boolean;
 export declare function load(_: LoadRootsInfo, _: string, _?: Record<string, string> | ((_: string) => Promise<string>), _?: string): Promise<LoadedSlidevData>;
+export declare function mergeSlideExport(..._: unknown[]): unknown;
 export declare function parse(_: string, _: string, _?: SlidevPreparserExtension[], _?: SlidevParserOptions): Promise<SlidevMarkdown>;
 export declare function parseAspectRatio(_: string | number): number;
 export declare function parseRangeString(_: number, _?: string): number[];
@@ -52,11 +57,11 @@ export declare function parseTimeString(_: string | number): {
 export declare function prettify(_: SlidevMarkdown): SlidevMarkdown;
 export declare function prettifySlide(_: SourceSlideInfo): SourceSlideInfo;
 export declare function resolveConfig(_: any, _?: SlidevThemeMeta, _?: string, _?: boolean): SlidevConfig;
-export declare function resolveExportClicks(_: unknown, _: boolean): boolean | ExportClickStep[];
 export declare function resolveFonts(_?: FontOptions): ResolvedFontOptions;
+export declare function resolveSlideExport(_: unknown, _: boolean): ResolvedSlideExport;
 export declare function save(_: SlidevMarkdown): Promise<string>;
 export declare function stringify(_: SlidevMarkdown): string;
 export declare function stringifySlide(_: SourceSlideInfo, _?: number): string;
-export declare function validateExportClicks(_: unknown): string | undefined;
+export declare function validateSlideExport(_: unknown): string | undefined;
 export declare function verifyConfig(_: SlidevConfig, _?: SlidevThemeMeta, _?: (_: string) => void): void;
 // #endregion

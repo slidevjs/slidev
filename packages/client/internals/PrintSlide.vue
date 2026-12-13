@@ -11,16 +11,17 @@ const { clicks0, firstClick, extraClicks } = usePrintClicks(route)
 </script>
 
 <template>
-  <span :id="getPrintSlideAnchorId(route.no)" />
-  <PrintSlideClick
-    v-if="firstClick !== null"
-    v-show="!hidden"
-    :nav="useFixedNav(route, clicks0)"
-  />
-  <PrintSlideClick
-    v-for="i in extraClicks"
-    v-show="!hidden"
-    :key="i"
-    :nav="useFixedNav(route, createFixedClicks(route, i))"
-  />
+  <template v-if="firstClick !== null">
+    <span :id="getPrintSlideAnchorId(route.no)" />
+    <PrintSlideClick
+      v-show="!hidden"
+      :nav="useFixedNav(route, clicks0)"
+    />
+    <PrintSlideClick
+      v-for="i in extraClicks"
+      v-show="!hidden"
+      :key="i"
+      :nav="useFixedNav(route, createFixedClicks(route, i))"
+    />
+  </template>
 </template>

@@ -14,10 +14,11 @@ export:
 </v-clicks>
 
 ---
-exportClicks: last
+export:
+  clicks: false
 ---
 
-# Final state only
+# Final state only (boolean false)
 
 <v-clicks>
 
@@ -28,7 +29,23 @@ exportClicks: last
 </v-clicks>
 
 ---
-exportClicks: true
+export:
+  clicks: last
+---
+
+# Final state only (last)
+
+<v-clicks>
+
+- Hello
+- Hi
+- Hey
+
+</v-clicks>
+
+---
+export:
+  clicks: true
 ---
 
 # Every click step
@@ -43,14 +60,16 @@ exportClicks: true
 
 ---
 clicks: 5
-exportClicks: [0, 2, 5]
+export:
+  clicks: [0, 2, 5]
 ---
 
 # Listed steps
 
 ---
 clicksStart: 1
-exportClicks: '0,2-3,99'
+export:
+  clicks: '0,2-3,99'
 ---
 
 # Range string
@@ -64,7 +83,8 @@ exportClicks: '0,2-3,99'
 </v-clicks>
 
 ---
-exportClicks: [0, last]
+export:
+  clicks: [0, last]
 ---
 
 # First and last
@@ -78,7 +98,8 @@ exportClicks: [0, last]
 </v-clicks>
 
 ---
-exportClicks: '2-'
+export:
+  clicks: '2-'
 ---
 
 # Open range
@@ -92,7 +113,14 @@ exportClicks: '2-'
 </v-clicks>
 
 ---
-exportClicks: []
+export: false
 ---
 
-# Skipped
+# Excluded slide
+
+---
+export:
+  clicks: []
+---
+
+# Skipped with empty clicks

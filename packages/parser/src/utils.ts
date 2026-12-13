@@ -46,14 +46,29 @@ export function parseRangeString(total: number, rangeStr?: string) {
   return uniq(indexes).sort((a, b) => a - b)
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 /**
- * A click step of `exportClicks`: a single click, or an inclusive range. `Infinity` stands for the last click.
+ * A click step of `export.clicks`: a single click, or an inclusive range. `Infinity` stands for the last click.
  */
 export type ExportClickStep = number | [number, number]
 
+export interface ResolvedSlideExport {
+  /**
+   * Whether the slide is included in exports (`false` when `export: false`).
+   */
+  enabled: boolean
+  /**
+   * Resolved click steps: `false` for final state only, `true` for all click steps, or a list of click steps.
+   */
+  clicks: boolean | ExportClickStep[]
+}
+
 function parseExportClicks(value: unknown): { steps: boolean | ExportClickStep[], invalid: string[] } {
-  if (value === true)
-    return { steps: true, invalid: [] }
+  if (typeof value === 'boolean')
+    return { steps: value, invalid: [] }
   const parts = (Array.isArray(value)
     ? value
     : [value])
@@ -104,30 +119,56 @@ function parseExportClicks(value: unknown): { steps: boolean | ExportClickStep[]
 }
 
 /**
- * Resolves the `exportClicks` frontmatter of a slide against the `withClicks` export option.
- * Invalid parts are dropped, see `validateExportClicks`.
- *
- * undefined => withClicks, true => true, 'last' => false, [] => [] (skip the slide),
- * [5, 0, 2] => [0, 2, 5], '1-3,5-,last' => [[1, 3], [5, Infinity], Infinity]
+ * Merges `export` frontmatter options in precedence order (e.g. headmatter, `defaults`, per-slide).
+ * Booleans override previous values; plain objects merge cleanly over plain objects.
  */
-export function resolveExportClicks(exportClicks: unknown, withClicks: boolean): boolean | ExportClickStep[] {
-  if (exportClicks == null)
-    return withClicks
-  const { steps, invalid } = parseExportClicks(exportClicks)
-  if (invalid.length && Array.isArray(steps) && !steps.length)
-    return withClicks
-  return steps
+export function mergeSlideExport(...options: unknown[]): unknown {
+  let result: unknown
+  for (const option of options) {
+    if (option == null)
+      continue
+    if (isPlainObject(result) && isPlainObject(option)) {
+      result = {
+        ...result,
+        ...option,
+      }
+    }
+    else {
+      result = option
+    }
+  }
+  return result
 }
 
 /**
- * The error message for an invalid `exportClicks` frontmatter, if any
+ * Resolves the `export` frontmatter option of a slide against the `withClicks` export option.
+ * Invalid click parts are dropped, see `validateSlideExport`.
  */
-export function validateExportClicks(exportClicks: unknown): string | undefined {
-  if (exportClicks == null)
+export function resolveSlideExport(exportOption: unknown, withClicks: boolean): ResolvedSlideExport {
+  if (exportOption === false)
+    return { enabled: false, clicks: [] }
+  if (!isPlainObject(exportOption) || exportOption.clicks == null)
+    return { enabled: true, clicks: withClicks }
+
+  const { steps, invalid } = parseExportClicks(exportOption.clicks)
+  if (invalid.length && Array.isArray(steps) && !steps.length)
+    return { enabled: true, clicks: withClicks }
+  return { enabled: true, clicks: steps }
+}
+
+/**
+ * The error message for an invalid `export` frontmatter option, if any.
+ */
+export function validateSlideExport(exportOption: unknown): string | undefined {
+  if (exportOption == null || typeof exportOption === 'boolean')
     return
-  const { invalid } = parseExportClicks(exportClicks)
+  if (!isPlainObject(exportOption))
+    return `Invalid \`export\` value ${JSON.stringify(exportOption)}: expected a boolean or an object such as { clicks: true | false | "0,2-3,last" }`
+  if (exportOption.clicks == null)
+    return
+  const { invalid } = parseExportClicks(exportOption.clicks)
   if (invalid.length)
-    return `Invalid \`exportClicks\` value ${JSON.stringify(exportClicks)}: expected true, last, or click steps like "0,2-3,last"`
+    return `Invalid \`export.clicks\` value ${JSON.stringify(exportOption.clicks)}: expected a boolean, "last", or click steps like "0,2-3,last"`
 }
 
 /**
@@ -135,12 +176,12 @@ export function validateExportClicks(exportClicks: unknown): string | undefined 
  *
  * false => [total], true => [clicksStart, ..., total], [0, [2, Infinity]] with total 4 => [0, 2, 3, 4]
  */
-export function getExportClickSteps(exportClicks: boolean | ExportClickStep[], clicksStart: number, total: number): number[] {
-  if (exportClicks === false)
+export function getExportClickSteps(clicks: boolean | ExportClickStep[], clicksStart: number, total: number): number[] {
+  if (clicks === false)
     return [total]
-  if (exportClicks === true)
+  if (clicks === true)
     return range(clicksStart, total + 1)
-  const steps = exportClicks.flatMap((step) => {
+  const steps = clicks.flatMap((step) => {
     if (typeof step === 'number') {
       return [
         clamp(step, clicksStart, total),

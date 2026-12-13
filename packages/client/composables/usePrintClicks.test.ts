@@ -75,39 +75,80 @@ describe('usePrintClicks', () => {
     expect(pages({}, true, 3)).toEqual([0, 1, 2, 3])
   })
 
-  it('overrides the with-clicks option with exportClicks', () => {
-    expect(pages({ exportClicks: 'last' }, true, 3)).toEqual([3])
-    expect(pages({ exportClicks: true }, false, 3)).toEqual([0, 1, 2, 3])
+  it('excludes slides with export: false even when with-clicks is enabled', () => {
+    expect(pages({ export: false }, false, 3)).toEqual([])
+    expect(pages({ export: false }, true, 3)).toEqual([])
+    expect(pages({ export: false }, false)).toEqual([])
+  })
+
+  it('includes slides with export: true using the with-clicks fallback', () => {
+    expect(pages({ export: true }, false, 3)).toEqual([3])
+    expect(pages({ export: true }, true, 3)).toEqual([0, 1, 2, 3])
+  })
+
+  it('overrides the with-clicks option with export.clicks', () => {
+    expect(pages({
+      export: { clicks: false },
+    }, true, 3)).toEqual([3])
+    expect(pages({
+      export: { clicks: 'last' },
+    }, true, 3)).toEqual([3])
+    expect(pages({
+      export: { clicks: true },
+    }, false, 3)).toEqual([0, 1, 2, 3])
   })
 
   it('renders only the listed click steps', () => {
     expect(pages({
-      exportClicks: [0, 2, 5],
+      export: {
+        clicks: [0, 2, 5],
+      },
     }, false, 3)).toEqual([0, 2, 3])
-    expect(pages({ exportClicks: '2-' }, false, 3)).toEqual([2, 3])
     expect(pages({
-      exportClicks: [0, 'last'],
+      export: { clicks: '2-' },
+    }, false, 3)).toEqual([2, 3])
+    expect(pages({
+      export: {
+        clicks: [0, 'last'],
+      },
     }, true, 3)).toEqual([0, 3])
     expect(pages({
-      exportClicks: [2],
+      export: {
+        clicks: [2],
+      },
     }, false, 3)).toEqual([2])
     expect(pages({
-      exportClicks: [5],
+      export: {
+        clicks: [5],
+      },
     }, false, 3)).toEqual([3])
-    expect(pages({ exportClicks: [] }, true, 3)).toEqual([])
+    expect(pages({
+      export: { clicks: [] },
+    }, true, 3)).toEqual([])
   })
 
   it('ignores reversed ranges', () => {
-    expect(pages({ exportClicks: '3-1' }, false, 4)).toEqual([4])
-    expect(pages({ exportClicks: '3-1' }, true, 4)).toEqual([0, 1, 2, 3, 4])
-    expect(pages({ exportClicks: '3-1,4' }, false, 4)).toEqual([4])
+    expect(pages({
+      export: { clicks: '3-1' },
+    }, false, 4)).toEqual([4])
+    expect(pages({
+      export: { clicks: '3-1' },
+    }, true, 4)).toEqual([0, 1, 2, 3, 4])
+    expect(pages({
+      export: { clicks: '3-1,4' },
+    }, false, 4)).toEqual([4])
   })
 
   it('respects clicksStart', () => {
-    expect(pages({ clicksStart: 1, exportClicks: true }, false, 3)).toEqual([1, 2, 3])
     expect(pages({
       clicksStart: 1,
-      exportClicks: [0, 2],
+      export: { clicks: true },
+    }, false, 3)).toEqual([1, 2, 3])
+    expect(pages({
+      clicksStart: 1,
+      export: {
+        clicks: [0, 2],
+      },
     }, false, 3)).toEqual([1, 2])
     expect(pages({ clicksStart: 1 }, true, 3)).toEqual([1, 2, 3])
   })
@@ -115,10 +156,16 @@ describe('usePrintClicks', () => {
   it('renders a single page while the total is not known yet', () => {
     // without a `clicks` override the total is 0 until the slide is mounted
     expect(pages({}, false)).toEqual([0])
-    expect(pages({ exportClicks: true }, true)).toEqual([0])
     expect(pages({
-      exportClicks: [2, 5],
+      export: { clicks: true },
+    }, true)).toEqual([0])
+    expect(pages({
+      export: {
+        clicks: [2, 5],
+      },
     }, false)).toEqual([0])
-    expect(pages({ exportClicks: [] }, false)).toEqual([])
+    expect(pages({
+      export: { clicks: [] },
+    }, false)).toEqual([])
   })
 })

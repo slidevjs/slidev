@@ -5,7 +5,7 @@ import fg from 'fast-glob'
 import { describe, expect, it } from 'vitest'
 import { extractImagesUsage, parseSync } from '../packages/parser/src/core'
 import { getDefaultConfig, load, parse, prettify, resolveConfig, stringify } from '../packages/parser/src/fs'
-import { getExportClickSteps, resolveExportClicks } from '../packages/parser/src/utils'
+import { getExportClickSteps, resolveSlideExport } from '../packages/parser/src/utils'
 
 function configDiff(v: SlidevConfig) {
   const defaults = getDefaultConfig()
@@ -892,21 +892,27 @@ Some content
     })
   })
 
-  it('export-clicks', async () => {
-    const root = resolve(__dirname, 'fixtures/markdown/export-clicks')
+  it('slide export frontmatter', async () => {
+    const root = resolve(__dirname, 'fixtures/markdown/export')
     const data = await load({
       userRoot: root,
       roots: [root],
     }, resolve(root, 'slides.md'))
     expect(data.headmatter.export).toEqual({ withClicks: false })
 
-    const steps = (withClicks: boolean) => data.slides.map(({ frontmatter }) => getExportClickSteps(
-      resolveExportClicks(frontmatter.exportClicks, withClicks),
-      frontmatter.clicksStart ?? 0,
-      frontmatter.clicks ?? 3,
-    ))
+    const steps = (withClicks: boolean) => data.slides.map(({ frontmatter }) => {
+      const resolved = resolveSlideExport(frontmatter.export, withClicks)
+      if (!resolved.enabled)
+        return []
+      return getExportClickSteps(
+        resolved.clicks,
+        frontmatter.clicksStart ?? 0,
+        frontmatter.clicks ?? 3,
+      )
+    })
 
     expect(steps(false)).toEqual([
+      [3],
       [3],
       [3],
       [0, 1, 2, 3],
@@ -914,22 +920,30 @@ Some content
       [1, 2, 3],
       [0, 3],
       [2, 3],
+      [],
       [],
     ])
     expect(steps(true)).toEqual([
       [0, 1, 2, 3],
       [3],
+      [3],
       [0, 1, 2, 3],
       [0, 2, 5],
       [1, 2, 3],
       [0, 3],
       [2, 3],
       [],
+      [],
     ])
   })
 
-  it('reports invalid exportClicks values', async () => {
-    const root = resolve(__dirname, 'fixtures/markdown/export-clicks')
+  it('keeps config.export as an object when headmatter sets export: false', () => {
+    const config = resolveConfig({ export: false })
+    expect(config.export).toEqual({})
+  })
+
+  it('reports invalid export values', async () => {
+    const root = resolve(__dirname, 'fixtures/markdown/export')
     const data = await load({
       userRoot: root,
       roots: [root],
@@ -938,19 +952,23 @@ Some content
     expect(errors).toEqual([
       {
         row: 2,
-        message: expect.stringContaining('Invalid `exportClicks` value "foo"'),
+        message: expect.stringContaining('Invalid `export` value "foo"'),
       },
       {
         row: 8,
-        message: expect.stringContaining('Invalid `exportClicks` value [1,"two",3]'),
+        message: expect.stringContaining('Invalid `export.clicks` value "foo"'),
       },
       {
-        row: 14,
-        message: expect.stringContaining('Invalid `exportClicks` value false'),
+        row: 15,
+        message: expect.stringContaining('Invalid `export.clicks` value [1,"two",3]'),
       },
       {
-        row: 20,
-        message: expect.stringContaining('Invalid `exportClicks` value "3-1"'),
+        row: 22,
+        message: expect.stringContaining('Invalid `export.clicks` value "3-1"'),
+      },
+      {
+        row: 29,
+        message: expect.stringContaining('Invalid `export` value [0,2]'),
       },
     ])
   })

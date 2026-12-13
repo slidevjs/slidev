@@ -140,9 +140,9 @@ By default, Slidev exports one page per slide with clicks animations disabled (e
 $ slidev export --with-clicks
 ```
 
-To choose the exported click steps for individual slides, you can use the `exportClicks` option in their frontmatter:
+To exclude individual slides from exports or choose the exported click steps per slide, use the `export` option in their frontmatter:
 
-<LinkCard link="features/export-clicks" />
+<LinkCard link="features/slide-export" />
 
 ### Output Filename
 
