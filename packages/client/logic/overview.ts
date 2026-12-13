@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import { getGridTarget } from './grid'
+import { getGridTarget, hasSlideGrid } from './grid'
 import { slides } from './slides'
 
 // To have same format(.value) as max, wrap it with ref.
@@ -10,7 +10,7 @@ export const currentOverviewPage = ref(0)
 export const overviewRowCount = ref(0)
 
 function moveInGrid(colDelta: number, rowDelta: number) {
-  if (!slides.value.some(s => (s.meta.slide?.gridRow ?? 0) > 0))
+  if (!hasSlideGrid(slides.value))
     return false
   const target = getGridTarget(slides.value, currentOverviewPage.value, colDelta, rowDelta)
   if (target)

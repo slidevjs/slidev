@@ -9,7 +9,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { slides } from '#slidev/slides'
 import { CLICKS_MAX, injectionSlidevContext } from '../constants'
 import { configs } from '../env'
-import { getGridTarget } from '../logic/grid'
+import { getGridTarget, hasSlideGrid } from '../logic/grid'
 import { useRouteQuery } from '../logic/route'
 import { getSlide, getSlidePath } from '../logic/slides'
 import { getCurrentTransition } from '../logic/transition'
@@ -140,7 +140,7 @@ export function useNavBase(
     : 'default'))
   const currentFrontmatter = computed(() => currentSlideRoute.value.meta.slide.frontmatter)
 
-  const hasGrid = computed(() => slides.value.some(s => (s.meta.slide?.gridRow ?? 0) > 0))
+  const hasGrid = computed(() => hasSlideGrid(slides.value))
   const currentGridCol = computed(() => currentSlideRoute.value.meta.slide?.gridCol ?? 0)
   const currentGridRow = computed(() => currentSlideRoute.value.meta.slide?.gridRow ?? 0)
 

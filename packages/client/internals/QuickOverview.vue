@@ -4,7 +4,7 @@ import { computed, ref, watch, watchEffect } from 'vue'
 import { createFixedClicks } from '../composables/useClicks'
 import { useNav } from '../composables/useNav'
 import { CLICKS_MAX } from '../constants'
-import { pathPrefix, slideAspect } from '../env'
+import { pathPrefix } from '../env'
 import { currentOverviewPage, overviewRowCount } from '../logic/overview'
 import { isScreenshotSupported } from '../logic/screenshot'
 import { snapshotManager } from '../logic/snapshot'
@@ -17,11 +17,7 @@ import SlideWrapper from './SlideWrapper.vue'
 const nav = useNav()
 const { currentSlideNo, go: goSlide, slides, hasGrid } = nav
 
-const numCols = computed(() => {
-  if (!hasGrid.value)
-    return 1
-  return (slides.value[slides.value.length - 1]?.meta.slide?.gridCol ?? 0) + 1
-})
+const gridColumnCount = computed(() => (slides.value.at(-1)?.meta.slide?.gridCol ?? 0) + 1)
 
 function close() {
   showOverview.value = false
@@ -47,24 +43,9 @@ const cardWidth = computed(() => {
   return 300
 })
 
-// Leave room at the grid edges so its first and last cards can be centered too.
-const gridPadding = computed(() => hasGrid.value
-  ? {
-      paddingBlock: `${Math.max(0, (windowSize.height.value - cardWidth.value / slideAspect.value - 2) / 2)}px`,
-      paddingInline: `${Math.max(0, (windowSize.width.value - cardWidth.value) / 2)}px`,
-    }
-  : undefined)
-
-function centerCurrentSlide() {
+watch([showOverview, currentOverviewPage], () => {
   if (showOverview.value)
-    cards.get(currentOverviewPage.value)?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
-}
-
-watch([showOverview, currentOverviewPage], centerCurrentSlide, { flush: 'post' })
-watch([cardWidth, windowSize.width, windowSize.height], (_value, _oldValue, onCleanup) => {
-  // The resize event updates viewport CSS after Vue's size watcher runs.
-  const frame = requestAnimationFrame(centerCurrentSlide)
-  onCleanup(() => cancelAnimationFrame(frame))
+    cards.get(currentOverviewPage.value)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
 }, { flush: 'post' })
 
 const rowCount = computed(() => {
@@ -143,16 +124,14 @@ watchEffect(() => {
   >
     <div
       v-if="showOverview"
-      class="fixed left-0 right-0 top-0 h-[calc(var(--vh,1vh)*100)] z-modal bg-main !bg-opacity-75 overflow-auto backdrop-blur-5px select-none"
-      :class="hasGrid ? 'p-0' : 'p-16 py-20'"
-      :style="gridPadding"
+      class="fixed left-0 right-0 top-0 h-[calc(var(--vh,1vh)*100)] z-modal bg-main !bg-opacity-75 p-16 py-20 overflow-auto backdrop-blur-5px select-none"
       @click="close"
     >
       <div
         class="grid gap-y-4 gap-x-8"
         :class="hasGrid ? 'w-max' : 'w-full'"
         :style="hasGrid
-          ? `grid-template-columns: repeat(${numCols}, ${cardWidth}px)`
+          ? `grid-template-columns: repeat(${gridColumnCount}, ${cardWidth}px)`
           : `grid-template-columns: repeat(auto-fit,minmax(${cardWidth}px,1fr))`"
       >
         <div

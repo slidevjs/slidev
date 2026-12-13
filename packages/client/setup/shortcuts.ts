@@ -56,7 +56,7 @@ export default function setupShortcuts() {
       fn: () => hasGrid.value
         ? goRight()
         : next(),
-      autoRepeat: 'ArrowRight',
+      autoRepeat: true,
     },
     {
       name: 'prev_left',
@@ -64,7 +64,7 @@ export default function setupShortcuts() {
       fn: () => hasGrid.value
         ? goLeft()
         : prev(),
-      autoRepeat: 'ArrowLeft',
+      autoRepeat: true,
     },
     {
       name: 'next_page_key',
@@ -84,7 +84,7 @@ export default function setupShortcuts() {
       fn: () => hasGrid.value
         ? goDown()
         : nextSlide(),
-      autoRepeat: 'ArrowDown',
+      autoRepeat: true,
     },
     {
       name: 'prev_up',
@@ -92,7 +92,7 @@ export default function setupShortcuts() {
       fn: () => hasGrid.value
         ? goUp()
         : prevSlide(),
-      autoRepeat: 'ArrowUp',
+      autoRepeat: true,
     },
     // In grid mode: shift+right/left do linear next/prev (click-aware); in linear mode: jump to next/prev slide
     {
@@ -101,7 +101,7 @@ export default function setupShortcuts() {
       fn: () => hasGrid.value
         ? next()
         : nextSlide(),
-      autoRepeat: 'ArrowRight',
+      autoRepeat: true,
     },
     {
       name: 'prev_shift',
@@ -109,7 +109,7 @@ export default function setupShortcuts() {
       fn: () => hasGrid.value
         ? prev()
         : prevSlide(),
-      autoRepeat: 'ArrowLeft',
+      autoRepeat: true,
     },
     {
       name: 'toggle_dark',
@@ -135,25 +135,25 @@ export default function setupShortcuts() {
       name: 'next_overview',
       key: and(right, showOverview),
       fn: nextOverviewPage,
-      autoRepeat: 'ArrowRight',
+      autoRepeat: true,
     },
     {
       name: 'prev_overview',
       key: and(left, showOverview),
       fn: prevOverviewPage,
-      autoRepeat: 'ArrowLeft',
+      autoRepeat: true,
     },
     {
       name: 'up_overview',
       key: and(up, showOverview),
       fn: upOverviewPage,
-      autoRepeat: 'ArrowUp',
+      autoRepeat: true,
     },
     {
       name: 'down_overview',
       key: and(down, showOverview),
       fn: downOverviewPage,
-      autoRepeat: 'ArrowDown',
+      autoRepeat: true,
     },
     {
       name: 'goto_from_overview',

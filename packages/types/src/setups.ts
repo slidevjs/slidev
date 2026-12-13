@@ -49,8 +49,7 @@ export interface NavOperations {
 export interface ShortcutOptions {
   key: string | Ref<boolean>
   fn?: () => void
-  /** True uses Slidev's repeat timer; a KeyboardEvent.key string uses native keydown events, including OS repeats. */
-  autoRepeat?: boolean | string
+  autoRepeat?: boolean
   name?: string
 }
 

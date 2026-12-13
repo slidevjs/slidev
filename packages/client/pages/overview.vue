@@ -416,7 +416,7 @@ onUnmounted(() => {
         :ref="el => el ? blocks.set(idx, el as HTMLElement) : blocks.delete(idx)"
         :style="showGrid ? { gridColumn: (route.meta.slide?.gridCol ?? 0) + 1, gridRow: (route.meta.slide?.gridRow ?? 0) + 1 } : undefined"
         class="overview-slide-block relative of-hidden flex gap-4 min-h-50"
-        :class="[!isEmbeddedPreviewMode && (showGrid ? route.meta.slide?.gridRow === 0 : idx === 0) ? 'pt2' : '', isEmbeddedPreviewMode ? 'justify-center' : 'border-t border-main', showGrid ? 'border-r' : '']"
+        :class="[!isEmbeddedPreviewMode && (showGrid ? route.meta.slide?.gridRow === 0 : idx === 0) ? 'pt2' : '', isEmbeddedPreviewMode ? 'justify-center' : showGrid ? 'border-r border-b border-main' : 'border-t border-main']"
       >
         <div
           v-if="!isEmbeddedPreviewMode"
