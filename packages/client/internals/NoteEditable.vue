@@ -32,6 +32,10 @@ const props = defineProps({
   autoHeight: {
     default: false,
   },
+  mode: {
+    type: String as PropType<'rendered' | 'source'>,
+    default: 'rendered',
+  },
 })
 
 const emit = defineEmits<{
@@ -117,10 +121,12 @@ watch(
   <NoteDisplay
     v-if="!editing"
     class="border-transparent border-2"
-    :class="[props.class, note ? '' : 'opacity-25 italic select-none']"
+    :class="props.class"
     :style="props.style"
-    :note="note || placeholder"
+    :note="note"
     :note-html="info?.noteHTML"
+    :placeholder="placeholder"
+    :mode="mode"
     :clicks-context="clicksContext"
     :auto-scroll="!autoHeight"
     :highlight="props.highlight"

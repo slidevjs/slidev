@@ -1,4 +1,4 @@
-import type { Page } from 'playwright-chromium'
+import type { CDPSession, Page } from 'playwright-chromium'
 import type { IrImage, IrRaster, Rect, SlideIr } from './ir'
 import type { RasterRequest } from './normalize'
 import { Buffer } from 'node:buffer'
@@ -6,12 +6,130 @@ import { Buffer } from 'node:buffer'
 /**
  * The only Playwright glue in the exporter. Rasterization runs as a second phase,
  * after every measurement is in hand, because isolating an element for a screenshot
- * means mutating the DOM of the live app. Only inline `visibility`/`background-color`
- * (no reflow) and the viewport height are touched; width is what `PrintContainer`
+ * means mutating the DOM of the live app. Only paint styles (no reflow) and the
+ * viewport height are touched; width is what `PrintContainer`
  * scales from, so the coordinates the walker measured stay valid here.
  */
 
 export const ID_ATTRIBUTE = 'data-slidev-export-id'
+
+/** The parts of a CDP `DOMSnapshot.captureSnapshot` result read here. */
+export interface DomSnapshot {
+  strings: string[]
+  documents: {
+    nodes: {
+      parentIndex?: number[]
+      attributes?: number[][]
+      pseudoType?: { index: number[], value: number[] }
+    }
+    layout: { nodeIndex: number[], text: number[] }
+  }[]
+}
+
+/**
+ * The text Chromium laid out for each `::before` and `::after`, keyed
+ * `${id}::BEFORE` by the walker's id on the element that owns it. A CSS counter's
+ * number exists only here: the DOM has no node for it and `getComputedStyle`
+ * reports `content: counter(step)` as written. Keyed by id, not by position, so
+ * any number of lists on a page stay apart.
+ */
+export function generatedTextFrom(snapshot: DomSnapshot, idAttribute: string): Map<string, string> {
+  const result = new Map<string, string>()
+  const { strings } = snapshot
+  // The first document is the page; the walker does not enter iframes either.
+  const doc = snapshot.documents[0]
+  const pseudo = doc?.nodes.pseudoType
+  if (!doc || !pseudo)
+    return result
+
+  const types = new Map<number, string>()
+  pseudo.index.forEach((node, i) => {
+    const type = strings[pseudo.value[i]]
+    if (type === 'before' || type === 'after')
+      types.set(node, type)
+  })
+  if (!types.size)
+    return result
+
+  const layoutText = new Map<number, string>()
+  doc.layout.nodeIndex.forEach((node, i) => {
+    const text = doc.layout.text[i]
+    if (text >= 0 && types.has(node))
+      layoutText.set(node, (layoutText.get(node) ?? '') + strings[text])
+  })
+
+  // Only a pseudo-element's own layout text: Chromium lays out each piece of
+  // `content` (`"Step " counter(x)` is a box, `Step ` and `7`) on the
+  // pseudo-element itself. Its descendants are left out, because a `::marker`
+  // nested in a `display: list-item` decoration is a separate box, not its text.
+  const parents = doc.nodes.parentIndex ?? []
+  for (const [node, type] of types) {
+    const text = layoutText.get(node)
+    if (!text)
+      continue
+    const parent = parents[node]
+    if (parent < 0)
+      continue
+    const attributes = doc.nodes.attributes?.[parent]
+    if (!attributes)
+      continue
+    for (let i = 0; i < attributes.length; i += 2) {
+      if (strings[attributes[i]] === idAttribute) {
+        result.set(`${strings[attributes[i + 1]]}::${type.toUpperCase()}`, text)
+        break
+      }
+    }
+  }
+  return result
+}
+
+/** Settle `promise`, or reject once `ms` have passed: Playwright gives CDP calls no timeout. */
+function within<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`no answer within ${ms} ms`)), ms)
+  })
+  return Promise.race([promise, deadline]).finally(() => clearTimeout(timer))
+}
+
+/**
+ * Read the live page's generated text over CDP (see `generatedTextFrom`). Must
+ * run right after the walk, while every element still carries its id and before
+ * capture mutates the DOM. Undefined when CDP is unavailable (a non-Chromium
+ * browser), or the call fails or does not answer in time; counters then fall
+ * back to pictures.
+ */
+export async function readGeneratedText(
+  page: Page,
+  limits = { snapshotMs: 15_000, detachMs: 1_000 },
+): Promise<Map<string, string> | undefined> {
+  // One budget for opening the session and taking the snapshot.
+  const deadline = Date.now() + limits.snapshotMs
+  const opening = Promise.resolve().then(() => page.context().newCDPSession(page))
+  let session: CDPSession
+  try {
+    session = await within(opening, Math.max(0, deadline - Date.now()))
+  }
+  catch {
+    // A session that opens after the deadline is still released.
+    opening.then(late => within(late.detach(), limits.detachMs)).catch(() => {})
+    return undefined
+  }
+  try {
+    const snapshot = await within(
+      session.send('DOMSnapshot.captureSnapshot', { computedStyles: [] }),
+      Math.max(0, deadline - Date.now()),
+    )
+    return generatedTextFrom(snapshot, ID_ATTRIBUTE)
+  }
+  catch {
+    return undefined
+  }
+  finally {
+    // Best effort: a session left open is released with the page.
+    await within(session.detach(), limits.detachMs).catch(() => {})
+  }
+}
 
 /** Marks an element this module hid, and remembers what to put back. */
 const RESTORE_ATTRIBUTE = 'data-slidev-export-restore'
@@ -52,9 +170,9 @@ async function installRootFinder(page: Page): Promise<void> {
  * be captured and then drawn again as shapes. `visibility` rather than `display`:
  * `display: none` reflows and moves the target.
  */
-async function isolate(page: Page, id: number, hideDescendants: boolean): Promise<boolean> {
+async function isolate(page: Page, id: number, hideDescendants: boolean, hideDecoration = false): Promise<boolean> {
   return await page.evaluate(
-    ({ id, idAttribute, restoreAttribute, hideDescendants }) => {
+    ({ id, idAttribute, restoreAttribute, hideDescendants, hideDecoration }) => {
       // `document.querySelector` does not pierce shadow DOM while `page.locator` does,
       // so the screenshot succeeds even when isolation silently misses a shadow-DOM target.
       const roots = (window as any).__slidevExportRoots() as (Document | ShadowRoot)[]
@@ -68,6 +186,17 @@ async function isolate(page: Page, id: number, hideDescendants: boolean): Promis
       }
       if (!target)
         return false
+
+      // When an image has a native box, capture only its image content. The box
+      // carries decoration, including shadows outside the screenshot bounds.
+      // Preserve border widths and padding so this cannot move the content.
+      if (hideDecoration) {
+        const html = target as HTMLElement
+        html.setAttribute(`${restoreAttribute}-decoration`, html.style.cssText)
+        html.style.setProperty('background-color', 'transparent', 'important')
+        html.style.setProperty('border-color', 'transparent', 'important')
+        html.style.setProperty('box-shadow', 'none', 'important')
+      }
 
       const hide = (el: Element) => {
         const html = el as HTMLElement
@@ -125,6 +254,7 @@ async function isolate(page: Page, id: number, hideDescendants: boolean): Promis
       idAttribute: ID_ATTRIBUTE,
       restoreAttribute: RESTORE_ATTRIBUTE,
       hideDescendants,
+      hideDecoration,
     },
   )
 }
@@ -166,6 +296,10 @@ async function restore(page: Page): Promise<void> {
         style.removeProperty('visibility')
       el.removeAttribute(restoreAttribute)
     }
+    for (const el of all(`[${restoreAttribute}-decoration]`)) {
+      (el as HTMLElement).style.cssText = el.getAttribute(`${restoreAttribute}-decoration`) ?? ''
+      el.removeAttribute(`${restoreAttribute}-decoration`)
+    }
   }, RESTORE_ATTRIBUTE)
 }
 
@@ -175,7 +309,7 @@ async function restore(page: Page): Promise<void> {
  * far taller than its viewport it returns a region from elsewhere on the page
  * entirely, so the element's live box is read and the page clipped at it instead.
  */
-async function shoot(page: Page, selector: string): Promise<string | undefined> {
+async function shoot(page: Page, selector: string, clip?: Rect): Promise<string | undefined> {
   try {
     const locator = page.locator(selector).first()
     if (!(await locator.count()))
@@ -186,10 +320,10 @@ async function shoot(page: Page, selector: string): Promise<string | undefined> 
     // `boundingBox()` is viewport-relative; `shootClip` wants document coordinates.
     const scrollY = await page.evaluate(() => window.scrollY)
     return await shootClip(page, {
-      x: box.x,
-      y: box.y + scrollY,
-      w: box.width,
-      h: box.height,
+      x: box.x + (clip?.x ?? 0),
+      y: box.y + scrollY + (clip?.y ?? 0),
+      w: clip?.w ?? box.width,
+      h: clip?.h ?? box.height,
     })
   }
   catch {
@@ -298,6 +432,8 @@ export interface CaptureReport {
   /** Captures that asked for isolation and could not find their element. A silent miss bakes the slide's own text into the picture, which is then drawn again as shapes. */
   isolationMissed: number
   fallbackSlides: { no: number, reason: string }[]
+  /** `::before`/`::after` content that reached the file as a picture: a counter whose text could not be read, or an image in `content`. */
+  generatedContentPictures: number
 }
 
 /**
@@ -336,12 +472,14 @@ export async function capture(
     imagesDropped: 0,
     isolationMissed: 0,
     fallbackSlides: [],
+    generatedContentPictures: 0,
   }
 
   await installRootFinder(page)
 
   const rasterBySource = new Map<number, IrRaster[]>()
   const imagesBySource = new Map<number, IrImage[]>()
+  const nativeBoxSources = new Set<number>()
   for (const slide of slides) {
     for (const node of slide.nodes) {
       if (node.kind === 'raster') {
@@ -353,6 +491,9 @@ export async function capture(
         const list = imagesBySource.get(node.sourceId) ?? []
         list.push(node)
         imagesBySource.set(node.sourceId, list)
+      }
+      else if (node.kind === 'box') {
+        nativeBoxSources.add(node.sourceId)
       }
     }
   }
@@ -394,7 +535,9 @@ export async function capture(
       await fulfil(request)
 
     for (const [sourceId, nodes] of imagesBySource) {
-      let data = await fetchImage(page, nodes[0].data)
+      let data = nodes[0].screenshot?.required
+        ? undefined
+        : await fetchImage(page, nodes[0].data)
       if (data) {
         report.imagesFetched++
       }
@@ -402,21 +545,28 @@ export async function capture(
         // Unfetchable, or an SVG: screenshot the element instead, isolated so
         // the picture does not carry what the slide painted behind it.
         try {
-          if (!(await isolate(page, sourceId, false)))
+          if (!(await isolate(page, sourceId, false, nativeBoxSources.has(sourceId))))
             report.isolationMissed++
           // Once per element, not once per node it produced across click steps.
-          data = await shoot(page, `[${ID_ATTRIBUTE}="${sourceId}"]`)
-          if (data)
+          data = await shoot(page, `[${ID_ATTRIBUTE}="${sourceId}"]`, nodes[0].screenshot?.clip)
+          if (data) {
             report.imagesFetched++
+            for (const node of nodes) {
+              // The screenshot already includes the fitted image and its alpha.
+              // Its bounds are the visible element box, not the fitted object.
+              if (node.screenshot)
+                node.rect = node.screenshot.rect
+              delete node.crop
+              delete node.opacity
+            }
+          }
         }
         finally {
           await restore(page)
         }
       }
-      if (!data)
-        continue
       for (const node of nodes)
-        node.data = data
+        node.data = data ?? ''
     }
   })
 
@@ -456,6 +606,13 @@ export async function capture(
       }
     }
   })
+
+  // Counted last: failed captures are gone by now, and a slide written as one picture ignores its nodes.
+  report.generatedContentPictures = slides
+    .filter(slide => !slide.fallbackPng)
+    .flatMap(slide => slide.nodes)
+    .filter(node => node.kind === 'raster' && node.reason === 'generated-content')
+    .length
 
   return report
 }

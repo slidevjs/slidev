@@ -1,21 +1,17 @@
 ---
-depends:
-  - features/notes-auto-ruby
 tags: [notes, presenter, codeblock]
 description: |
-  View presenter notes as rendered Markdown or as syntax-highlighted source, with code blocks highlighted in both.
+  View presenter notes as rendered Markdown or as syntax-highlighted source, with Shiki-highlighted code blocks in both.
 ---
 
 # Notes: Rendered & Source
 
-> Available since v53.1.0
+Presenter and notes views render slide notes with syntax-highlighted fenced code blocks and let you switch between two views:
 
-The presenter view shows slide notes in two tabs:
+- **Rendered** — rendered Markdown with Shiki-highlighted code blocks (default).
+- **Source** — raw Markdown source highlighted with Shiki.
 
-- **Rendered** — the notes as Markdown (default).
-- **Source** — the raw Markdown, syntax-highlighted.
-
-Both tabs syntax-highlight fenced code blocks using Shiki with the `github-light` / `github-dark` themes, so notes stay readable in light and dark mode.
+Code blocks in notes use the presentation's configured Shiki themes (`vitesse-light` / `vitesse-dark` by default, customizable via `setup/shiki.ts`) and wrap long lines instead of scrolling horizontally.
 
 ````md
 <!--
@@ -23,10 +19,7 @@ Both tabs syntax-highlight fenced code blocks using Shiki with the `github-light
 
 ```ts
 const timing = useTiming()
-const m = timing.timing.value
-console.log(m.pace)
+console.log(timing.value)
 ```
 -->
 ````
-
-Long code lines wrap instead of scrolling horizontally, which keeps notes usable in the presenter window and in print/export.

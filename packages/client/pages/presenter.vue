@@ -88,6 +88,7 @@ watch(
 )
 
 const mainSlideMode = useLocalStorage<'slides' | 'mirror'>('slidev-presenter-main-slide-mode', 'slides')
+const notesMode = useLocalStorage<'rendered' | 'source'>('slidev-presenter-notes-mode', 'rendered')
 
 // Resize state (persisted)
 const notesWidth = useLocalStorage('slidev-presenter-notes-width', 360)
@@ -380,6 +381,7 @@ onMounted(() => {
             :key="`edit-${currentSlideNo}`"
             v-model:editing="notesEditing"
             :no="currentSlideNo"
+            :mode="notesMode"
             class="w-full max-w-full h-full overflow-auto p-2 lg:p-4"
             :clicks-context="clicksContext"
             :style="{ fontSize: `${presenterNotesFontSize}em` }"
@@ -394,7 +396,7 @@ onMounted(() => {
             auto-scroll
           />
           <div border-t border-main />
-          <div class="py-1 px-2 text-sm transition" :class="inFocus ? '' : 'op25'">
+          <div class="py-1 px-2 text-sm flex items-center gap-1 transition" :class="inFocus ? '' : 'op25'">
             <IconButton title="Increase font size" @click="increasePresenterFontSize">
               <div class="i-carbon:zoom-in" />
             </IconButton>
@@ -404,10 +406,21 @@ onMounted(() => {
             <IconButton
               v-if="__DEV__"
               title="Edit Notes"
+              :class="{ active: notesEditing }"
               @click="notesEditing = !notesEditing"
             >
               <div class="i-carbon:edit" />
             </IconButton>
+            <div flex-auto />
+            <SegmentControl
+              v-if="__DEV__"
+              v-model="notesMode"
+              :options="[
+                { label: 'Rendered', value: 'rendered' },
+                { label: 'Source', value: 'source' },
+              ]"
+              @update:model-value="notesEditing = false"
+            />
           </div>
         </div>
       </div>
