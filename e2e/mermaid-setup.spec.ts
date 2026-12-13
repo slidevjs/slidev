@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import process from 'node:process'
 import { expect, test } from '@playwright/test'
+import { revealNavControls } from './helpers/nav'
 
 function getFreePort(): Promise<number> {
   return new Promise((resolvePort, reject) => {
@@ -164,7 +165,8 @@ graph TD
       await expectMermaidRectFill(lightPage, 1, 'rgb(187, 37, 40)')
 
       // Toggle dark mode in the UI and confirm configured base theme remains active
-      await lightPage.locator('[title="Switch to dark mode theme"]').click()
+      const nav = await revealNavControls(lightPage)
+      await nav.getByTitle('Switch to dark mode theme').click()
       await expect(lightPage.locator('html')).toHaveClass(/dark/)
       await expectMermaidRectFill(lightPage, 1, 'rgb(187, 37, 40)')
     }

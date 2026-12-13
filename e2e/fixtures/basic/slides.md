@@ -427,3 +427,13 @@ routeAlias: v-click-display-none
   <p v-click class="cy-ctrl-target">Plain</p>
   <p class="cy-ctrl-after">After</p>
 </div>
+
+---
+routeAlias: nav-controls-links
+---
+
+# Nav Controls Links
+
+<a href="#bottom-left-clicked" class="e2e-bottom-left-link absolute bottom-2 left-32">Bottom-left link</a>
+<a href="#corner-clicked" class="e2e-corner-link absolute bottom-2 left-2"><span>Corner link</span></a>
+<button type="button" class="e2e-bottom-left-button absolute bottom-2 left-72" onclick="this.dataset.clicked = 'true'">Bottom-left button</button>

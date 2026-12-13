@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { goPage, waitForSlideReady } from './helpers/nav'
+import { goPage, revealNavControls, waitForSlideReady } from './helpers/nav'
 
 test.describe('Navigation, shortcuts, and theme', () => {
   test.beforeEach(async ({ page }) => {
@@ -34,8 +34,7 @@ test.describe('Navigation, shortcuts, and theme', () => {
   })
 
   test('navigates slides via NavControls toolbar buttons', async ({ page }) => {
-    const nav = page.locator('nav')
-    await nav.hover()
+    const nav = await revealNavControls(page)
 
     const prevButton = nav.getByTitle('Go to previous slide')
     const nextButton = nav.getByTitle('Go to next slide')
@@ -94,9 +93,120 @@ test.describe('Navigation, shortcuts, and theme', () => {
     await expect(html).toHaveClass(toggledClass)
 
     // Toggle back via NavControls button
-    const nav = page.locator('nav')
-    await nav.hover()
+    const nav = await revealNavControls(page)
     await nav.getByTitle(initialIsDark ? 'Switch to dark mode theme' : 'Switch to light mode theme').click()
     await expect(html).toHaveClass(initialClass)
+  })
+
+  test('does not block bottom-left slide links and buttons while auto-hide NavControls is hidden', async ({ page }) => {
+    await page.goto('/nav-controls-links')
+    await waitForSlideReady(page)
+
+    const navWrapper = page.locator('#slide-container nav').locator('..')
+
+    // Bottom-left link positioned under the nav bar area stays clickable without revealing NavControls
+    const bottomLeftLink = page.locator('#slideshow .e2e-bottom-left-link')
+    await expect(bottomLeftLink).toBeVisible()
+    await bottomLeftLink.hover()
+    await expect(navWrapper).toHaveCSS('opacity', '0')
+    await expect(navWrapper).toHaveCSS('pointer-events', 'none')
+    await bottomLeftLink.click()
+    await expect(page).toHaveURL(/#bottom-left-clicked$/)
+
+    // Even a link inside the bottom-left corner trigger zone stays clickable
+    const cornerLink = page.locator('#slideshow .e2e-corner-link')
+    await cornerLink.hover()
+    await expect(navWrapper).toHaveCSS('opacity', '0')
+    await expect(navWrapper).toHaveCSS('pointer-events', 'none')
+    await cornerLink.click()
+    await expect(page).toHaveURL(/#corner-clicked$/)
+
+    // Bottom-left button stays clickable without revealing NavControls
+    const bottomLeftButton = page.locator('#slideshow .e2e-bottom-left-button')
+    await bottomLeftButton.hover()
+    await expect(navWrapper).toHaveCSS('opacity', '0')
+    await expect(navWrapper).toHaveCSS('pointer-events', 'none')
+    await bottomLeftButton.click()
+    await expect(bottomLeftButton).toHaveAttribute('data-clicked', 'true')
+
+    // Hovering empty bottom-left corner reveals NavControls cleanly
+    const nav = await revealNavControls(page)
+    await nav.getByTitle('Go to previous slide').click()
+    await expect(page).toHaveURL('/v-click-display-none?clicks=3')
+
+    // Keyboard focus also reveals NavControls
+    await page.mouse.move(640, 200)
+    await expect(navWrapper).toHaveCSS('opacity', '0')
+    await nav.getByTitle('Go to previous slide').focus()
+    await expect(navWrapper).toHaveCSS('opacity', '1')
+    await expect(navWrapper).toHaveCSS('pointer-events', 'auto')
+  })
+
+  test('keeps NavControls open smoothly across buttons, menus, and teleported floating poppers', async ({ page }) => {
+    const navWrapper = page.locator('#slide-container nav').locator('..')
+    const containerBox = (await page.locator('#slide-container').boundingBox())!
+
+    // Sweep rapidly into the corner with multiple steps (guards against same-frame flicker)
+    await page.mouse.move(containerBox.x + 120, containerBox.y + containerBox.height - 120)
+    await page.mouse.move(containerBox.x + 8, containerBox.y + containerBox.height - 8, { steps: 10 })
+    await expect(navWrapper).toHaveCSS('pointer-events', 'auto')
+    await expect(navWrapper).toHaveCSS('opacity', '1')
+
+    // Move across toolbar buttons to More Options without collapsing
+    const moreOptions = page.locator('nav').getByTitle('More Options')
+    const moreBox = (await moreOptions.boundingBox())!
+    await page.mouse.move(moreBox.x + moreBox.width / 2, moreBox.y + moreBox.height / 2, { steps: 8 })
+    await expect(navWrapper).toHaveCSS('pointer-events', 'auto')
+    await expect(navWrapper).toHaveCSS('opacity', '1')
+
+    // Open Settings MenuButton and move pointer up into the menu
+    await moreOptions.click()
+    const invertLabel = navWrapper.getByText('Invert')
+    await expect(invertLabel).toBeVisible()
+    const invertBox = (await invertLabel.boundingBox())!
+    await page.mouse.move(invertBox.x + invertBox.width / 2, invertBox.y + invertBox.height / 2, { steps: 5 })
+    await expect(navWrapper).toHaveCSS('opacity', '1')
+    await expect(invertLabel).toBeVisible()
+
+    // Simulate moving into a teleported floating-vue popper (.v-popper__popper on document.body)
+    await page.evaluate(() => {
+      const popper = document.createElement('div')
+      popper.id = 'e2e-test-popper'
+      popper.className = 'v-popper__popper v-popper__popper--shown'
+      popper.style.cssText = 'position:fixed;left:220px;bottom:80px;width:120px;height:60px;z-index:9999;background:#fff;'
+      document.body.appendChild(popper)
+    })
+    try {
+      // Close Settings first so only the floating popper keeps NavControls open on leave
+      await moreOptions.click()
+      await expect(invertLabel).toHaveCount(0)
+
+      const popperBox = (await page.locator('#e2e-test-popper').boundingBox())!
+      await page.mouse.move(moreBox.x + moreBox.width / 2, moreBox.y + moreBox.height / 2)
+      await page.mouse.move(popperBox.x + popperBox.width / 2, popperBox.y + popperBox.height / 2)
+      await expect(navWrapper).toHaveCSS('pointer-events', 'auto')
+      await expect(navWrapper).toHaveCSS('opacity', '1')
+    }
+    finally {
+      await page.evaluate(() => document.getElementById('e2e-test-popper')?.remove())
+    }
+
+    // Moving away onto the slide hides NavControls again
+    await page.mouse.move(containerBox.x + containerBox.width / 2, containerBox.y + containerBox.height / 2)
+    await expect(navWrapper).toHaveCSS('opacity', '0')
+    await expect(navWrapper).toHaveCSS('pointer-events', 'none')
+  })
+
+  test('preserves full-width persistNav on vertical viewports', async ({ page }) => {
+    await page.setViewportSize({ width: 600, height: 900 })
+    const container = page.locator('#slide-container')
+    const navWrapper = page.locator('#slide-container nav').locator('..')
+
+    await expect(navWrapper).toHaveCSS('opacity', '1')
+    await expect(navWrapper).toHaveCSS('pointer-events', 'auto')
+
+    const containerBox = (await container.boundingBox())!
+    const navBox = (await navWrapper.boundingBox())!
+    expect(Math.abs(navBox.width - containerBox.width)).toBeLessThanOrEqual(1)
   })
 })
