@@ -216,7 +216,10 @@ f
       '![actual](/actual.png)',
     ].join('\n')
 
-    for (const result of [await parse(markdown, 'file.md'), parseSync(markdown, 'file.md')]) {
+    for (const result of [
+      await parse(markdown, 'file.md'),
+      parseSync(markdown, 'file.md'),
+    ]) {
       expect(result.slides[0]).toMatchObject({ title: 'Actual heading', level: 2 })
       expect(extractImagesUsage(result.slides[0].content, {})).toEqual(['/actual.png'])
     }
