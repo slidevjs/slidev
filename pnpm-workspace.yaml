@@ -21,7 +21,7 @@ shellEmulator: true
 packages:
   - packages/*
   - demo/*
-  - cypress/fixtures/*
+  - e2e/fixtures/*
   - docs
 
 overrides:
@@ -41,7 +41,6 @@ patchedDependencies:
 
 allowBuilds:
   '@vscode/vsce-sign': true
-  cypress: true
   esbuild: true
   keytar: true
   playwright-chromium: true
@@ -57,8 +56,8 @@ catalogs:
     '@vue/compiler-sfc': ^3.5.47
   dev:
     '@antfu/eslint-config': ^10.0.0
+    '@playwright/test': ^1.66.0
     bumpp: ^12.3.0
-    cypress: ^16.5.1
     eslint: ^10.17.0
     eslint-plugin-format: ^2.0.1
     jszip: ^3.10.2
