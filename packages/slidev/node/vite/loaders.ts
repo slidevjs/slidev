@@ -18,6 +18,10 @@ import { templateSlides, VIRTUAL_SLIDE_PREFIX } from '../virtual/slides'
 import { templateTitleRendererMd } from '../virtual/titles'
 import { regexSlideFacadeId, regexSlideReqPath, regexSlideSourceId } from './common'
 
+const RE_SLIDEV_VIRTUAL_OR_SOURCE = /^\/@slidev\/|__slidev_/
+const RE_SLIDEV_LOAD = /^\/@slidev\/|__slidev_|\.md$/
+const templateMap = new Map(templates.map(t => [t.id, t]))
+
 export function createSlidesLoader(
   options: ResolvedSlidevOptions,
   serverOptions: SlidevServerOptions,
@@ -61,6 +65,10 @@ export function createSlidesLoader(
 
   function getFrontmatter(pageNo: number) {
     return {
+      // `dir` in the headmatter applies to the whole deck, so every slide inherits it
+      ...(data.headmatter?.dir
+        ? { dir: data.headmatter.dir }
+        : {}),
       ...(data.headmatter?.defaults as object || {}),
       ...(data.slides[pageNo]?.frontmatter || {}),
     }
@@ -184,7 +192,10 @@ export function createSlidesLoader(
         moduleIds.add(templateSlides.id)
       }
 
-      if (!equal(data.headmatter.defaults, newData.headmatter.defaults)) {
+      if (
+        !equal(data.headmatter.defaults, newData.headmatter.defaults)
+        || data.headmatter.dir !== newData.headmatter.dir
+      ) {
         moduleIds.add(templateSlides.id)
         range(data.slides.length).map(i => hmrSlidesIndexes.add(i))
       }
@@ -294,7 +305,7 @@ export function createSlidesLoader(
 
     resolveId: {
       order: 'pre',
-      filter: { id: /^\/@slidev\/|__slidev_/ },
+      filter: { id: RE_SLIDEV_VIRTUAL_OR_SOURCE },
       handler(id) {
         if (id.startsWith('/@slidev/') || id.includes('__slidev_'))
           return id
@@ -306,116 +317,120 @@ export function createSlidesLoader(
       // Snippet imports register their files in `watchFiles` while the slide is
       // rendered by the Markdown plugin, so watch them once that has happened.
       order: 'post',
+      filter: { id: regexSlideSourceId },
       handler(_code, id) {
-        if (regexSlideSourceId.test(id))
+        if (server && regexSlideSourceId.test(id))
           updateServerWatcher()
       },
     },
 
-    async load(id): Promise<Rolldown.LoadResult> {
-      const template = templates.find(i => i.id === id)
-      if (template) {
-        const templateContext: VirtualModuleContext = {
-          resolve: this.resolve.bind(this),
-          makeAbsoluteImportGlob,
-        }
-        return {
-          code: await template.getContent.call(templateContext, options),
-          map: { mappings: '' },
-        }
-      }
-
-      const matchFacade = id.match(regexSlideFacadeId)
-      if (matchFacade) {
-        const [, no, type] = matchFacade
-        const idx = +no - 1
-        const sourceId = JSON.stringify(sourceIds[type as 'md' | 'frontmatter'][idx])
-        return [
-          `export * from ${sourceId}`,
-          `export { default } from ${sourceId}`,
-        ].join('\n')
-      }
-
-      const matchSource = id.match(regexSlideSourceId)
-      if (matchSource) {
-        const [, no, type] = matchSource
-        const idx = +no - 1
-        const slide = data.slides[idx]
-        if (!slide)
-          return
-
-        if (type === 'md') {
+    load: {
+      filter: { id: RE_SLIDEV_LOAD },
+      async handler(id): Promise<Rolldown.LoadResult> {
+        const template = templateMap.get(id)
+        if (template) {
+          const templateContext: VirtualModuleContext = {
+            resolve: this.resolve.bind(this),
+            makeAbsoluteImportGlob,
+          }
           return {
-            code: slide.content,
+            code: await template.getContent.call(templateContext, options),
             map: { mappings: '' },
           }
         }
-        else if (type === 'frontmatter') {
-          const slideBase = {
-            ...withRenderedNote(slide),
-            frontmatter: undefined,
-            source: undefined,
-            importChain: undefined,
-            // The runtime image preloader reads `slide.images`, but `source` is
-            // stripped just above — carry the extracted image URLs onto the client
-            // slide so runtime preloading actually receives them.
-            images: slide.images ?? slide.source?.images,
-            // remove raw content in build, optimize the bundle size
-            ...(mode === 'build'
-              ? { raw: '', content: '', note: '' }
-              : {}),
-          }
-          const fontmatter = getFrontmatter(idx)
 
-          return {
-            code: [
-              '// @unocss-include',
-              'import { computed, reactive, shallowReactive } from "vue"',
-              `export const frontmatterData = ${JSON.stringify(fontmatter)}`,
-              // handle HMR, update frontmatter with update
-              'if (import.meta.hot) {',
-              '  import.meta.hot.data.frontmatter ??= reactive(frontmatterData)',
-              '  import.meta.hot.accept(({ frontmatterData: update }) => {',
-              '    const frontmatter = import.meta.hot.data.frontmatter',
-              '    Object.keys(frontmatter).forEach(key => {',
-              '      if (!(key in update)) delete frontmatter[key]',
-              '    })',
-              '    Object.assign(frontmatter, update)',
-              '  })',
-              '}',
-              'export const frontmatter = import.meta.hot ? import.meta.hot.data.frontmatter : reactive(frontmatterData)',
-              'export default frontmatter',
-              'export const meta = shallowReactive({',
-              '  get layout(){ return frontmatter.layout },',
-              '  get transition(){ return frontmatter.transition },',
-              '  get class(){ return frontmatter.class },',
-              '  get clicks(){ return frontmatter.clicks },',
-              '  get name(){ return frontmatter.name },',
-              '  get preload(){ return frontmatter.preload },',
-              // No need to be reactive, as it's only used once after reload
-              '  slide: {',
-              `    ...(${JSON.stringify(slideBase)}),`,
-              `    frontmatter,`,
-              `    filepath: ${JSON.stringify(mode === 'dev'
-                ? slide.source.filepath
-                : '')},`,
-              `    start: ${JSON.stringify(slide.source.start)},`,
-              `    sourceIndex: ${JSON.stringify(slide.source.index)},`,
-              `    id: ${idx},`,
-              `    no: ${no},`,
-              '  },',
-              '  __clicksContext: null,',
-              '  __preloaded: false,',
-              '})',
-            ].join('\n'),
-            map: { mappings: '' },
+        const matchFacade = id.match(regexSlideFacadeId)
+        if (matchFacade) {
+          const [, no, type] = matchFacade
+          const idx = +no - 1
+          const sourceId = JSON.stringify(sourceIds[type as 'md' | 'frontmatter'][idx])
+          return [
+            `export * from ${sourceId}`,
+            `export { default } from ${sourceId}`,
+          ].join('\n')
+        }
+
+        const matchSource = id.match(regexSlideSourceId)
+        if (matchSource) {
+          const [, no, type] = matchSource
+          const idx = +no - 1
+          const slide = data.slides[idx]
+          if (!slide)
+            return
+
+          if (type === 'md') {
+            return {
+              code: slide.content,
+              map: { mappings: '' },
+            }
+          }
+          else if (type === 'frontmatter') {
+            const slideBase = {
+              ...withRenderedNote(slide),
+              frontmatter: undefined,
+              source: undefined,
+              importChain: undefined,
+              // The runtime image preloader reads `slide.images`, but `source` is
+              // stripped just above — carry the extracted image URLs onto the client
+              // slide so runtime preloading actually receives them.
+              images: slide.images ?? slide.source?.images,
+              // remove raw content in build, optimize the bundle size
+              ...(mode === 'build'
+                ? { raw: '', content: '', note: '' }
+                : {}),
+            }
+            const fontmatter = getFrontmatter(idx)
+
+            return {
+              code: [
+                '// @unocss-include',
+                'import { computed, reactive, shallowReactive } from "vue"',
+                `export const frontmatterData = ${JSON.stringify(fontmatter)}`,
+                // handle HMR, update frontmatter with update
+                'if (import.meta.hot) {',
+                '  import.meta.hot.data.frontmatter ??= reactive(frontmatterData)',
+                '  import.meta.hot.accept(({ frontmatterData: update }) => {',
+                '    const frontmatter = import.meta.hot.data.frontmatter',
+                '    Object.keys(frontmatter).forEach(key => {',
+                '      if (!(key in update)) delete frontmatter[key]',
+                '    })',
+                '    Object.assign(frontmatter, update)',
+                '  })',
+                '}',
+                'export const frontmatter = import.meta.hot ? import.meta.hot.data.frontmatter : reactive(frontmatterData)',
+                'export default frontmatter',
+                'export const meta = shallowReactive({',
+                '  get layout(){ return frontmatter.layout },',
+                '  get transition(){ return frontmatter.transition },',
+                '  get class(){ return frontmatter.class },',
+                '  get clicks(){ return frontmatter.clicks },',
+                '  get name(){ return frontmatter.name },',
+                '  get preload(){ return frontmatter.preload },',
+                // No need to be reactive, as it's only used once after reload
+                '  slide: {',
+                `    ...(${JSON.stringify(slideBase)}),`,
+                `    frontmatter,`,
+                `    filepath: ${JSON.stringify(mode === 'dev'
+                  ? slide.source.filepath
+                  : '')},`,
+                `    start: ${JSON.stringify(slide.source.start)},`,
+                `    sourceIndex: ${JSON.stringify(slide.source.index)},`,
+                `    id: ${idx},`,
+                `    no: ${no},`,
+                '  },',
+                '  __clicksContext: null,',
+                '  __preloaded: false,',
+                '})',
+              ].join('\n'),
+              map: { mappings: '' },
+            }
           }
         }
-      }
 
-      // Entry files, shouldn't be processed by MarkdownIt
-      if (data.markdownFiles[id])
-        return ''
+        // Entry files, shouldn't be processed by MarkdownIt
+        if (data.markdownFiles[id])
+          return ''
+      },
     },
   }
 
