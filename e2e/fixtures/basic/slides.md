@@ -262,6 +262,26 @@ graph LR
 ```
 
 ---
+routeAlias: automatic-drag-width
+zoom: 1.25
+dragPos:
+  auto-width: 400,220,_,60
+---
+
+# Automatic drag width
+
+<div id="drag-directive" v-drag="[120,180,NaN,NaN]" class="border-2 p-2" style="zoom: 1.25"><span>Short</span></div>
+
+<v-drag id="drag-component" pos="120,300,_,_,25">Component width</v-drag>
+
+<div id="drag-frontmatter" v-drag="'auto-width'" style="width: 120px">Frontmatter width</div>
+
+<div id="drag-fixed" v-drag="[400,300,100,NaN]">Fixed width</div>
+
+<svg id="drag-svg" viewBox="0 0 100 50" v-drag="[650,150,100,NaN]"><rect width="80" height="35" fill="red" /></svg>
+
+---
+routeAlias: image-left-30
 layout: image-left
 image: '#2563eb'
 imageWidth: 30%
@@ -270,6 +290,7 @@ imageWidth: 30%
 # Image left
 
 ---
+routeAlias: image-right-30
 layout: image-right
 image: '#2563eb'
 imageWidth: 30%
@@ -278,6 +299,7 @@ imageWidth: 30%
 # Image right
 
 ---
+routeAlias: image-left-default
 layout: image-left
 image: '#2563eb'
 ---
@@ -285,6 +307,7 @@ image: '#2563eb'
 # Image left with default width
 
 ---
+routeAlias: image-right-default
 layout: image-right
 image: '#2563eb'
 ---
@@ -292,6 +315,7 @@ image: '#2563eb'
 # Image right with default width
 
 ---
+routeAlias: image-left-320px
 layout: image-left
 image: '#2563eb'
 imageWidth: 320px
@@ -300,6 +324,7 @@ imageWidth: 320px
 # Image left with fixed width
 
 ---
+routeAlias: image-right-320px
 layout: image-right
 image: '#2563eb'
 imageWidth: 320px

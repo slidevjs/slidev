@@ -2,20 +2,20 @@ import { expect, test } from '@playwright/test'
 
 test.describe('Image layouts', () => {
   const slides = [
-    { no: 21, side: 'left', width: '30%' },
-    { no: 22, side: 'right', width: '30%' },
-    { no: 23, side: 'left', width: '50%' },
-    { no: 24, side: 'right', width: '50%' },
-    { no: 25, side: 'left', width: '320px' },
-    { no: 26, side: 'right', width: '320px' },
+    { alias: 'image-left-30', side: 'left', width: '30%' },
+    { alias: 'image-right-30', side: 'right', width: '30%' },
+    { alias: 'image-left-default', side: 'left', width: '50%' },
+    { alias: 'image-right-default', side: 'right', width: '50%' },
+    { alias: 'image-left-320px', side: 'left', width: '320px' },
+    { alias: 'image-right-320px', side: 'right', width: '320px' },
   ] as const
 
-  for (const { no, side, width } of slides) {
+  for (const { alias, side, width } of slides) {
     test(`shows a ${width} image column on the ${side}`, async ({ page }) => {
       await page.setViewportSize({ width: 980, height: 552 })
-      await page.goto(`/${no}`)
+      await page.goto(`/${alias}`)
 
-      const content = page.locator(`#slideshow .slidev-page-${no}.slidev-page-active .slidev-layout.default`)
+      const content = page.locator('#slideshow .slidev-page-active .slidev-layout.default')
       await expect(content).toBeVisible()
 
       await expect(async () => {

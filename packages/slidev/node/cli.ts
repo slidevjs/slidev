@@ -1,7 +1,6 @@
 import type { ResolvedSlidevOptions, SlidevConfig, SlidevData } from '@slidev/types'
 import type { LogLevel, ViteDevServer } from 'vite'
 import type { Argv } from 'yargs'
-import { execFile } from 'node:child_process'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import process from 'node:process'
@@ -287,9 +286,17 @@ cli.command(
       {
         name: 'e',
         fullname: 'edit',
-        action() {
+        async action() {
           const editor = process.env.EDITOR || 'code'
-          execFile(editor, [entry])
+          try {
+            const { launchEditor } = await import('./editor')
+            launchEditor(editor, entry, (error) => {
+              console.error('Failed to execute shortcut edit', error)
+            })
+          }
+          catch (error) {
+            console.error('Failed to execute shortcut edit', error)
+          }
         },
       },
       {
