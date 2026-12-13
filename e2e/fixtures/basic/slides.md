@@ -408,6 +408,6 @@ routeAlias: nav-controls-links
 
 # Nav Controls Links
 
-<a href="#bottom-left-clicked" class="e2e-bottom-left-link absolute bottom-2 left-20">Bottom-left link</a>
-<a href="#corner-clicked" class="e2e-corner-link absolute bottom-1 left-1">Corner link</a>
-<button type="button" class="e2e-bottom-left-button absolute bottom-2 left-64" onclick="this.dataset.clicked = 'true'">Bottom-left button</button>
+<a href="#bottom-left-clicked" class="e2e-bottom-left-link absolute bottom-2 left-32">Bottom-left link</a>
+<a href="#corner-clicked" class="e2e-corner-link absolute bottom-2 left-2"><span>Corner link</span></a>
+<button type="button" class="e2e-bottom-left-button absolute bottom-2 left-72" onclick="this.dataset.clicked = 'true'">Bottom-left button</button>

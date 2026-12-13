@@ -1,13 +1,12 @@
 import { expect, test } from '@playwright/test'
-import { waitForSlideReady } from './helpers/nav'
+import { revealNavControls, waitForSlideReady } from './helpers/nav'
 
 test.describe('Drawing mode', () => {
   test('enables drawing toolbar, draws a stroke, and supports undo, redo, and clear', async ({ page }) => {
     await page.goto('/1')
     await waitForSlideReady(page)
 
-    const nav = page.locator('nav')
-    await nav.hover()
+    const nav = await revealNavControls(page)
     await nav.getByTitle('Show drawing toolbar').click()
 
     await expect(page.getByTitle('Draw with stylus')).toBeVisible()

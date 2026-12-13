@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useStyleTag } from '@vueuse/core'
-import { computed, ref, shallowRef, watch } from 'vue'
+import { useElementBounding, useStyleTag } from '@vueuse/core'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useDrawings } from '../composables/useDrawings'
 import { useHideCursorIdle } from '../composables/useHideCursorIdle'
 import { useNav } from '../composables/useNav'
@@ -13,15 +13,31 @@ import PresenterMouse from '../internals/PresenterMouse.vue'
 import SlideContainer from '../internals/SlideContainer.vue'
 import SlidesShow from '../internals/SlidesShow.vue'
 import { onContextMenu } from '../logic/contextMenu'
-import { shouldRevealNavControls } from '../logic/navControls'
 import { registerShortcuts } from '../logic/shortcuts'
 import { editorHeight, editorWidth, isEditorVertical, isScreenVertical, showEditor, viewerCssFilter, viewerCssFilterDefaults } from '../state'
+
+const NAV_CORNER_TRIGGER_SIZE = 48
+const INTERACTIVE_SELECTOR = 'a,button,input,select,textarea,label,summary,video,audio,[role="button"],[role="link"],[contenteditable]:not([contenteditable="false"]),[tabindex]:not([tabindex="-1"])'
+const POPPER_SELECTOR = '.v-popper__popper'
+const OPEN_POPOVER_SELECTOR = '.z-menu,.v-popper--shown'
 
 const { next, prev, isPrintMode, isPlaying, isEmbedded } = useNav()
 const { isDrawing } = useDrawings()
 
 const root = ref<HTMLDivElement>()
+const navControlsRef = ref<HTMLDivElement>()
+const showNavControls = ref(false)
+const navBounds = useElementBounding(navControlsRef)
+
+function isNavOrPopper(target: EventTarget | null) {
+  return navControlsRef.value?.contains(target as Node | null)
+    || (target instanceof Element && target.closest(POPPER_SELECTOR) !== null)
+}
+
 function onClick(e: MouseEvent) {
+  if (showNavControls.value && !isNavOrPopper(e.target))
+    showNavControls.value = false
+
   if (showEditor.value)
     return
 
@@ -59,12 +75,12 @@ if (import.meta.hot) {
 }
 
 const persistNav = computed(() => isScreenVertical.value || showEditor.value)
-const navControlsRef = ref<HTMLDivElement>()
-const showNavControls = ref(false)
 
 watch([persistNav, isDrawing], ([persist, drawing]) => {
   if (persist || drawing)
     showNavControls.value = false
+  else
+    nextTick(navBounds.update)
 })
 
 function onPointerMove(e: PointerEvent) {
@@ -76,27 +92,36 @@ function onPointerMove(e: PointerEvent) {
     return
   }
 
+  if (!navBounds.width.value || !navBounds.height.value)
+    return
+
   if (showNavControls.value) {
-    showNavControls.value = false
+    const inNavRect = e.clientX >= navBounds.left.value
+      && e.clientX <= navBounds.right.value
+      && e.clientY >= navBounds.top.value
+      && e.clientY <= navBounds.bottom.value
+    if (!inNavRect && !isNavOrPopper(e.target) && !navControlsRef.value?.querySelector(OPEN_POPOVER_SELECTOR))
+      showNavControls.value = false
     return
   }
 
-  const container = e.currentTarget as HTMLElement | null
-  if (!container)
-    return
-
-  if (shouldRevealNavControls({
-    clientX: e.clientX,
-    clientY: e.clientY,
-    containerRect: container.getBoundingClientRect(),
-    target: e.target,
-  })) {
+  const dx = e.clientX - navBounds.left.value
+  const dy = navBounds.bottom.value - e.clientY
+  if (
+    dx >= 0 && dx <= NAV_CORNER_TRIGGER_SIZE
+    && dy >= 0 && dy <= NAV_CORNER_TRIGGER_SIZE
+    && !(e.target instanceof Element && e.target.closest(INTERACTIVE_SELECTOR))
+  ) {
     showNavControls.value = true
   }
 }
 
-function onPointerLeave() {
-  showNavControls.value = false
+function onPointerLeave(e: PointerEvent) {
+  if (!showNavControls.value)
+    return
+
+  if (!isNavOrPopper(e.relatedTarget) && !navControlsRef.value?.querySelector(OPEN_POPOVER_SELECTOR))
+    showNavControls.value = false
 }
 
 const SideEditor = shallowRef<any>()
@@ -146,10 +171,10 @@ const contentStyle = computed(() => {
         <div
           v-if="!isPrintMode"
           ref="navControlsRef"
-          class="absolute bottom-0 left-0 transition-opacity duration-300"
+          class="absolute bottom-0 left-0 transition duration-300"
           :class="[
             persistNav
-              ? 'opacity-100 max-w-full'
+              ? '!opacity-100 right-0'
               : [
                 'p-2 focus-within:opacity-100 focus-visible:opacity-100',
                 showNavControls
