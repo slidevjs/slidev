@@ -16,6 +16,8 @@ import MarkdownItShiki from './shiki'
 import MarkdownItSlotSugar from './slot-sugar'
 import MarkdownItSnippet from './snippet'
 
+const RE_TASK_LIST_MARKER = /^ *\[[\sx]\] /i
+
 export async function useMarkdownItPlugins(
   md: MarkdownExit,
   options: ResolvedSlidevOptions,
@@ -36,8 +38,34 @@ export async function useMarkdownItPlugins(
     md.use(MarkdownItKatex, katexOptions)
   md.use(MarkdownItVDrag, markdownTransformMap)
   md.use(MarkdownItSlotSugar)
-  if (config.comark || config.mdc)
+  if (config.comark || config.mdc) {
     md.use(MarkdownItComark)
+    const taskListTokenLists = new WeakSet<object>()
+    md.core.ruler.before('inline', 'slidev_task_list_mdc_guard', (state) => {
+      const { tokens } = state
+      for (let i = 2; i < tokens.length; i++) {
+        if (
+          tokens[i].type === 'inline'
+          && tokens[i - 1].type === 'paragraph_open'
+          && tokens[i - 2].type === 'list_item_open'
+          && RE_TASK_LIST_MARKER.test(tokens[i].content)
+        ) {
+          taskListTokenLists.add(tokens[i].children ??= [])
+        }
+      }
+    })
+    md.inline.ruler.before('text', 'slidev_task_list_marker', (state, silent) => {
+      if (state.pos !== 0 || !taskListTokenLists.has(state.tokens))
+        return false
+      const match = RE_TASK_LIST_MARKER.exec(state.src)
+      if (!match)
+        return false
+      if (!silent)
+        state.pending += match[0]
+      state.pos += match[0].length
+      return true
+    })
+  }
   md.use(MarkdownItStyleScoped)
   md.use(MarkdownItGitHubAlerts as any)
 }
