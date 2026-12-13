@@ -361,17 +361,17 @@ test.describe('Basic', () => {
   })
 
   test('v-switch open-ended range', async ({ page }) => {
-    const visibleTargets = page.locator('#slideshow .slidev-page-22 .cy-vswitch-open-ended .slidev-vclick-target:not(.slidev-vclick-hidden):not(.slidev-vclick-display-none)')
+    const visibleTargets = page.locator('#slideshow .slidev-page-31 .cy-vswitch-open-ended .slidev-vclick-target:not(.slidev-vclick-hidden):not(.slidev-vclick-display-none)')
 
-    await goPage(page, 22)
-    await expect(page.locator('#slideshow .slidev-page-22 .cy-vswitch-total')).toHaveText('4')
+    await goPage(page, 31)
+    await expect(page.locator('#slideshow .slidev-page-31 .cy-vswitch-total')).toHaveText('4')
     await expectJoinedText(visibleTargets, 'Initial')
 
     const steps: [string, string][] = [
-      ['/22?clicks=1', 'Intermediate'],
-      ['/22?clicks=2', 'Final'],
-      ['/22?clicks=3', 'FinalAfter 1'],
-      ['/22?clicks=4', 'FinalAfter 1After 2'],
+      ['/31?clicks=1', 'Intermediate'],
+      ['/31?clicks=2', 'Final'],
+      ['/31?clicks=3', 'FinalAfter 1'],
+      ['/31?clicks=4', 'FinalAfter 1After 2'],
     ]
 
     for (const [url, text] of steps) {
@@ -382,11 +382,11 @@ test.describe('Basic', () => {
 
     // Advances to the next slide without extra clicks
     await rightArrow(page)
-    await expect(page).toHaveURL('/23')
+    await expect(page).toHaveURL('/32')
 
     // Backward navigation restores exact state at each step
     for (const [url, text] of [...steps].reverse().concat([
-      ['/22', 'Initial'],
+      ['/31', 'Initial'],
     ])) {
       await page.keyboard.press('ArrowLeft')
       await expect(page).toHaveURL(url)

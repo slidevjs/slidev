@@ -281,8 +281,109 @@ dragPos:
 <svg id="drag-svg" viewBox="0 0 100 50" v-drag="[650,150,100,NaN]"><rect width="80" height="35" fill="red" /></svg>
 
 ---
+routeAlias: image-left-30
+layout: image-left
+image:
+  src: '#2563eb'
+  width: 30%
+---
 
-# Page 22
+# Image left
+
+---
+routeAlias: image-right-30
+layout: image-right
+image:
+  src: '#2563eb'
+  width: 30%
+---
+
+# Image right
+
+---
+routeAlias: image-left-default
+layout: image-left
+image: '#2563eb'
+---
+
+# Image left with default width
+
+---
+routeAlias: image-right-default
+layout: image-right
+image: '#2563eb'
+---
+
+# Image right with default width
+
+---
+routeAlias: image-left-320px
+layout: image-left
+image:
+  src: '#2563eb'
+  width: 320px
+---
+
+# Image left with fixed width
+
+---
+routeAlias: image-right-320px
+layout: image-right
+image:
+  src: '#2563eb'
+  width: 320px
+---
+
+# Image right with fixed width
+
+---
+routeAlias: image-left-options
+layout: image-left
+class: custom-content-col
+image:
+  src: '#2563eb'
+  width: 30%
+  height: 240px
+  class: custom-image-box
+  style:
+    opacity: 0.5
+    borderRadius: 12px
+---
+
+# Image left with object options
+
+---
+routeAlias: image-right-string-style
+layout: image-right
+class: custom-content-col
+image:
+  src: '#2563eb'
+  width: 300
+  height: 200
+  class: custom-image-box
+  style: 'opacity: 0.6; border-radius: 16px'
+---
+
+# Image right with string style
+
+---
+routeAlias: image-options
+layout: image
+image:
+  src: '#2563eb'
+  width: 480px
+  height: 280px
+  class: custom-image-root
+  style:
+    opacity: 0.75
+    borderRadius: 10px
+---
+
+# Image layout with object options
+
+---
+
+# Page 31
 
 <div class="cy-vswitch-open-ended">
   <v-switch>
@@ -297,6 +398,6 @@ dragPos:
 
 ---
 
-# Page 23
+# Page 32
 
 End
