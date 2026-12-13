@@ -14,7 +14,7 @@ import type { MarkdownExit, RuleBlock, Token } from 'markdown-exit'
 import katex from 'katex'
 import { escapeVueInCode, normalizeRangeStr } from './utils'
 
-const RE_KATEX_BLOCK_INFO = /^\{([\w*,|-]+)\}\s*(\{[^}]*\})?/
+const RE_KATEX_BLOCK_INFO = /^\{(\s*(?:all|none|hide|\*|\d+(?:-\d*)?)(?:\s*[,;|]\s*(?:all|none|hide|\*|\d+(?:-\d*)?))*\s*)\}(?:\s*(\{[^}]*\}))?$/
 
 // Test if potential opening or closing delimiter
 // Assumes that there is a "$" at state.src[pos]
@@ -44,11 +44,36 @@ function isValidDelim(state: any, pos: number) {
   }
 }
 
+// A "$" inside a Vue interpolation such as {{$page}} is part of the expression,
+// not an inline math delimiter. See https://github.com/slidevjs/slidev/issues/2896
+function isInsideVueInterpolation(src: string, pos: number) {
+  const open = src.lastIndexOf('{{', pos - 1)
+  if (open === -1)
+    return false
+  const closeBefore = src.lastIndexOf('}}', pos - 1)
+  if (closeBefore > open)
+    return false
+  const closeAfter = src.indexOf('}}', pos + 1)
+  if (closeAfter === -1)
+    return false
+  // Only treat simple interpolations as Vue expressions. If the text between
+  // the braces itself contains braces, it may be LaTeX grouping instead.
+  const inner = src.slice(open + 2, closeAfter)
+  return !inner.includes('{') && !inner.includes('}')
+}
+
 function math_inline(state: any, silent: boolean) {
   let match, token, res, pos
 
   if (state.src[state.pos] !== '$')
     return false
+
+  if (isInsideVueInterpolation(state.src, state.pos)) {
+    if (!silent)
+      state.pending += '$'
+    state.pos += 1
+    return true
+  }
 
   res = isValidDelim(state, state.pos)
   if (!res.can_open) {
@@ -72,7 +97,7 @@ function math_inline(state: any, silent: boolean) {
     while (state.src[pos] === '\\') pos -= 1
 
     // Even number of escapes, potential closing delimiter found
-    if (((match - pos) % 2) === 1)
+    if (((match - pos) % 2) === 1 && !isInsideVueInterpolation(state.src, match))
       break
     match += 1
   }
@@ -170,11 +195,17 @@ const math_block: RuleBlock = function (state, start, end, silent) {
     token.content = firstLine
   }
   else {
-    token.info = firstLine
-    token.content = state.getLines(start + 1, next, state.tShift[start], true)
-      + (lastLine && lastLine.trim()
-        ? lastLine
-        : '')
+    const isBlockInfo = !firstLine || RE_KATEX_BLOCK_INFO.test(firstLine)
+    token.info = isBlockInfo
+      ? firstLine
+      : ''
+    token.content = (isBlockInfo
+      ? ''
+      : `${firstLine}\n`)
+    + state.getLines(start + 1, next, state.tShift[start], true)
+    + (lastLine && lastLine.trim()
+      ? lastLine
+      : '')
   }
 
   token.map = [start, state.line]

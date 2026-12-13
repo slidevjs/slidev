@@ -22,10 +22,12 @@ export async function resolveOptions(
 ): Promise<ResolvedSlidevOptions> {
   const entry = await resolveEntry(entryOptions.entry)
   const rootsInfo = await getRoots(entry)
+  const userProjectRoot = rootsInfo.userProjectRoot ?? rootsInfo.userRoot
   const initialLoaded = await parser.load(
     {
       userRoot: rootsInfo.userRoot,
       roots: [rootsInfo.userRoot],
+      setupRoots: uniq([userProjectRoot, rootsInfo.userRoot]),
       allowedRoots: uniq([rootsInfo.userWorkspaceRoot, rootsInfo.userRoot]),
     },
     entry,
@@ -53,10 +55,21 @@ export async function resolveOptions(
     ...addonRoots,
     rootsInfo.userRoot,
   ])
+  // `setup/*` filenames belong to Slidev, so they are also read from the
+  // project root. Without this, every `setup/*` hook is silently skipped when
+  // the entry markdown lives in a subdirectory, because `userRoot` is the
+  // entry's own directory. See #2603.
+  const setupRoots = uniq([
+    ...themeRoots,
+    ...addonRoots,
+    userProjectRoot,
+    rootsInfo.userRoot,
+  ])
   const loaded = await parser.load(
     {
       userRoot: rootsInfo.userRoot,
       roots,
+      setupRoots,
       allowedRoots: uniq([rootsInfo.userWorkspaceRoot, ...roots]),
     },
     entry,
@@ -88,6 +101,7 @@ export async function resolveOptions(
     themeRoots,
     addonRoots,
     roots,
+    setupRoots,
   })
 
   const data: SlidevData = {
@@ -107,6 +121,7 @@ export async function resolveOptions(
     themeRoots,
     addonRoots,
     roots,
+    setupRoots,
   }
 
   return {
@@ -122,10 +137,17 @@ export async function createDataUtils(resolved: Omit<ResolvedSlidevOptions, 'uti
   let _layouts_cache_time = 0
   let _layouts_cache: Promise<Record<string, string>> | null = null
 
+  const setupRoots = resolved.setupRoots ?? resolved.roots
+  const [shikiUtils, katexOptions, indexHtml] = await Promise.all([
+    setupShiki(setupRoots),
+    setupKatex(setupRoots),
+    setupIndexHtml(resolved),
+  ])
+
   return {
-    ...await setupShiki(resolved.roots),
-    katexOptions: await setupKatex(resolved.roots),
-    indexHtml: await setupIndexHtml(resolved),
+    ...shikiUtils,
+    katexOptions,
+    indexHtml,
     define: getDefine(resolved),
     iconsResolvePath: [resolved.clientRoot, ...resolved.roots].reverse(),
     isMonacoTypesIgnored: pkg => monacoTypesIgnorePackagesMatches.some(i => i.test(pkg)),
@@ -175,6 +197,7 @@ function getDefine(options: Omit<ResolvedSlidevOptions, 'utils'>): Record<string
       __SLIDEV_FEATURE_BROWSER_EXPORTER__: matchMode(options.data.config.browserExporter),
       __SLIDEV_FEATURE_WAKE_LOCK__: matchMode(options.data.config.wakeLock),
       __SLIDEV_FEATURE_PWA__: matchMode(options.data.config.pwa),
+      __SLIDEV_FEATURE_MONACO_TYPES_CDN__: options.data.config.monacoTypesSource === 'cdn',
       __SLIDEV_HAS_SERVER__: options.mode !== 'build',
     },
     (v, k) => [
