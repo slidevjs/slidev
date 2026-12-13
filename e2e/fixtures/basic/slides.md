@@ -380,3 +380,24 @@ image:
 ---
 
 # Image layout with object options
+
+---
+
+# Page 31
+
+<div class="cy-vswitch-open-ended">
+  <v-switch>
+    <template #0>Initial</template>
+    <template #1>Intermediate</template>
+    <template #2->Final</template>
+  </v-switch>
+  <div v-click>After 1</div>
+  <div v-click="'+1'">After 2</div>
+</div>
+<div class="cy-vswitch-total">{{ $nav.clicksTotal }}</div>
+
+---
+
+# Page 32
+
+End

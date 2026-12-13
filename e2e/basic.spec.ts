@@ -359,4 +359,38 @@ test.describe('Basic', () => {
     await expect(nextPage9).not.toHaveClass(/slidev-page-active/)
     await expect(page.locator('.grid-section.next .slidev-page-active')).toHaveCount(0)
   })
+
+  test('v-switch open-ended range', async ({ page }) => {
+    const visibleTargets = page.locator('#slideshow .slidev-page-31 .cy-vswitch-open-ended .slidev-vclick-target:not(.slidev-vclick-hidden):not(.slidev-vclick-display-none)')
+
+    await goPage(page, 31)
+    await expect(page.locator('#slideshow .slidev-page-31 .cy-vswitch-total')).toHaveText('4')
+    await expectJoinedText(visibleTargets, 'Initial')
+
+    const steps: [string, string][] = [
+      ['/31?clicks=1', 'Intermediate'],
+      ['/31?clicks=2', 'Final'],
+      ['/31?clicks=3', 'FinalAfter 1'],
+      ['/31?clicks=4', 'FinalAfter 1After 2'],
+    ]
+
+    for (const [url, text] of steps) {
+      await rightArrow(page)
+      await expect(page).toHaveURL(url)
+      await expectJoinedText(visibleTargets, text)
+    }
+
+    // Advances to the next slide without extra clicks
+    await rightArrow(page)
+    await expect(page).toHaveURL('/32')
+
+    // Backward navigation restores exact state at each step
+    for (const [url, text] of [...steps].reverse().concat([
+      ['/31', 'Initial'],
+    ])) {
+      await page.keyboard.press('ArrowLeft')
+      await expect(page).toHaveURL(url)
+      await expectJoinedText(visibleTargets, text)
+    }
+  })
 })
