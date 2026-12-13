@@ -4,7 +4,6 @@ import type { ResolvedSlidevUtils, ShikiContext, ShikiSetupReturn } from '@slide
 import type { LanguageInput, ThemeInput, ThemeRegistrationAny } from 'shiki'
 import { objectMap } from '@antfu/utils'
 import { red, yellow } from 'ansis'
-import { bundledLanguages, bundledThemes } from 'shiki'
 
 export const shikiContext: ShikiContext = {
   /** @deprecated */
@@ -13,7 +12,13 @@ export const shikiContext: ShikiContext = {
   },
 }
 
-export function resolveShikiOptions(options: (ShikiSetupReturn | void)[]) {
+export function resolveShikiOptions(
+  options: (ShikiSetupReturn | void)[],
+  bundled: {
+    bundledLanguages?: Record<string, LanguageInput>
+    bundledThemes?: Record<string, ThemeInput>
+  } = {},
+) {
   const mergedOptions: Record<string, any> = Object.assign({}, ...options)
 
   if ('theme' in mergedOptions && 'themes' in mergedOptions)
@@ -37,9 +42,11 @@ export function resolveShikiOptions(options: (ShikiSetupReturn | void)[]) {
     mergedOptions.defaultColor = false
 
   const themeOption = extractThemeName(mergedOptions.theme) || extractThemeNames(mergedOptions.themes || {})
-  const themeNames = typeof themeOption === 'string' ? [themeOption] : Object.values(themeOption)
+  const themeNames = typeof themeOption === 'string'
+    ? [themeOption]
+    : Object.values(themeOption)
 
-  const themeInput: Record<string, ThemeInput> = Object.assign({}, bundledThemes)
+  const themeInput: Record<string, ThemeInput> = Object.assign({}, bundled.bundledThemes)
   if (typeof mergedOptions.theme === 'object' && mergedOptions.theme?.name) {
     themeInput[mergedOptions.theme.name] = mergedOptions.theme
   }
@@ -51,8 +58,15 @@ export function resolveShikiOptions(options: (ShikiSetupReturn | void)[]) {
     }
   }
 
-  const languageNames = new Set<string>(['markdown', 'vue', 'javascript', 'typescript', 'html', 'css'])
-  const languageInput: Record<string, LanguageInput> = Object.assign({}, bundledLanguages)
+  const languageNames = new Set<string>([
+    'markdown',
+    'vue',
+    'javascript',
+    'typescript',
+    'html',
+    'css',
+  ])
+  const languageInput: Record<string, LanguageInput> = Object.assign({}, bundled.bundledLanguages)
   for (const option of options) {
     const langs = option?.langs
     if (langs == null)

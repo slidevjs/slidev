@@ -26,10 +26,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Use Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
           cache: pnpm
@@ -40,7 +40,7 @@ jobs:
       - name: Install
         run: nci
         env:
-          CYPRESS_INSTALL_BINARY: 0
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
 
       - name: Build
         run: nr build
@@ -49,7 +49,7 @@ jobs:
         run: node ./scripts/pack.mjs /tmp/slidev-pkgs
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: slidev-packages
           path: /tmp/slidev-pkgs
@@ -73,10 +73,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup PNPM
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Use Node.js lts/*
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
           cache: pnpm
@@ -95,7 +95,7 @@ jobs:
         run: nci
 
       - name: Download artifacts
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: slidev-packages
           path: /tmp/slidev-pkgs
@@ -132,14 +132,15 @@ jobs:
         run: pnpm build
         working-directory: ../temp/slidev-project
 
-      - name: E2E Smoke Test
-        uses: cypress-io/github-action@09090944bd8aaa2a517cefb6e38bf1aae336b42b # v7.4.3
+      - name: Install Playwright browsers for E2E
         if: ${{ matrix.os != 'windows-latest' }}
-        with:
-          install-command: echo
-          build: echo
-          start: pnpm --dir ../temp/slidev-project dev --port 3041
-          spec: cypress/e2e/examples/smoke.spec.ts
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: E2E Smoke Test
+        if: ${{ matrix.os != 'windows-latest' }}
+        env:
+          PLAYWRIGHT_SERVER_COMMAND: pnpm --dir ../temp/slidev-project dev --port 3041
+        run: pnpm exec playwright test e2e/smoke.spec.ts
 
       # Global-mode tests are exercised against npm only. pnpm v11 isolates
       # each top-level `pnpm add -g <pkg>` into its own install group whose
@@ -155,21 +156,10 @@ jobs:
         if: ${{ matrix.pm == 'npm' }}
 
       - name: Create slide file
-        run: pnpm --package=cpy-cli dlx cpy ./packages/slidev/template.md ../temp/
-          --flat
+        run: pnpm --package=cpy-cli dlx cpy ./packages/slidev/template.md ../temp/ --flat
         if: ${{ matrix.pm == 'npm' }}
 
       - name: Test build command in global mode
         run: slidev build template.md
         if: ${{ matrix.pm == 'npm' }}
         working-directory: ../temp
-      # Commented out because it's not working
-      # - name: E2E test in global mode
-      #   uses: cypress-io/github-action@v7
-      #   if: ${{ matrix.os != 'windows' }}
-      #   with:
-      #     project: ${{ github.workspace }}
-      #     install-command: echo
-      #     build: echo
-      #     start: ${{ 'bash -c "slidev ../template.md"' }}
-      #     spec: cypress/e2e/examples/noError.spec.ts

@@ -17,6 +17,15 @@ Web-based slides maker built on Vite, Vue, and Markdown.
 - Export to PDF, PPTX, or host as SPA
 - Code walkthroughs for developer talks or workshops
 
+## Prerequisites
+
+Slidev is a Node.js project. Before creating or running a deck, check that the machine has:
+
+- **Node.js >= 22.12.0**: `node -v`. If it is missing or older, install the LTS release from https://nodejs.org or use a version manager such as `nvm` or `fnm`.
+- **pnpm** (recommended package manager): `pnpm -v`. If it is missing, run `npm i -g pnpm` or `corepack enable`. npm, yarn, and bun also work; replace `pnpm` in the commands below.
+
+Do not assume a development setup exists. If either check fails, walk the user through the installation before running any Slidev command.
+
 ## Quick Start
 
 ```bash
@@ -26,7 +35,32 @@ pnpm run build        # Build static SPA
 pnpm run export       # Export to PDF (requires playwright-chromium)
 ```
 
-**Verify**: After `pnpm run dev`, confirm slides load at `http://localhost:3030`. After `pnpm run export`, check the output PDF exists in the project root.
+Use the existing project's scripts and package manager. Read the dev server's reported URL; port 3030 is the default, but another port may be selected.
+
+## Authoring and Preview
+
+Preserve an existing deck's theme and conventions when making focused edits. Choose the composition and tools that serve the material; built-in layouts are starting points, and custom Vue components, layouts, and CSS can extend them.
+
+Load references for the features you need:
+
+- Visual composition: [image layouts](references/core-layouts.md#image-layouts), [custom layouts](references/core-layouts.md#custom-layouts), [fonts](references/core-headmatter.md#fonts), [theme configuration](references/core-headmatter.md#theme--appearance), [scoped CSS](references/style-scoped.md), and [custom Vue components](references/core-components.md#custom-components). Put custom Vue components in `components/` and local images in `public/`, referenced as `/image.png`.
+- Explanations and interaction: [click reveals](references/core-animations.md), [Magic Move](references/code-magic-move.md), [Mermaid](references/diagram-mermaid.md), or [runnable code](references/editor-monaco-run.md), as appropriate.
+- Delivery: [exporting](references/core-exporting.md) for PDF/PPTX/images; [hosting](references/core-hosting.md) when publishing a web presentation is requested.
+
+Use available browser tools, including an agent's built-in browser when available, to review the rendered slides and relevant click states. After editing, inspect the hot-reloaded result and refine the affected slides. [MCP navigation](references/tool-mcp.md) can select a slide and click state, but does not capture its appearance. Without browser tools, inspect exported slide images with available image tools and state any checks that remain unavailable.
+
+When export is requested, inspect the exported artifact too; see [exporting](references/core-exporting.md) for format-specific checks and limitations.
+
+## Reference Loading Guidance
+
+This file is an index. For non-trivial decks, load the relevant files from `references/` before writing or editing slides. In particular:
+
+- Dense generated slides, large diagrams, wide tables, or long code: [layout-content-fit](references/layout-content-fit.md), [layout-transform](references/layout-transform.md), [layout-zoom](references/layout-zoom.md), and [code-max-height](references/code-max-height.md)
+- Mermaid diagrams: [diagram-mermaid](references/diagram-mermaid.md) plus [layout-content-fit](references/layout-content-fit.md)
+- Export behavior: [core-exporting](references/core-exporting.md), [build-pdf](references/build-pdf.md), and [core-hosting](references/core-hosting.md)
+- Advanced Markdown syntax: [core-syntax](references/core-syntax.md), [syntax-comark](references/syntax-comark.md), and [syntax-block-frontmatter](references/syntax-block-frontmatter.md)
+
+When creating slides for export, treat a successful build as necessary but not sufficient. Check that visible content fits the slide canvas and remains readable in the browser or exported artifact.
 
 ## Basic Syntax
 
@@ -101,6 +135,7 @@ Presenter notes go here
 | Feature | Usage | Reference |
 |---------|-------|-----------|
 | Canvas size | `canvasWidth`, `aspectRatio` | [layout-canvas-size](references/layout-canvas-size.md) |
+| Content fit | Split dense slides, constrain overflow, verify exports | [layout-content-fit](references/layout-content-fit.md) |
 | Zoom slide | `zoom: 0.8` | [layout-zoom](references/layout-zoom.md) |
 | Scale elements | `<Transform :scale="0.5">` | [layout-transform](references/layout-transform.md) |
 | Layout slots | `::right::`, `::default::` | [layout-slots](references/layout-slots.md) |
@@ -148,7 +183,7 @@ Presenter notes go here
 | OG image | `seoMeta.ogImage` or `og-image.png` | [build-og-image](references/build-og-image.md) |
 | SEO tags | `seoMeta:` | [build-seo-meta](references/build-seo-meta.md) |
 
-**Export prerequisite**: `pnpm add -D playwright-chromium` is required for PDF/PPTX/PNG export. If export fails with a browser error, install this dependency first.
+**Export prerequisite**: CLI export uses `playwright-chromium`. If it is missing, add it using the project's package manager. For browser launch, timeout, or rendering errors, diagnose the reported cause; see [export troubleshooting](references/core-exporting.md#troubleshooting).
 
 ### Editor & Tools
 

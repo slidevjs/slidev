@@ -35,14 +35,24 @@ export async function resolveOptions(
 
   // Load theme data first, because it may affect the config
   let themeRaw = entryOptions.theme || initialLoaded.headmatter.theme as string | null | undefined
-  themeRaw = themeRaw === null ? 'none' : (themeRaw || 'default')
+  themeRaw = themeRaw === null
+    ? 'none'
+    : (themeRaw || 'default')
   const [theme, themeRoot] = await resolveTheme(themeRaw, entry)
-  const themeRoots = themeRoot ? [themeRoot] : []
-  const themeMeta = themeRoot ? await getThemeMeta(theme, themeRoot) : undefined
+  const themeRoots = themeRoot
+    ? [themeRoot]
+    : []
+  const themeMeta = themeRoot
+    ? await getThemeMeta(theme, themeRoot)
+    : undefined
 
   const initialConfig = parser.resolveConfig(initialLoaded.headmatter, themeMeta, entryOptions.entry)
   const addonRoots = await resolveAddons(initialConfig.addons)
-  const roots = uniq([...themeRoots, ...addonRoots, rootsInfo.userRoot])
+  const roots = uniq([
+    ...themeRoots,
+    ...addonRoots,
+    rootsInfo.userRoot,
+  ])
   const loaded = await parser.load(
     {
       userRoot: rootsInfo.userRoot,
@@ -112,10 +122,16 @@ export async function createDataUtils(resolved: Omit<ResolvedSlidevOptions, 'uti
   let _layouts_cache_time = 0
   let _layouts_cache: Promise<Record<string, string>> | null = null
 
+  const [shikiUtils, katexOptions, indexHtml] = await Promise.all([
+    setupShiki(resolved.roots),
+    setupKatex(resolved.roots),
+    setupIndexHtml(resolved),
+  ])
+
   return {
-    ...await setupShiki(resolved.roots),
-    katexOptions: await setupKatex(resolved.roots),
-    indexHtml: await setupIndexHtml(resolved),
+    ...shikiUtils,
+    katexOptions,
+    indexHtml,
     define: getDefine(resolved),
     iconsResolvePath: [resolved.clientRoot, ...resolved.roots].reverse(),
     isMonacoTypesIgnored: pkg => monacoTypesIgnorePackagesMatches.some(i => i.test(pkg)),
@@ -165,8 +181,12 @@ function getDefine(options: Omit<ResolvedSlidevOptions, 'utils'>): Record<string
       __SLIDEV_FEATURE_BROWSER_EXPORTER__: matchMode(options.data.config.browserExporter),
       __SLIDEV_FEATURE_WAKE_LOCK__: matchMode(options.data.config.wakeLock),
       __SLIDEV_FEATURE_PWA__: matchMode(options.data.config.pwa),
+      __SLIDEV_FEATURE_MONACO_TYPES_CDN__: options.data.config.monacoTypesSource === 'cdn',
       __SLIDEV_HAS_SERVER__: options.mode !== 'build',
     },
-    (v, k) => [v, JSON.stringify(k)],
+    (v, k) => [
+      v,
+      JSON.stringify(k),
+    ],
   )
 }

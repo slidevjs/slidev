@@ -37,7 +37,12 @@ export default defineConfig({
         './node_modules/@slidev/client/builtin',
       ],
       extensions: ['vue', 'md'],
-      include: [/\.vue$/, /\.vue\?vue/, /\.md$/, /\.md\?vue/],
+      include: [
+        /\.vue$/,
+        /\.vue\?vue/,
+        /\.md$/,
+        /\.md\?vue/,
+      ],
       resolvers: [
         IconsResolver({
           prefix: '',
@@ -49,6 +54,13 @@ export default defineConfig({
     }),
     Inspect(),
     UnoCSS(),
-    groupIconVitePlugin(),
+    groupIconVitePlugin({
+      customIcon: {
+        vlt: {
+          light: 'vscode-icons:file-type-light-vlt',
+          dark: 'vscode-icons:file-type-vlt',
+        },
+      },
+    }),
   ],
 })

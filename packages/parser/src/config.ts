@@ -26,6 +26,7 @@ export function getDefaultConfig(): SlidevConfig {
     lineNumbers: false,
     colorSchema: 'auto',
     routerMode: 'history',
+    advanceDebounce: 0,
     aspectRatio: 16 / 9,
     canvasWidth: 980,
     exportFilename: '',
@@ -115,8 +116,15 @@ export function resolveConfig(headmatter: any, themeMeta: SlidevThemeMeta = {}, 
   if (config.highlighter === 'prism')
     throw new Error(`[slidev] "prism" support has been dropped. Please use "highlighter: shiki" instead`)
 
-  if (config.colorSchema !== 'dark' && config.colorSchema !== 'light')
+  if (![
+    'dark',
+    'light',
+    'auto',
+    'light dark',
+    'dark light',
+  ].includes(config.colorSchema)) {
     config.colorSchema = 'auto'
+  }
   if (themeColorSchema && config.colorSchema === 'auto')
     config.colorSchema = themeColorSchema
 
@@ -141,7 +149,7 @@ export function verifyConfig(
     : undefined
 
   if (themeColorSchema && config.colorSchema !== themeColorSchema)
-    warn(`Color schema "${config.colorSchema}" does not supported by the theme`)
+    warn(`Color schema "${config.colorSchema}" is not supported by the theme`)
 
   if (themeHightlighter && config.highlighter !== themeHightlighter)
     warn(`Syntax highlighter "${config.highlighter}" does not supported by the theme`)
@@ -157,6 +165,7 @@ export function resolveFonts(fonts: FontOptions = {}): ResolvedFontOptions {
     fallbacks = true,
     italic = false,
     provider = 'google',
+    body = 'sans',
   } = fonts
   let sans = toArray(fonts.sans).flatMap(i => i.split(',')).map(i => i.trim())
   let serif = toArray(fonts.serif).flatMap(i => i.split(',')).map(i => i.trim())
@@ -168,7 +177,12 @@ export function resolveFonts(fonts: FontOptions = {}): ResolvedFontOptions {
   const webfonts = fonts.webfonts
     ? fonts.webfonts
     : fallbacks
-      ? uniq([...sans, ...serif, ...mono, ...custom]).filter(i => !local.includes(i))
+      ? uniq([
+          ...sans,
+          ...serif,
+          ...mono,
+          ...custom,
+        ]).filter(i => !local.includes(i))
       : []
 
   function toQuoted(font: string) {
@@ -221,6 +235,7 @@ export function resolveFonts(fonts: FontOptions = {}): ResolvedFontOptions {
     sans,
     serif,
     mono,
+    body,
     webfonts,
     provider,
     local,
@@ -240,7 +255,9 @@ function resolveDrawings(options: DrawingsOptions = {}, filepath?: string): Reso
   const persistPath = typeof persist === 'string'
     ? persist
     : persist
-      ? `.slidev/drawings${filepath ? `/${filepath.match(RE_FILENAME_STEM)?.[1]}` : ''}`
+      ? `.slidev/drawings${filepath
+        ? `/${filepath.match(RE_FILENAME_STEM)?.[1]}`
+        : ''}`
       : false
 
   return {

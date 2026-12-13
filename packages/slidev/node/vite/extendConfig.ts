@@ -11,6 +11,9 @@ const RE_SLIDEV_CLIENT = /^@slidev\/client$/
 const RE_SLIDEV_CLIENT_SUBPATH = /^@slidev\/client\/(.*)/
 const RE_SLIDEV_VIRTUAL = /^#slidev\/(.*)/
 const RE_MONACO_EDITOR = /\/monaco-editor(?:-core)?\//
+const RE_UNPLUGIN_ICONS = /^~icons\//
+const RE_VUE_MODULES = /\/node_modules\/(?:@vue\/|vue\/)/
+const RE_FILE_SAVER = /\/node_modules\/file-saver\//
 
 const INCLUDE_GLOBAL = [
   '@fix-webm-duration/fix',
@@ -23,8 +26,6 @@ const INCLUDE_GLOBAL = [
   'pptxgenjs',
   'ansis',
 ]
-
-const INCLUDE_LOCAL = INCLUDE_GLOBAL.map(i => `@slidev/cli > @slidev/client > ${i}`)
 
 // @keep-sorted
 const EXCLUDE_GLOBAL = [
@@ -60,21 +61,33 @@ const EXCLUDE_GLOBAL = [
 
 const EXCLUDE_LOCAL = EXCLUDE_GLOBAL
 
-const ASYNC_MODULES = [
-  'file-saver',
-  'vue',
-  '@vue',
-]
-
 export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
   const resolveClientDep = createResolve({
     // Same as Vite's default resolve conditions
-    conditions: ['import', 'module', 'browser', 'default', options.mode === 'build' ? 'production' : 'development'],
+    conditions: [
+      'import',
+      'module',
+      'browser',
+      'default',
+      options.mode === 'build'
+        ? 'production'
+        : 'development',
+    ],
     url: pathToFileURL(options.clientRoot),
   })
   return {
     name: 'slidev:config',
     async config(config) {
+      const includeDeps = INCLUDE_GLOBAL.filter((dep) => {
+        if ((dep === 'typescript' || dep === '@typescript/ata') && !options.data.features.monaco)
+          return false
+        if ((dep === 'recordrtc' || dep === '@fix-webm-duration/fix') && options.utils.define.__SLIDEV_FEATURE_RECORD__ !== 'true')
+          return false
+        if (dep === 'pptxgenjs' && options.utils.define.__SLIDEV_FEATURE_BROWSER_EXPORTER__ !== 'true')
+          return false
+        return true
+      })
+
       const injection: UserConfig = {
         define: options.utils.define,
         resolve: {
@@ -108,12 +121,12 @@ export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
         optimizeDeps: isInstalledGlobally.value
           ? {
               exclude: EXCLUDE_GLOBAL,
-              include: INCLUDE_GLOBAL,
+              include: includeDeps,
             }
           : {
               // We need to specify the full deps path for non-hoisted modules
               exclude: EXCLUDE_LOCAL,
-              include: INCLUDE_LOCAL,
+              include: includeDeps.map(i => `@slidev/cli > @slidev/client > ${i}`),
             },
         css: {
           postcss: {
@@ -138,12 +151,13 @@ export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
         },
         publicDir: join(options.userRoot, 'public'),
         build: {
-          rollupOptions: {
+          rolldownOptions: {
             output: {
+              strictExecutionOrder: true,
               chunkFileNames(chunkInfo) {
                 const DEFAULT = 'assets/[name]-[hash].js'
 
-                // Already handled in manualChunks
+                // Already handled in codeSplitting
                 if (chunkInfo.name.includes('/'))
                   return DEFAULT
 
@@ -157,27 +171,36 @@ export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
 
                 return DEFAULT
               },
-              manualChunks(id) {
-                if (id.startsWith('/@slidev-monaco-types/') || id.includes('/@slidev/monaco-types') || id.endsWith('?monaco-types&raw'))
-                  return 'monaco/bundled-types'
-                if (id.includes('/shiki/') || id.includes('/@shikijs/'))
-                  return `modules/shiki`
-                if (id.startsWith('~icons/'))
-                  return 'modules/unplugin-icons'
-                // It seems that moving slides out will breaks the production build
-                // Would need to find a better way to handle this
-                // const slideMatch = id.match(/\/@slidev\/slides\/(\d+)/)
-                // if (slideMatch && !id.includes('.frontmatter'))
-                //   return `slides/${slideMatch[1]}`
-
-                const matchedAsyncModule = ASYNC_MODULES.find(i => id.includes(`/node_modules/${i}`))
-                if (matchedAsyncModule)
-                  return `modules/${matchedAsyncModule.replace('@', '').replace('/', '-')}`
+              codeSplitting: {
+                groups: [
+                  {
+                    name: 'monaco/bundled-types',
+                    test: id => id.startsWith('/@slidev-monaco-types/') || id.includes('/@slidev/monaco-types') || id.endsWith('?monaco-types&raw'),
+                    includeDependenciesRecursively: false,
+                  },
+                  {
+                    name: 'modules/unplugin-icons',
+                    test: RE_UNPLUGIN_ICONS,
+                    includeDependenciesRecursively: false,
+                  },
+                  {
+                    name: 'modules/vue',
+                    test: RE_VUE_MODULES,
+                    includeDependenciesRecursively: false,
+                  },
+                  {
+                    name: 'modules/file-saver',
+                    test: RE_FILE_SAVER,
+                    includeDependenciesRecursively: false,
+                  },
+                ],
               },
             },
           },
         },
-        cacheDir: isInstalledGlobally.value ? join(options.cliRoot, 'node_modules/.vite') : undefined,
+        cacheDir: isInstalledGlobally.value
+          ? join(options.cliRoot, 'node_modules/.vite')
+          : undefined,
       }
 
       function isSlidevClient(id: string) {
@@ -197,6 +220,16 @@ export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
       return () => {
         server.middlewares.use(async (req, res, next) => {
           if (req.url === '/index.html') {
+            let html: string
+            try {
+              // Inject `/@vite/client` and run other plugins' `transformIndexHtml` hooks.
+              // Vite 8 relies on `/@vite/client` to install `define` globals in the browser.
+              html = await server.transformIndexHtml(req.url, options.utils.indexHtml, req.originalUrl)
+            }
+            catch (e) {
+              return next(e)
+            }
+
             const headers = server.config.server.headers ?? {}
 
             for (const header in headers) {
@@ -205,7 +238,7 @@ export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
 
             res.setHeader('Content-Type', 'text/html')
             res.statusCode = 200
-            res.end(options.utils.indexHtml)
+            res.end(html)
             return
           }
           next()

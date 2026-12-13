@@ -13,10 +13,14 @@ it('all syntax combined', async () => {
     userRoot: path.join(__dirname, '../../../../test/fixtures/'),
     data: {
       watchFiles: {},
-      slides: [{
-        index: 0,
-        source: { filepath: path.join(__dirname, '../../../../test/fixtures/test.md') },
-      }],
+      slides: [
+        {
+          index: 0,
+          source: {
+            filepath: path.join(__dirname, '../../../../test/fixtures/test.md'),
+          },
+        },
+      ],
       config: {},
       features: { katex: true },
     },
@@ -160,4 +164,57 @@ graph TD
     </template>
     "
   `)
+})
+
+it('mdc with task list items does not render stray characters', async () => {
+  const md = MarkdownExit({ html: true })
+  const map = new Map<string, MagicString>()
+
+  await useMarkdownItPlugins(md, {
+    userRoot: path.join(__dirname, '../../../../test/fixtures/'),
+    data: {
+      watchFiles: {},
+      slides: [
+        {
+          index: 0,
+          source: {
+            filepath: path.join(__dirname, '../../../../test/fixtures/test.md'),
+          },
+        },
+      ],
+      config: { mdc: true },
+      features: {},
+    },
+    utils: {
+      shiki,
+      shikiOptions: { theme: 'nord' },
+      katexOptions: {},
+    },
+  } as any, map, [])
+
+  const result = await md.renderAsync(`
+- [x] checked item
+- [X] uppercase checked item
+- [ ] unchecked item
+- [x] checked [x] value
+- [x] [leading]{.custom} span
+- [x]{.custom} not a task item
+- regular [span]{.custom} item
+
+This is [x] here.
+
+[x] leading prose
+`)
+
+  expect(result).toContain('checked=""')
+  expect(result).toContain('>checked item</label>')
+  expect(result).toContain('>uppercase checked item</label>')
+  expect(result).toContain('>unchecked item</label>')
+  expect(result).toContain('>checked <span>x</span> value</label>')
+  expect(result).toContain('><span class="custom">leading</span> span</label>')
+  expect(result).toContain('<li><span class="custom">x</span> not a task item</li>')
+  expect(result).not.toContain('<span></span>')
+  expect(result).toContain('<span class="custom">span</span>')
+  expect(result).toContain('<p>This is <span>x</span> here.</p>')
+  expect(result).toContain('<p><span>x</span> leading prose</p>')
 })

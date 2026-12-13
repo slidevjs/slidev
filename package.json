@@ -1,16 +1,17 @@
 {
   "type": "module",
-  "version": "53.0.0",
+  "version": "53.2.1",
   "private": true,
-  "packageManager": "pnpm@12.4.2",
+  "packageManager": "pnpm@12.29.0",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.22.0"
   },
   "scripts": {
     "build": "turbo run build --filter=\"./packages/*\"",
     "ci:publish": "zx scripts/publish.mjs",
-    "cy": "cypress open",
-    "cy:fixture": "pnpm -C cypress/fixtures/basic run dev",
+    "e2e:fixture": "pnpm -C e2e/fixtures/basic run dev",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
     "demo:build": "zx ./scripts/demo.mjs",
     "demo:composable-vue": "pnpm -C demo/composable-vue run dev",
     "demo:vue-runner": "pnpm -C demo/vue-runner run dev",
@@ -26,13 +27,15 @@
     "release": "bumpp package.json packages/*/package.json docs/package.json --all -x \"zx scripts/update-versions.mjs\"",
     "test": "vitest test",
     "verify": "pnpm build && pnpm typecheck && pnpm lint && pnpm test",
-    "prepare": "simple-git-hooks"
+    "prepare": "simple-git-hooks && skills sync -y -r"
   },
   "devDependencies": {
     "@antfu/eslint-config": "catalog:dev",
     "@antfu/ni": "catalog:prod",
+    "@antfu/skills": "catalog:agentic",
     "@antfu/utils": "catalog:frontend",
     "@modelcontextprotocol/client": "catalog:prod",
+    "@playwright/test": "catalog:dev",
     "@shikijs/markdown-it": "catalog:frontend",
     "@slidev/cli": "workspace:*",
     "@slidev/parser": "workspace:*",
@@ -50,7 +53,6 @@
     "@vue/compiler-sfc": "catalog:demo",
     "@vueuse/core": "catalog:frontend",
     "bumpp": "catalog:dev",
-    "cypress": "catalog:dev",
     "eslint": "catalog:dev",
     "eslint-plugin-format": "catalog:dev",
     "katex": "catalog:frontend",
@@ -63,6 +65,7 @@
     "rimraf": "catalog:dev",
     "shiki": "catalog:frontend",
     "simple-git-hooks": "catalog:dev",
+    "skills": "catalog:agentic",
     "taze": "catalog:dev",
     "tinyexec": "catalog:prod",
     "tsdown": "catalog:dev",
