@@ -2,7 +2,7 @@
 import type { ClicksContext, SlideRoute } from '@slidev/types'
 import { useHead } from '@unhead/vue'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { isNavigationFailure, NavigationFailureType, useRoute, useRouter } from 'vue-router'
 import { createFixedClicks } from '../composables/useClicks'
 import { useNav } from '../composables/useNav'
 import { CLICKS_MAX } from '../constants'
@@ -43,7 +43,6 @@ const edittingNote = ref<number | null>(null)
 let ignoreOverviewScrollUntil = 0
 let pendingOverviewScrollNo: number | undefined
 let overviewScrollTimer: ReturnType<typeof setTimeout> | undefined
-let skipHashScroll: string | undefined
 const wordCounts = computed(() => slides.value.map(route => wordCount(route.meta?.slide?.note || '')))
 const totalWords = computed(() => wordCounts.value.reduce((a, b) => a + b, 0))
 const totalClicks = computed(() => slides.value.map(route => getSlideClicks(route)).reduce((a, b) => a + b, 0))
@@ -130,18 +129,6 @@ function openSlideInBrowser(path: string) {
   openSlideInNewTab(path)
 }
 
-function getSlideIndexFromHash(hash: string) {
-  const match = hash.match(/^#(?:slide-)?(\d+)$/)
-  if (!match)
-    return
-
-  const no = Number.parseInt(match[1], 10)
-  const idx = slides.value.findIndex(route => route.no === no)
-  return idx >= 0
-    ? idx
-    : undefined
-}
-
 function scrollToSlide(idx: number, behavior: ScrollBehavior = 'smooth') {
   const el = blocks.get(idx)
   if (el) {
@@ -155,22 +142,23 @@ async function scrollToSlideAndUpdateHash(idx: number) {
   if (!target)
     return
 
-  const hash = `#slide-${target.no}`
-  if (currentRoute.hash !== hash) {
-    skipHashScroll = hash // Used to bypass the scroll triggered by hash change
-    await router.replace({
-      path: currentRoute.path,
-      query: currentRoute.query,
-      hash,
-    })
-  }
-
-  scrollToSlide(idx)
+  const failure = await router.replace({
+    path: currentRoute.path,
+    query: currentRoute.query,
+    hash: `#slide-${target.no}`,
+  })
+  if (isNavigationFailure(failure, NavigationFailureType.duplicated))
+    scrollToSlide(idx)
 }
 
 function scrollToRouteHash(behavior: ScrollBehavior = 'auto') {
-  const idx = getSlideIndexFromHash(currentRoute.hash)
-  if (idx != null)
+  const match = currentRoute.hash.match(/^#(?:slide-)?(\d+)$/)
+  if (!match)
+    return
+
+  const no = Number.parseInt(match[1], 10)
+  const idx = slides.value.findIndex(route => route.no === no)
+  if (idx >= 0)
     scrollToSlide(idx, behavior)
 }
 
@@ -322,21 +310,14 @@ function openOverviewSlideSource(e: MouseEvent, route: SlideRoute) {
   }, '*')
 }
 
-// Handle browser back/forward and hash change
+// Handle hash changes from sidebar clicks, browser navigation, or manual edits
 watch(
   () => currentRoute.hash,
-  async (hash) => {
-    if (!hash)
-      return
-
-    if (skipHashScroll === hash) {
-      skipHashScroll = undefined
-      return
-    }
-
-    await nextTick()
-    scrollToRouteHash('smooth')
+  (hash) => {
+    if (hash)
+      scrollToRouteHash('smooth')
   },
+  { flush: 'post' },
 )
 
 onMounted(() => {
