@@ -9,17 +9,11 @@ import { useDevicesList, useEventListener, useLocalStorage } from '@vueuse/core'
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { currentCamera, currentMic } from '../state'
 import { getAudioConstraints, normalizeNoiseSuppressionMode, usesWorkletNoiseSuppression } from './recording-audio'
-import { createNoiseSuppressionPipeline } from './recording-noise-suppression'
 
-export { getAudioConstraints } from './recording-audio'
 export type { NoiseSuppressionMode } from './recording-audio'
 
 type Defined<T> = T extends undefined ? never : T
 type MimeType = Defined<RecorderOptions['mimeType']>
-
-export function shouldRecreateStream(stream: MediaStream | undefined, recording: boolean) {
-  return !!stream && !recording
-}
 
 export const recordingName = ref('')
 export const recordCamera = ref(true)
@@ -164,13 +158,15 @@ export function useRecording() {
   async function startRecording(customConfig?: RecorderOptions) {
     await ensureDevicesListPermissions()
     const { default: Recorder } = await import('recordrtc')
-    if (shouldRecreateStream(streamCamera.value, recording.value))
+    if (streamCamera.value && !recording.value)
       closeStream(streamCamera)
     await startCameraStream()
 
-    if (streamCamera.value && usesWorkletNoiseSuppression(noiseSuppression.value)) {
+    const noiseSuppressionMode = noiseSuppression.value
+    if (streamCamera.value?.getAudioTracks().length && usesWorkletNoiseSuppression(noiseSuppressionMode)) {
       try {
-        noiseSuppressionPipeline = await createNoiseSuppressionPipeline(streamCamera.value, noiseSuppression.value)
+        const { createNoiseSuppressionPipeline } = await import('./recording-noise-suppression')
+        noiseSuppressionPipeline = await createNoiseSuppressionPipeline(streamCamera.value, noiseSuppressionMode)
       }
       catch (error) {
         console.warn('Failed to initialize enhanced noise suppression; using browser built-in suppression.', error)
@@ -273,6 +269,7 @@ export function useRecording() {
       slidesRecorderStopped = true
       closeNoiseSuppression()
     })
+    closeNoiseSuppression()
   }
 
   async function downloadBlob(blob: Blob, duration: number, filename: string) {

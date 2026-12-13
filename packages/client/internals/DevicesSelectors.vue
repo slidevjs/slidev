@@ -74,16 +74,15 @@ ensureDevicesListPermissions()
         title="Microphone"
         :items="microphonesItems"
       />
-      <div class="form-check ml-2">
+      <label class="ml-2 flex items-center gap-1.5 leading-5 text-sm select-none cursor-pointer">
         <input
-          id="echo-cancellation"
           v-model="echoCancellation"
           name="echo-cancellation"
           type="checkbox"
         >
-        <label for="echo-cancellation">Echo cancellation</label>
-      </div>
-      <div class="form-check ml-2">
+        <span>Echo cancellation</span>
+      </label>
+      <div class="ml-2">
         <SelectList
           v-model="noiseSuppression"
           title="Noise suppression"

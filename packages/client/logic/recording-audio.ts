@@ -1,4 +1,5 @@
 export type NoiseSuppressionMode = 'disabled' | 'browser' | 'rnnoise' | 'gtcrn'
+export type WorkletNoiseSuppressionMode = Extract<NoiseSuppressionMode, 'rnnoise' | 'gtcrn'>
 
 export function normalizeNoiseSuppressionMode(value: NoiseSuppressionMode | boolean): NoiseSuppressionMode {
   if (value === true)
@@ -22,6 +23,6 @@ export function getAudioConstraints(
   }
 }
 
-export function usesWorkletNoiseSuppression(mode: NoiseSuppressionMode) {
+export function usesWorkletNoiseSuppression(mode: NoiseSuppressionMode): mode is WorkletNoiseSuppressionMode {
   return mode === 'rnnoise' || mode === 'gtcrn'
 }
