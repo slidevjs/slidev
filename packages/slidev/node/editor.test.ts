@@ -1,6 +1,7 @@
-import { chmod, mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import process from 'node:process'
 import { describe, expect, it } from 'vitest'
 import { launchEditor, windowsEditorLaunch } from './editor'
 
@@ -30,30 +31,60 @@ describe('launchEditor', () => {
     expect((error as NodeJS.ErrnoException).code).toBe('ENOENT')
   })
 
-  it('passes the slides path to an executable editor', async () => {
+  it.skipIf(process.platform === 'win32')('reports a non-zero exit on Windows when the editor is missing', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'slidev-editor-'))
-    const marker = join(dir, 'opened.txt')
-    const editor = join(dir, 'editor.sh')
-    await writeFile(editor, `#!/bin/sh\nprintf '%s' "$1" > "${marker}"\n`)
-    await chmod(editor, 0o755)
-    const file = join(dir, 'slides.md')
-    await writeFile(file, '# hi\n')
+    const prevComSpec = process.env.ComSpec
+    try {
+      const fakeCmd = join(dir, 'cmd.sh')
+      await writeFile(fakeCmd, '#!/bin/sh\nexit 1\n')
+      await chmod(fakeCmd, 0o755)
+      process.env.ComSpec = fakeCmd
 
-    launchEditor(editor, file, (error) => {
-      throw error
-    }, 'linux')
-
-    const started = Date.now()
-    let text = ''
-    while (Date.now() - started < 4000) {
-      try {
-        text = await readFile(marker, 'utf8')
-        break
-      }
-      catch {
-        await new Promise(resolve => setTimeout(resolve, 50))
-      }
+      const error = await new Promise<Error>((resolve, reject) => {
+        launchEditor('missing-editor', 'slides.md', resolve, 'win32')
+        setTimeout(() => reject(new Error('no error reported')), 4000)
+      })
+      expect(error.message).toContain('missing-editor')
+      expect(error.message).toContain('1')
     }
-    expect(text).toBe(file)
+    finally {
+      if (prevComSpec === undefined)
+        delete process.env.ComSpec
+      else
+        process.env.ComSpec = prevComSpec
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
+  it.skipIf(process.platform === 'win32')('passes the slides path to an executable editor', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'slidev-editor-'))
+    try {
+      const marker = join(dir, 'opened.txt')
+      const editor = join(dir, 'editor.sh')
+      await writeFile(editor, `#!/bin/sh\nprintf '%s' "$1" > "${marker}"\n`)
+      await chmod(editor, 0o755)
+      const file = join(dir, 'slides.md')
+      await writeFile(file, '# hi\n')
+
+      launchEditor(editor, file, (error) => {
+        throw error
+      }, 'linux')
+
+      const started = Date.now()
+      let text = ''
+      while (Date.now() - started < 4000) {
+        try {
+          text = await readFile(marker, 'utf8')
+          break
+        }
+        catch {
+          await new Promise(resolve => setTimeout(resolve, 50))
+        }
+      }
+      expect(text).toBe(file)
+    }
+    finally {
+      await rm(dir, { recursive: true, force: true })
+    }
   })
 })

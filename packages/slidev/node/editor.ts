@@ -40,6 +40,10 @@ export function launchEditor(
       windowsVerbatimArguments: true,
     })
     child.on('error', onError)
+    child.on('exit', (code) => {
+      if (code)
+        onError(new Error(`${editor} exited with code ${code}`))
+    })
     return child
   }
 
