@@ -1,7 +1,7 @@
 {
   "name": "@slidev/client",
   "type": "module",
-  "version": "53.2.0",
+  "version": "53.2.1",
   "description": "Presentation slides for developers",
   "author": "Anthony Fu <anthonyfu117@hotmail.com>",
   "license": "MIT",
@@ -33,6 +33,7 @@
     "@iconify-json/carbon": "catalog:icons",
     "@iconify-json/ph": "catalog:icons",
     "@iconify-json/svg-spinners": "catalog:icons",
+    "@sapphi-red/web-noise-suppressor": "catalog:frontend",
     "@shikijs/engine-javascript": "catalog:frontend",
     "@shikijs/magic-move": "catalog:frontend",
     "@shikijs/monaco": "catalog:monaco",

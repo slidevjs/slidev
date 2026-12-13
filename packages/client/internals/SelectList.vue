@@ -22,7 +22,7 @@ const value = useVModel(props, 'modelValue', emit, { passive: true })
 </script>
 
 <template>
-  <div class="select-list">
+  <div class="select-list min-w-0">
     <div class="title">
       {{ title }}
     </div>
@@ -32,10 +32,11 @@ const value = useVModel(props, 'modelValue', emit, { passive: true })
         :key="item.value"
         class="item"
         :class="{ active: value === item.value }"
+        :title="item.display || String(item.value)"
         @click="() => { value = item.value; item.onClick?.() }"
       >
-        <div class="i-carbon:checkmark text-green-500 mya" :class="{ 'opacity-0': value !== item.value }" />
-        <div :class="{ 'opacity-50': value !== item.value }">
+        <div class="i-carbon:checkmark text-green-500 mya shrink-0" :class="{ 'opacity-0': value !== item.value }" />
+        <div class="min-w-0 truncate" :class="{ 'opacity-50': value !== item.value }">
           {{ item.display || item.value }}
         </div>
       </div>
