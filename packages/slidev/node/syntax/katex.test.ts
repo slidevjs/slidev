@@ -51,6 +51,71 @@ it('not transform in code block', async () => {
   `)
 })
 
+it('keeps $ inside Vue interpolations (#2896)', async () => {
+  const md = MarkdownExit()
+  md.use(MarkdownItKatex, {})
+
+  expect(await md.renderAsync('Slide {{$page}} of {{$nav.total}}')).toBe('<p>Slide {{$page}} of {{$nav.total}}</p>\n')
+  expect(await md.renderAsync('{{$slidev.nav.currentPage}}/{{$slidev.nav.total}}')).toBe('<p>{{$slidev.nav.currentPage}}/{{$slidev.nav.total}}</p>\n')
+  expect(await md.renderAsync('It costs $5 on page {{$page}}')).toBe('<p>It costs $5 on page {{$page}}</p>\n')
+})
+
+it('still renders inline math next to Vue interpolations', async () => {
+  const md = MarkdownExit()
+  md.use(MarkdownItKatex, {})
+
+  const beside = await md.renderAsync('math $x^2$ and {{$page}}')
+  expect(beside).toContain('<span class="katex">')
+  expect(beside).toContain('{{$page}}')
+
+  const braces = await md.renderAsync('$\\frac{{a}+b}{c}$')
+  expect(braces).toContain('<span class="katex">')
+})
+
+it('preserves LaTeX environment on opening $$ line', async () => {
+  const md = MarkdownExit()
+  md.use(MarkdownItKatex, {})
+
+  const result = await md.renderAsync('$$\\begin{aligned}\na &= 1 \\\\\nb &= 2\n\\end{aligned}$$')
+
+  expect(result).toContain('<span class="katex-display">')
+  expect(result).toContain(':ranges=\'[]\'')
+  expect(result).toContain('\\begin{aligned}\na &amp;= 1 \\\\\nb &amp;= 2\n\\end{aligned}')
+})
+
+it('preserves formula content on opening $$ line', async () => {
+  const md = MarkdownExit()
+  md.use(MarkdownItKatex, {})
+
+  const result = await md.renderAsync('$$ x = 1\n+ 2\n$$')
+
+  expect(result).toContain('<span class="katex-display">')
+  expect(result).toContain(':ranges=\'[]\'')
+  expect(result).toContain('<annotation encoding="application/x-tex">x = 1\n+ 2\n</annotation>')
+})
+
+it('preserves LaTeX brace group on opening $$ line', async () => {
+  const md = MarkdownExit()
+  md.use(MarkdownItKatex, {})
+
+  const result = await md.renderAsync('$$ {x}\n+ y\n$$')
+
+  expect(result).toContain('<span class="katex-display">')
+  expect(result).toContain(':ranges=\'[]\'')
+  expect(result).toContain('<annotation encoding="application/x-tex">{x}\n+ y\n</annotation>')
+})
+
+it('keeps block math range and options info', async () => {
+  const md = MarkdownExit()
+  md.use(MarkdownItKatex, {})
+
+  const result = await md.renderAsync('$$ {1|3|all} {at: 2}\nx^2\n$$')
+
+  expect(result).toContain('<span class="katex-display">')
+  expect(result).toContain(':ranges=\'["1","3","all"]\'')
+  expect(result).toContain('v-bind="{at: 2}"')
+})
+
 describe('error fallback', () => {
   it('escapes HTML and Vue mustaches in invalid inline math', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
