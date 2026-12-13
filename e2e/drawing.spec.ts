@@ -1,0 +1,54 @@
+import { expect, test } from '@playwright/test'
+import { waitForSlideReady } from './helpers/nav'
+
+test.describe('Drawing mode', () => {
+  test('enables drawing toolbar, draws a stroke, and supports undo, redo, and clear', async ({ page }) => {
+    await page.goto('/1')
+    await waitForSlideReady(page)
+
+    const nav = page.locator('nav')
+    await nav.hover()
+    await nav.getByTitle('Show drawing toolbar').click()
+
+    await expect(page.getByTitle('Draw with stylus')).toBeVisible()
+
+    const svg = page.locator('#slide-content > svg.touch-none')
+    await expect(svg).toBeVisible()
+
+    // Ensure canvas starts clean
+    const deleteButton = page.getByTitle('Delete')
+    const initialPaths = await svg.locator('path').count()
+    if (initialPaths > 0) {
+      await deleteButton.click()
+      await expect(svg.locator('path')).toHaveCount(0)
+    }
+
+    // Draw a stroke across the slide
+    const box = await svg.boundingBox()
+    expect(box).not.toBeNull()
+    const startX = box!.x + box!.width * 0.3
+    const startY = box!.y + box!.height * 0.4
+    await page.mouse.move(startX, startY)
+    await page.mouse.down()
+    await page.mouse.move(startX + 120, startY + 60, { steps: 5 })
+    await page.mouse.up()
+
+    await expect(svg.locator('path')).toHaveCount(1)
+
+    // Undo removes the stroke
+    await page.getByTitle('Undo').click()
+    await expect(svg.locator('path')).toHaveCount(0)
+
+    // Redo restores the stroke
+    await page.getByTitle('Redo').click()
+    await expect(svg.locator('path')).toHaveCount(1)
+
+    // Delete clears all strokes
+    await deleteButton.click()
+    await expect(svg.locator('path')).toHaveCount(0)
+
+    // Close drawing toolbar
+    await page.getByTitle('Drawing unpinned').click()
+    await expect(page.getByTitle('Draw with stylus')).toHaveCount(0)
+  })
+})

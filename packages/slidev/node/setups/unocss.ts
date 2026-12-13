@@ -3,10 +3,20 @@ import type { Theme } from '@unocss/preset-uno'
 import type { VitePluginConfig } from 'unocss/vite'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
+import { pathToFileURL } from 'node:url'
 import { resolve } from 'pathe'
 import { mergeConfigs, presetIcons } from 'unocss'
 import { loadSetups } from '../setups/load'
 import { loadModule } from '../utils'
+
+async function loadStaticClientModule<T>(absolutePath: string): Promise<T> {
+  try {
+    return await import(pathToFileURL(absolutePath).href) as T
+  }
+  catch {
+    return await loadModule<T>(absolutePath)
+  }
+}
 
 export default async function setupUnocss(
   { clientRoot, roots, setupRoots = roots, data, utils }: ResolvedSlidevOptions,
@@ -29,6 +39,12 @@ export default async function setupUnocss(
     })
   }
 
+  const [safelist, clientUnoConfig, setupConfigs] = await Promise.all([
+    loadStaticClientModule<any>(resolve(clientRoot, '.generated/unocss-tokens.ts')),
+    loadStaticClientModule<{ default: VitePluginConfig }>(resolve(clientRoot, 'uno.config.ts')),
+    loadSetups<UnoSetup>(setupRoots, 'unocss.ts', [], loadFileConfigs),
+  ])
+
   const configs = [
     {
       presets: [
@@ -41,10 +57,10 @@ export default async function setupUnocss(
           },
         }),
       ],
-      safelist: await loadModule(resolve(clientRoot, '.generated/unocss-tokens.ts')),
+      safelist,
     } satisfies VitePluginConfig,
-    (await loadModule<{ default: VitePluginConfig }>(resolve(clientRoot, 'uno.config.ts'))).default,
-    ...await loadSetups<UnoSetup>(setupRoots, 'unocss.ts', [], loadFileConfigs),
+    clientUnoConfig.default,
+    ...setupConfigs,
   ].filter(Boolean) as VitePluginConfig<Theme>[]
 
   const config = mergeConfigs(configs)

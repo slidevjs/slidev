@@ -87,6 +87,8 @@ export interface ResolvedSlidevOptions extends RootsInfo, SlidevEntryOptions {
 export interface ResolvedSlidevUtils {
   shiki: ShorthandsBundle<string, string>
   shikiOptions: MarkdownItShikiOptions & CodeOptionsThemes
+  shikiLanguageNames?: string[]
+  shikiThemeNames?: string[]
   katexOptions: KatexOptions | null
   indexHtml: string
   define: Record<string, string>
