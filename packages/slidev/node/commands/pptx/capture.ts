@@ -42,18 +42,20 @@ export function generatedTextFrom(snapshot: DomSnapshot, idAttribute: string): M
   if (!doc || !pseudo)
     return result
 
-  const layoutText = new Map<number, string>()
-  doc.layout.nodeIndex.forEach((node, i) => {
-    const text = doc.layout.text[i]
-    if (text >= 0)
-      layoutText.set(node, (layoutText.get(node) ?? '') + strings[text])
-  })
-
   const types = new Map<number, string>()
   pseudo.index.forEach((node, i) => {
     const type = strings[pseudo.value[i]]
     if (type === 'before' || type === 'after')
       types.set(node, type)
+  })
+  if (!types.size)
+    return result
+
+  const layoutText = new Map<number, string>()
+  doc.layout.nodeIndex.forEach((node, i) => {
+    const text = doc.layout.text[i]
+    if (text >= 0 && types.has(node))
+      layoutText.set(node, (layoutText.get(node) ?? '') + strings[text])
   })
 
   // Only a pseudo-element's own layout text: Chromium lays out each piece of
@@ -63,10 +65,19 @@ export function generatedTextFrom(snapshot: DomSnapshot, idAttribute: string): M
   const parents = doc.nodes.parentIndex ?? []
   for (const [node, type] of types) {
     const text = layoutText.get(node)
-    const attributes = doc.nodes.attributes?.[parents[node]] ?? []
+    if (!text)
+      continue
+    const parent = parents[node]
+    if (parent < 0)
+      continue
+    const attributes = doc.nodes.attributes?.[parent]
+    if (!attributes)
+      continue
     for (let i = 0; i < attributes.length; i += 2) {
-      if (text && strings[attributes[i]] === idAttribute)
+      if (strings[attributes[i]] === idAttribute) {
         result.set(`${strings[attributes[i + 1]]}::${type.toUpperCase()}`, text)
+        break
+      }
     }
   }
   return result
@@ -94,10 +105,10 @@ export async function readGeneratedText(
 ): Promise<Map<string, string> | undefined> {
   // One budget for opening the session and taking the snapshot.
   const deadline = Date.now() + limits.snapshotMs
-  const opening = page.context().newCDPSession(page)
+  const opening = Promise.resolve().then(() => page.context().newCDPSession(page))
   let session: CDPSession
   try {
-    session = await within(opening, deadline - Date.now())
+    session = await within(opening, Math.max(0, deadline - Date.now()))
   }
   catch {
     // A session that opens after the deadline is still released.
@@ -105,7 +116,10 @@ export async function readGeneratedText(
     return undefined
   }
   try {
-    const snapshot = await within(session.send('DOMSnapshot.captureSnapshot', { computedStyles: [] }), deadline - Date.now())
+    const snapshot = await within(
+      session.send('DOMSnapshot.captureSnapshot', { computedStyles: [] }),
+      Math.max(0, deadline - Date.now()),
+    )
     return generatedTextFrom(snapshot, ID_ATTRIBUTE)
   }
   catch {

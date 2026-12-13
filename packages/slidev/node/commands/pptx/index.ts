@@ -65,24 +65,25 @@ export async function exportPptxEditable(
     idAttribute: ID_ATTRIBUTE,
   })
 
+  // Filter before reading generated text or normalizing, so leftover pages cost no CDP snapshot or screenshots.
+  snapshot.slides = snapshot.slides.filter(slide => ctx.pages.includes(slide.no))
+
   // Right after the walk, while every element still carries its id: a CSS
   // counter's number is in the layout tree and nowhere the walker can reach.
   // The two reads are not atomic, so this assumes a settled page: a script that
   // changes the DOM in between (paused CSS animations do not stop one) could make
   // them disagree.
-  const generated = await readGeneratedText(ctx.page)
-  for (const slide of snapshot.slides) {
-    for (const node of slide.nodes) {
-      const text = (node.tag === '::BEFORE' || node.tag === '::AFTER')
-        ? generated?.get(`${node.parent}${node.tag}`)
-        : undefined
+  const pseudos = snapshot.slides.flatMap(slide =>
+    slide.nodes.filter(node => (node.tag === '::BEFORE' || node.tag === '::AFTER') && node.content),
+  )
+  if (pseudos.length) {
+    const generated = await readGeneratedText(ctx.page)
+    for (const node of pseudos) {
+      const text = generated?.get(`${node.parent}${node.tag}`)
       if (text !== undefined)
         node.generatedText = text
     }
   }
-
-  // Filter before normalizing, so leftover pages cost no measurement or screenshots.
-  snapshot.slides = snapshot.slides.filter(slide => ctx.pages.includes(slide.no))
 
   const notes = new Map<number, string | undefined>()
   ctx.slides.forEach((slide, index) => notes.set(index + 1, slide.note))
