@@ -81,3 +81,13 @@ const b = 2
 const c = 3
 ```
 ````
+
+--- nested
+
+# Nested Slide
+
+--- nested
+layout: center
+---
+
+# Nested Slide with Frontmatter

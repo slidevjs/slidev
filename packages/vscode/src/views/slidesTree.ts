@@ -49,7 +49,7 @@ export const useSlidesTree = defineService(() => {
       return null
 
     const sourceToNode = new Map<string, SlidesTreeNode>()
-    const createNode = (slide: SourceSlideInfo) => {
+    const createNode = (slide: SourceSlideInfo, children?: SlidesTreeNode[]): SlidesTreeNode => {
       const isFirstSlide = data.entry.slides.findIndex(s => s === slide) === 0
       const layoutName = slide.frontmatter.layout || (isFirstSlide ? 'cover' : 'default')
       const slideNo = slide.imports
@@ -64,12 +64,12 @@ export const useSlidesTree = defineService(() => {
       const icon = slide.imports
         ? 'link-external'
         : layoutIconMap[layoutName] ?? 'window'
-      const collapsibleState = slide.imports ? TreeItemCollapsibleState.Expanded : TreeItemCollapsibleState.None
+      const collapsibleState = children?.length ? TreeItemCollapsibleState.Expanded : TreeItemCollapsibleState.None
 
       const node: SlidesTreeNode = {
         markdownPath: slide.filepath,
         slideIndex: slide.index,
-        children: slide.imports?.map(createNode),
+        children,
         treeItem: {
           label,
           description,
@@ -85,8 +85,30 @@ export const useSlidesTree = defineService(() => {
       sourceToNode.set(`${slide.filepath}:${slide.index}`, node)
       return node
     }
+    const buildNodes = (slides: SourceSlideInfo[]): SlidesTreeNode[] => {
+      const groups: { slide: SourceSlideInfo, nested: SourceSlideInfo[] }[] = []
+      for (const slide of slides) {
+        if (slide.frontmatter.nested && groups.length)
+          groups.at(-1)!.nested.push(slide)
+        else
+          groups.push({ slide, nested: [] })
+      }
+      return groups.map(({ slide, nested }) => {
+        const importChildren = slide.imports
+          ? buildNodes(slide.imports)
+          : []
+        const nestedChildren = nested.map(s => createNode(s, s.imports
+          ? buildNodes(s.imports)
+          : undefined))
+        const children = [
+          ...importChildren,
+          ...nestedChildren,
+        ]
+        return createNode(slide, children.length ? children : undefined)
+      })
+    }
     return {
-      items: data.entry.slides.map(createNode),
+      items: buildNodes(data.entry.slides),
       sourceToNode,
     }
   })

@@ -137,6 +137,12 @@
           "description": "Store the positions of draggable elements Normally you don't need to set this manually\n\nSee https://sli.dev/features/draggable",
           "markdownDescription": "Store the positions of draggable elements\nNormally you don't need to set this manually\n\nSee https://sli.dev/features/draggable"
         },
+        "nested": {
+          "type": "boolean",
+          "description": "Place this slide in the next row of the current column in a 2D slide grid\n\nSee https://sli.dev/guide/syntax.html#slide-separators",
+          "markdownDescription": "Place this slide in the next row of the current column in a 2D slide grid\n\nSee https://sli.dev/guide/syntax.html#slide-separators",
+          "default": false
+        },
         "src": {
           "type": "string",
           "description": "Includes a markdown file\n\nSee https://sli.dev/guide/syntax.html#importing-slides",

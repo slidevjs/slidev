@@ -172,6 +172,7 @@ export const useAnnotations = defineService(() => {
 
       const { project, md } = projectInfo
       const isActive = project === activeProject
+      const hasGrid = project.data.slides.some(s => (s.gridRow ?? 0) > 0)
       const docText = doc.getText()
 
       function getTextContent(source: SourceSlideInfo) {
@@ -181,13 +182,16 @@ export const useAnnotations = defineService(() => {
         const posInfo = slides?.length
           ? mergeSlideNumbers(slides)
           : isActive ? '(hidden)' : ''
+        const gridInfo = hasGrid && slides.length === 1 && slides[0].gridCol != null && slides[0].gridRow != null
+          ? ` (${slides[0].gridCol + 1},${slides[0].gridRow + 1})`
+          : ''
         const entryInfo = source.index === 0 && project.data.entry !== md
           ? ` (entry: ${toRelativePath(project.entry)})`
           : ''
         const activeInfo = source.index === 0 && !isActive
           ? ' (inactive)'
           : ''
-        return ` ${posInfo}${entryInfo}${activeInfo}`
+        return ` ${posInfo}${gridInfo}${entryInfo}${activeInfo}`
       }
 
       const firstLineRanges: DecorationOptions[] = []
@@ -203,8 +207,8 @@ export const useAnnotations = defineService(() => {
         const start = new Position(line.lineNumber, 0)
         const startDividerRange = new Range(start, new Position(line.lineNumber, line.text.length))
 
-        // If a markdown has no headmatter, we should set `isWholeLine` to `false` for the first line
-        const isSpecialCase = slide.index === 0 && !slide.frontmatterStyle
+        // If a markdown has no headmatter or leading divider, we should set `isWholeLine` to `false` for the first line
+        const isSpecialCase = slide.index === 0 && slide.start === 0 && !slide.frontmatterStyle
         const ranges = isSpecialCase ? firstLineRanges : dividerRanges
         ranges.push({
           range: startDividerRange,

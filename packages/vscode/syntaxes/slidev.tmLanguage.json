@@ -81,10 +81,13 @@
       "name": "keyword.monaco.slidev"
     },
     "slide-frontmatter": {
-      "begin": "(^|\\G)(---).*$",
+      "begin": "(^|\\G)(---)(?: (nested)(?=\\s*$))?.*$",
       "beginCaptures": {
         "2": {
           "name": "punctuation.definition.frontmatter.slidev"
+        },
+        "3": {
+          "name": "keyword.other.nested.slidev"
         }
       },
       "end": "(?=^\\s*$)",
