@@ -2,6 +2,10 @@
 
 Hello World
 
+<!--
+Speaker notes for Page 1
+-->
+
 ---
 
 # Page 2
@@ -21,6 +25,10 @@ p {
   border: 1px solid green;
 }
 </style>
+
+<!--
+Speaker notes for Page 2
+-->
 
 ---
 src: sub/page1.md
@@ -243,3 +251,12 @@ url: about:blank
   <v-click mount at="4" animation="up"><div class="cy-mount-f">F</div></v-click>
   <template v-click.mount="4"><div class="cy-mount-g">G</div><div class="cy-mount-h">H</div></template>
 </div>
+
+---
+
+# Page 20
+
+```mermaid
+graph LR
+  A[Start] --> B[End]
+```
