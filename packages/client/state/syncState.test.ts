@@ -6,9 +6,9 @@ interface TestState {
   2?: string
 }
 
-function createWindowMock(initialStorage: Record<string, string> = {}) {
+async function setup(hasServer: boolean, initialStorage: Record<string, string> = {}) {
   const store = new Map(Object.entries(initialStorage))
-  const listeners = new Map<string, Set<(event: any) => void>>()
+  const storageListeners: Array<(event: Partial<StorageEvent>) => void> = []
 
   const localStorage = {
     getItem: vi.fn((key: string) => store.get(key) ?? null),
@@ -19,31 +19,13 @@ function createWindowMock(initialStorage: Record<string, string> = {}) {
 
   const windowMock = {
     localStorage,
-    addEventListener: vi.fn((type: string, fn: (event: any) => void) => {
-      if (!listeners.has(type))
-        listeners.set(type, new Set())
-      listeners.get(type)!.add(fn)
-    }),
-    removeEventListener: vi.fn((type: string, fn: (event: any) => void) => {
-      listeners.get(type)?.delete(fn)
+    addEventListener: vi.fn((type: string, fn: (event: Partial<StorageEvent>) => void) => {
+      if (type === 'storage')
+        storageListeners.push(fn)
     }),
   }
 
-  return {
-    localStorage,
-    listeners,
-    windowMock,
-  }
-}
-
-function createBroadcastChannelMock() {
-  const instances: Array<{
-    name: string
-    postMessage: ReturnType<typeof vi.fn>
-    close: ReturnType<typeof vi.fn>
-    addEventListener: ReturnType<typeof vi.fn>
-  }> = []
-
+  const channels: MockBroadcastChannel[] = []
   class MockBroadcastChannel {
     name: string
     postMessage = vi.fn()
@@ -52,14 +34,27 @@ function createBroadcastChannelMock() {
 
     constructor(name: string) {
       this.name = name
-      instances.push(this)
+      channels.push(this)
     }
   }
 
+  vi.stubGlobal('__SLIDEV_HAS_SERVER__', hasServer)
+  vi.stubGlobal('window', windowMock)
+  vi.stubGlobal('BroadcastChannel', MockBroadcastChannel)
+
+  const mod = await import('./syncState')
   return {
-    MockBroadcastChannel,
-    instances,
+    ...mod,
+    localStorage,
+    storageListeners,
+    windowMock,
+    channels,
   }
+}
+
+async function flush() {
+  await nextTick()
+  vi.runAllTimers()
 }
 
 describe('createSyncState', () => {
@@ -75,76 +70,38 @@ describe('createSyncState', () => {
     vi.restoreAllMocks()
   })
 
-  it('does not read or write localStorage when running with a server and persist is true', async () => {
-    const { localStorage, windowMock } = createWindowMock({
+  it.each([true, false])('skips builtinSync in server mode (persist: %s)', async (persist) => {
+    const { createSyncState, localStorage, windowMock, channels } = await setup(true, {
       'slidev - drawings': JSON.stringify({ 1: '<path d="M0 0"/>' }),
     })
-    const { MockBroadcastChannel, instances } = createBroadcastChannelMock()
 
-    vi.stubGlobal('__SLIDEV_HAS_SERVER__', true)
-    vi.stubGlobal('window', windowMock)
-    vi.stubGlobal('BroadcastChannel', MockBroadcastChannel)
-
-    const { createSyncState } = await import('./syncState')
-    const serverState: TestState = {}
-    const { init, patch, state } = createSyncState<TestState>(serverState, {}, true)
-
+    const { init, patch, state } = createSyncState<TestState>({}, {}, persist)
     init('slidev - drawings')
     patch(1, '<path d="M1 1"/>')
-    await nextTick()
-    vi.runAllTimers()
+    await flush()
 
     expect(state[1]).toBe('<path d="M1 1"/>')
     expect(localStorage.getItem).not.toHaveBeenCalled()
     expect(localStorage.setItem).not.toHaveBeenCalled()
     expect(windowMock.addEventListener).not.toHaveBeenCalled()
-    expect(instances).toHaveLength(0)
-  })
-
-  it('does not create BroadcastChannel or touch localStorage when running with a server and persist is false', async () => {
-    const { localStorage, windowMock } = createWindowMock()
-    const { MockBroadcastChannel, instances } = createBroadcastChannelMock()
-
-    vi.stubGlobal('__SLIDEV_HAS_SERVER__', true)
-    vi.stubGlobal('window', windowMock)
-    vi.stubGlobal('BroadcastChannel', MockBroadcastChannel)
-
-    const { createSyncState } = await import('./syncState')
-    const { init, patch } = createSyncState<TestState>({}, {}, false)
-
-    init('slidev - shared')
-    patch(1, 'updated')
-    await nextTick()
-    vi.runAllTimers()
-
-    expect(instances).toHaveLength(0)
-    expect(localStorage.getItem).not.toHaveBeenCalled()
-    expect(localStorage.setItem).not.toHaveBeenCalled()
+    expect(channels).toHaveLength(0)
   })
 
   it('hydrates and persists via localStorage in static builds when persist is true', async () => {
-    const { localStorage, listeners, windowMock } = createWindowMock({
+    const { createSyncState, localStorage, storageListeners } = await setup(false, {
       'slidev - drawings': JSON.stringify({ 1: '<path d="M0 0"/>' }),
     })
 
-    vi.stubGlobal('__SLIDEV_HAS_SERVER__', false)
-    vi.stubGlobal('window', windowMock)
-
-    const { createSyncState } = await import('./syncState')
     const { init, patch, state } = createSyncState<TestState>({}, {}, true)
-
     init('slidev - drawings')
-    await nextTick()
-    vi.runAllTimers()
+    await flush()
 
     expect(localStorage.getItem).toHaveBeenCalledWith('slidev - drawings')
     expect(state[1]).toBe('<path d="M0 0"/>')
-    // Hydrating initial state from localStorage sets `updating = true`, so it should not write back.
     expect(localStorage.setItem).not.toHaveBeenCalled()
 
     patch(2, '<path d="M2 2"/>')
-    await nextTick()
-    vi.runAllTimers()
+    await flush()
 
     expect(localStorage.setItem).toHaveBeenCalledTimes(1)
     expect(localStorage.setItem).toHaveBeenCalledWith(
@@ -152,49 +109,34 @@ describe('createSyncState', () => {
       JSON.stringify({ 1: '<path d="M0 0"/>', 2: '<path d="M2 2"/>' }),
     )
 
-    // Incoming storage events update state without writing back to localStorage.
     localStorage.setItem.mockClear()
-    const storageListeners = Array.from(listeners.get('storage') ?? [])
     expect(storageListeners).toHaveLength(1)
     storageListeners[0]({
       key: 'slidev - drawings',
       newValue: JSON.stringify({ 1: '<path d="M9 9"/>' }),
     })
-    await nextTick()
-    vi.runAllTimers()
+    await flush()
 
     expect(state[1]).toBe('<path d="M9 9"/>')
     expect(localStorage.setItem).not.toHaveBeenCalled()
   })
 
   it('syncs via BroadcastChannel in static builds when persist is false', async () => {
-    const { localStorage, windowMock } = createWindowMock()
-    const { MockBroadcastChannel, instances } = createBroadcastChannelMock()
+    const { createSyncState, localStorage, channels } = await setup(false)
 
-    vi.stubGlobal('__SLIDEV_HAS_SERVER__', false)
-    vi.stubGlobal('window', windowMock)
-    vi.stubGlobal('BroadcastChannel', MockBroadcastChannel)
-
-    const { createSyncState } = await import('./syncState')
     const { init, patch } = createSyncState<TestState>({}, {}, false)
-
     init('slidev - shared')
     patch(1, 'hello')
-    await nextTick()
-    vi.runAllTimers()
+    await flush()
 
-    expect(instances).toHaveLength(1)
-    expect(instances[0].name).toBe('slidev - shared')
-    expect(instances[0].postMessage).toHaveBeenCalledWith({ 1: 'hello' })
+    expect(channels).toHaveLength(1)
+    expect(channels[0].name).toBe('slidev - shared')
+    expect(channels[0].postMessage).toHaveBeenCalledWith({ 1: 'hello' })
     expect(localStorage.setItem).not.toHaveBeenCalled()
   })
 
   it('still invokes custom sync providers registered via addSyncMethod in server mode', async () => {
-    const { windowMock } = createWindowMock()
-    vi.stubGlobal('__SLIDEV_HAS_SERVER__', true)
-    vi.stubGlobal('window', windowMock)
-
-    const { addSyncMethod, createSyncState } = await import('./syncState')
+    const { addSyncMethod, createSyncState } = await setup(true)
     const customWrite = vi.fn()
     addSyncMethod({
       init: vi.fn(() => customWrite),
@@ -203,8 +145,7 @@ describe('createSyncState', () => {
     const { init, patch } = createSyncState<TestState>({}, {}, true)
     init('slidev - drawings')
     patch(1, '<path d="M3 3"/>')
-    await nextTick()
-    vi.runAllTimers()
+    await flush()
 
     expect(customWrite).toHaveBeenCalledWith({ 1: '<path d="M3 3"/>' }, false)
   })
