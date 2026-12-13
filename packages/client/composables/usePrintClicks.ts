@@ -23,9 +23,9 @@ export function usePrintClicks(route: SlideRoute) {
       return 0
     if (!steps.length)
       return null
-    const first = Math.min(...steps.map(step => typeof step === 'number'
-      ? step
-      : step[0]))
+    const first = typeof steps[0] === 'number'
+      ? steps[0]
+      : steps[0][0]
     return Number.isFinite(first)
       ? first
       : CLICKS_MAX

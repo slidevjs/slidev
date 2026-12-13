@@ -486,9 +486,7 @@ export async function exportSlides({
     const slideContainers = page.locator('.print-slide-container')
     const count = await slideContainers.count()
 
-    const ids: string[] = []
-    for (let i = 0; i < count; i++)
-      ids.push((await slideContainers.nth(i).getAttribute('id')) || '')
+    const ids = await slideContainers.evaluateAll(els => els.map(el => el.id))
     // Slides with `exportClicks` can have multiple pages even without `--with-clicks`
     const pagesPerSlide: Record<number, number> = {}
     for (const id of ids) {

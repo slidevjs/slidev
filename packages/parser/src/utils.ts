@@ -3,12 +3,11 @@ import { clamp, isNumber, range, uniq } from '@antfu/utils'
 export * from './timesplit'
 
 const RE_ASPECT_RATIO_SEPARATOR = /[:/x|]/
-const RE_CLICK_STEP = /^(\d+)(?:-(\d*))?$/
 const RE_RANGE_FRAGMENT = /^(\d+)(?:\s*-\s*(\d*))?$/
 
-function parsePositiveSafeInteger(value: string) {
+function parseSafeInteger(value: string, min: number) {
   const integer = Number(value)
-  return Number.isSafeInteger(integer) && integer >= 1
+  return Number.isSafeInteger(integer) && integer >= min
     ? integer
     : undefined
 }
@@ -29,12 +28,12 @@ export function parseRangeString(total: number, rangeStr?: string) {
     if (!match)
       continue
 
-    const start = parsePositiveSafeInteger(match[1])
+    const start = parseSafeInteger(match[1], 1)
     const end = match[2] === undefined
       ? start
       : match[2] === ''
         ? total
-        : parsePositiveSafeInteger(match[2])
+        : parseSafeInteger(match[2], 1)
 
     if (start === undefined || end === undefined || start > end)
       continue
@@ -73,30 +72,28 @@ function parseExportClicks(value: unknown): { steps: boolean | ExportClickStep[]
       steps.push(Infinity)
       continue
     }
-    const match = part.match(RE_CLICK_STEP)
+    const match = RE_RANGE_FRAGMENT.exec(part)
     if (!match) {
       invalid.push(part)
       continue
     }
-    const [, start, end] = match
-    if (end === undefined) {
-      steps.push(+start)
-    }
-    // a reversed range like `3-1` selects nothing
-    else if (end !== '' && +end < +start) {
+    const start = parseSafeInteger(match[1], 0)
+    const end = match[2] === undefined
+      ? undefined
+      : match[2] === ''
+        ? Infinity
+        : parseSafeInteger(match[2], 0)
+    // reject unsafe integers and reversed ranges like `3-1`
+    if (start === undefined || (match[2] !== undefined && (end === undefined || end < start))) {
       invalid.push(part)
+      continue
     }
-    else {
-      steps.push([
-        +start,
-        end === ''
-          ? Infinity
-          : +end,
-      ])
-    }
+    steps.push(end === undefined
+      ? start
+      : [start, end])
   }
   // `last` alone is the same as not exporting clicks
-  if (steps.length === 1 && steps[0] === Infinity)
+  if (steps.length && steps.every(step => step === Infinity))
     return { steps: false, invalid }
   steps.sort((a, b) => (typeof a === 'number'
     ? a
