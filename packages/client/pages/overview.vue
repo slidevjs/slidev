@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { ClicksContext, SlideRoute } from '@slidev/types'
 import { useHead } from '@unhead/vue'
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
+import { isNavigationFailure, NavigationFailureType, useRoute, useRouter } from 'vue-router'
 import { createFixedClicks } from '../composables/useClicks'
 import { useNav } from '../composables/useNav'
 import { CLICKS_MAX } from '../constants'
@@ -136,10 +136,37 @@ function openSlideInBrowser(path: string) {
   openSlideInNewTab(path)
 }
 
-function scrollToSlide(idx: number) {
+function scrollToSlide(idx: number, behavior: ScrollBehavior = 'smooth') {
   const el = blocks.get(idx)
-  if (el)
-    el.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'start' })
+  if (el) {
+    el.scrollIntoView({ behavior, block: 'start', inline: 'start' })
+    checkActiveBlocks()
+  }
+}
+
+async function scrollToSlideAndUpdateHash(idx: number) {
+  const target = slides.value[idx]
+  if (!target)
+    return
+
+  const failure = await router.replace({
+    path: currentRoute.path,
+    query: currentRoute.query,
+    hash: `#slide-${target.no}`,
+  })
+  if (isNavigationFailure(failure, NavigationFailureType.duplicated))
+    scrollToSlide(idx)
+}
+
+function scrollToRouteHash(behavior: ScrollBehavior = 'auto') {
+  const match = currentRoute.hash.match(/^#(?:slide-)?(\d+)$/)
+  if (!match)
+    return
+
+  const no = Number.parseInt(match[1], 10)
+  const idx = slides.value.findIndex(route => route.no === no)
+  if (idx >= 0)
+    scrollToSlide(idx, behavior)
 }
 
 function getSlidePreviewTop(idx: number) {
@@ -290,6 +317,16 @@ function openOverviewSlideSource(e: MouseEvent, route: SlideRoute) {
   }, '*')
 }
 
+// Handle hash changes from sidebar clicks, browser navigation, or manual edits
+watch(
+  () => currentRoute.hash,
+  (hash) => {
+    if (hash)
+      scrollToRouteHash('smooth')
+  },
+  { flush: 'post' },
+)
+
 onMounted(() => {
   window.addEventListener('message', onOverviewMessage)
   const initialSlideNo = isEmbeddedPreviewMode.value
@@ -302,6 +339,8 @@ onMounted(() => {
   nextTick(() => {
     if (initialSlideNo != null)
       scrollSlideNoIntoCenter(initialSlideNo)
+    else
+      scrollToRouteHash()
     checkActiveBlocks()
   })
 })
@@ -330,7 +369,7 @@ onUnmounted(() => {
             <button
               class="relative transition duration-300 w-8 h-8 rounded hover:bg-active hover:op100"
               :class="activeBlocks.includes(idx) ? 'op100 text-primary bg-gray:5' : 'op20'"
-              @click="scrollToSlide(idx)"
+              @click="scrollToSlideAndUpdateHash(idx)"
             >
               <div>{{ idx + 1 }}</div>
             </button>
@@ -372,6 +411,7 @@ onUnmounted(() => {
     >
       <div
         v-for="(route, idx) of slides"
+        :id="`slide-${route.no}`"
         :key="route.no"
         :ref="el => el ? blocks.set(idx, el as HTMLElement) : blocks.delete(idx)"
         :style="showGrid ? { gridColumn: (route.meta.slide?.gridCol ?? 0) + 1, gridRow: (route.meta.slide?.gridRow ?? 0) + 1 } : undefined"

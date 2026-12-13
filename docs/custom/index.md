@@ -60,6 +60,13 @@ remoteAssets: false
 selectable: true
 # enable slide recording, can be boolean, 'dev' or 'build'
 record: dev
+# default camera bubble position and size, in slide-canvas pixels
+# Learn more: https://sli.dev/features/recording.html#camera-view
+camera:
+  x: undefined # number (canvas px), or top-left | top-right | bottom-left | bottom-right
+  y: undefined # number (canvas px)
+  size: undefined # number (canvas px)
+  position: undefined # top-left | top-right | bottom-left | bottom-right
 # enable Slidev's context menu, can be boolean, 'dev' or 'build'
 contextMenu: true
 # enable wake lock, can be boolean, 'dev' or 'build'
@@ -67,8 +74,6 @@ wakeLock: true
 # enable PWA support to precache assets for offline use, can be boolean, 'dev' or 'build'
 # Learn more: https://sli.dev/features/pwa.html
 pwa: false
-# take snapshot for each slide in the overview
-overviewSnapshots: false
 # router mode for vue-router, can be "history", "hash", or "memory"
 routerMode: history
 # ignore duplicate forward navigation within this many milliseconds (0 disables it)
@@ -153,6 +158,9 @@ Also every slide accepts the following configuration in its frontmatter block. T
 clicks: 0
 # custom start clicks count
 clicksStart: 0
+# configure export behavior for this slide (exclude with `false`, or configure `{ clicks }`)
+# Learn more: https://sli.dev/features/slide-export
+export: undefined # or boolean | { clicks?: boolean | (number | string)[] | string }
 # background image URL, local asset path, or color/gradient
 background: undefined # or string (e.g. 'https://cover.sli.dev' or '/image.png')
 # completely disable and hide the slide
@@ -190,6 +198,12 @@ clickAnimation: undefined # or comma-delimited string
 # custom zoom scale
 # useful for slides with a lot of content
 zoom: 1
+# camera bubble position and size for this slide, in slide-canvas pixels
+# overrides the deck-level camera for the fields that are set
+# Learn more: https://sli.dev/features/recording.html#camera-view
+camera:
+  position: undefined # top-left | top-right | bottom-left | bottom-right
+  size: undefined # number (canvas px)
 # used as positions of draggable elements
 # Learn more: https://sli.dev/features/draggable.html
 dragPos: {} # type: Record<string, string>

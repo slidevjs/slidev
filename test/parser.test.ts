@@ -5,6 +5,7 @@ import fg from 'fast-glob'
 import { describe, expect, it } from 'vitest'
 import { extractImagesUsage, parseSync } from '../packages/parser/src/core'
 import { getDefaultConfig, load, parse, prettify, resolveConfig, stringify } from '../packages/parser/src/fs'
+import { getExportClickSteps, resolveSlideExport } from '../packages/parser/src/utils'
 
 function configDiff(v: SlidevConfig) {
   const defaults = getDefaultConfig()
@@ -149,6 +150,82 @@ f
     expect(data.slides[1].title).toBe(undefined)
   })
 
+  it.each([
+    ['tilde', '~~~md', '~~~', []],
+    [
+      'indented tilde',
+      '  ~~~md',
+      ' ~~~',
+      [],
+    ],
+    [
+      'longer closing tilde',
+      '~~~md',
+      '~~~~',
+      [],
+    ],
+    [
+      'closing fence followed by code',
+      '~~~md',
+      '~~~',
+      ['~~~not-a-closing-fence', '# Still inside the example'],
+    ],
+    [
+      'nested shorter backticks',
+      '````md',
+      '````',
+      ['```', '# Nested example', '```'],
+    ],
+    [
+      'mismatched fences',
+      '~~~md',
+      '~~~',
+      ['```', '# Still inside the example', '```'],
+    ],
+  ])('ignores %s code blocks when extracting slide metadata', async (_, opening, closing, inner) => {
+    const markdown = [
+      '![before](/before.png)',
+      opening,
+      '# Example heading',
+      '![example](/example.png)',
+      ...inner,
+      closing,
+      '## Actual heading',
+      '![after](/after.png)',
+    ].join('\n')
+
+    for (const data of [
+      await parse(markdown, 'file.md'),
+      parseSync(markdown, 'file.md'),
+    ]) {
+      const { title, level, images } = data.slides[0]
+      expect({ title, level, images }).toEqual({
+        title: 'Actual heading',
+        level: 2,
+        images: ['/before.png', '/after.png'],
+      })
+    }
+  })
+
+  it('preserves slide metadata following HTML preformatted content', async () => {
+    const markdown = [
+      '<pre>',
+      '~~~',
+      '</pre>',
+      '',
+      '## Actual heading',
+      '![actual](/actual.png)',
+    ].join('\n')
+
+    for (const result of [
+      await parse(markdown, 'file.md'),
+      parseSync(markdown, 'file.md'),
+    ]) {
+      expect(result.slides[0]).toMatchObject({ title: 'Actual heading', level: 2 })
+      expect(extractImagesUsage(result.slides[0].content, {})).toEqual(['/actual.png'])
+    }
+  })
+
   it('ignores slide separators inside tilde code blocks', async () => {
     const markdown = '# A\n\n~~~md\n---\ntitle: x\n---\n~~~\n\n---\n\n# B\n'
 
@@ -156,6 +233,51 @@ f
     expect(data.slides.map(i => i.content.trim())).toEqual(['# A\n\n~~~md\n---\ntitle: x\n---\n~~~', '# B'])
     expect(data.slides[0].frontmatter).toEqual({})
     expect(parseSync(markdown, 'file.md').slides.map(i => i.content.trim())).toEqual(['# A\n\n~~~md\n---\ntitle: x\n---\n~~~', '# B'])
+  })
+
+  it.each(['```', '~~~'])('closes a %s block whatever the indentation of the closing fence', async (fence) => {
+    const indents = [
+      ['  ', ''],
+      ['', '  '],
+      ['', ''],
+      ['  ', '  '],
+      ['', '   '],
+      ['    ', '    '],
+    ]
+    for (const [open, close] of indents) {
+      // `~~~` indented four spaces is not a fence
+      if (fence === '~~~' && open === '    ')
+        continue
+      const block = `${open}${fence}yaml\n---\ntitle: x\n---\n${close}${fence}`
+      const markdown = `# A\n\n${block}\n\n---\n\n# B\n`
+      const expected = [`# A\n\n${block}`, '# B']
+
+      expect((await parse(markdown, 'file.md')).slides.map(i => i.content.trim())).toEqual(expected)
+      expect(parseSync(markdown, 'file.md').slides.map(i => i.content.trim())).toEqual(expected)
+    }
+  })
+
+  it.each(['```', '~~~'])('does not close a %s block at a fence indented four spaces', async (fence) => {
+    const block = `${fence}md\n    ${fence}\n\n---\n\n${fence}`
+    const markdown = `# A\n\n${block}\n\n---\n\n# B\n`
+    const expected = [`# A\n\n${block}`, '# B']
+
+    expect((await parse(markdown, 'file.md')).slides.map(i => i.content.trim())).toEqual(expected)
+    expect(parseSync(markdown, 'file.md').slides.map(i => i.content.trim())).toEqual(expected)
+  })
+
+  it.each([
+    ['```', 'ts'],
+    ['~~~', 'js'],
+  ])('does not close a %s block at a fence with an info string', async (fence, info) => {
+    for (const indent of ['', '  ']) {
+      const block = `${fence}md\n${indent}${fence}${info}\n\n---\n\n${fence}`
+      const markdown = `# A\n\n${block}\n\n---\n\n# B\n`
+      const expected = [`# A\n\n${block}`, '# B']
+
+      expect((await parse(markdown, 'file.md')).slides.map(i => i.content.trim())).toEqual(expected)
+      expect(parseSync(markdown, 'file.md').slides.map(i => i.content.trim())).toEqual(expected)
+    }
   })
 
   it('does not treat indented tildes as a code fence', async () => {
@@ -182,6 +304,32 @@ f
       roots: [userRoot],
     }, filepath, { [filepath]: markdown })
     expect(loaded.headmatter).toEqual({ theme: 'seriph', title: 'Hello' })
+  })
+
+  it.each(['\n', '\r\n'])('keeps triple hyphens in frontmatter values with %j line endings', async (eol) => {
+    const markdown = [
+      '---',
+      'title: "Before --- after"',
+      'description: |-',
+      '  First line',
+      '  ---',
+      '  Last line',
+      'layout: center',
+      '---  ',
+      '',
+      '# Slide content',
+    ].join(eol)
+    const expected = {
+      frontmatter: {
+        title: 'Before --- after',
+        description: 'First line\n---\nLast line',
+        layout: 'center',
+      },
+      content: '# Slide content',
+    }
+
+    expect((await parse(markdown, 'file.md')).slides).toMatchObject([expected])
+    expect(parseSync(markdown, 'file.md').slides).toMatchObject([expected])
   })
 
   it('ignores slide separators inside HTML comments', async () => {
@@ -615,6 +763,16 @@ a.a.A.A
       expect(images).toEqual(['/path/to/image.png'])
     })
 
+    it('extracts from frontmatter image object src', () => {
+      const images = extractImagesUsage('', {
+        image: { src: '/path/to/image.png', width: '30%' },
+      })
+      expect(images).toEqual(['/path/to/image.png'])
+      expect(extractImagesUsage('', {
+        image: { src: 'data:image/png;base64,abc123' },
+      })).toEqual([])
+    })
+
     it('extracts from frontmatter backgroundImage key', () => {
       const images = extractImagesUsage('', { backgroundImage: 'https://example.com/bg.jpg' })
       expect(images).toEqual(['https://example.com/bg.jpg'])
@@ -739,6 +897,123 @@ Some content
       expect(images).toEqual(['/real.png', '/real2.jpg'])
     })
 
+    it.each([
+      ['2-space', '  ', '```'],
+      ['4-space', '    ', '```'],
+      ['tab', '\t', '```'],
+      ['8-space nested list', '        ', '```'],
+      ['4-space tilde', '    ', '~~~'],
+      ['tab tilde', '\t', '~~~'],
+      ['4-space 4-backtick', '    ', '````'],
+    ])('strips %s indented fenced code blocks', (_, indent, fence) => {
+      const content = [
+        '![before](/before.png)',
+        `${indent}${fence}md`,
+        `${indent}![img](fake.png)`,
+        `${indent}<img src="fake-img.png" />`,
+        `${indent}<Image src="fake-comp.png" />`,
+        `${indent}${fence}`,
+        '![after](/after.png)',
+      ].join('\n')
+
+      expect(extractImagesUsage(content, {})).toEqual(['/before.png', '/after.png'])
+    })
+
+    it('strips indented fenced code blocks with CRLF line endings and nested fences', async () => {
+      const markdown = [
+        '- Level 1',
+        '  - Level 2',
+        '    ````md',
+        '    ```ts',
+        '    ![fake-nested](fake-nested.png)',
+        '    ```',
+        '    ````ts',
+        '    <img src="still-inside.png" />',
+        '    ````',
+        '',
+        '![real](/real.png)',
+      ].join('\r\n')
+
+      expect(extractImagesUsage(markdown, {})).toEqual(['/real.png'])
+      expect((await parse(markdown, 'file.md')).slides[0].images).toEqual(['/real.png'])
+      expect(parseSync(markdown, 'file.md').slides[0].images).toEqual(['/real.png'])
+    })
+
+    it('keeps real indented HTML and Vue image tags inside containers', () => {
+      const content = [
+        '  <div>',
+        '    <img src="real.png" />',
+        '    <Image src="real-comp.webp" />',
+        '    <pre>',
+        '    ~~~',
+        '    <img src="pre-fake.png" />',
+        '    </pre>',
+        '    ```md',
+        '    ![code-fake](code-fake.png)',
+        '    ```',
+        '    <img src="after-code.png" />',
+        '  </div>',
+      ].join('\n')
+
+      expect(extractImagesUsage(content, {})).toEqual(['real.png', 'real-comp.webp', 'after-code.png'])
+    })
+
+    it('handles unclosed fenced code blocks without swallowing real content after unclosed indented examples', async () => {
+      const unclosedTopLevel = [
+        '![before](/before.png)',
+        '```md',
+        '![fake](/fake.png)',
+      ].join('\n')
+      expect(extractImagesUsage(unclosedTopLevel, {})).toEqual(['/before.png'])
+
+      const unclosedIndentedAtEnd = [
+        '![before](/before.png)',
+        '    ```md',
+        '    ![fake](/fake.png)',
+      ].join('\n')
+      expect(extractImagesUsage(unclosedIndentedAtEnd, {})).toEqual(['/before.png'])
+
+      const unclosedIndentedBeforeReal = [
+        'Example fence:',
+        '',
+        '    ~~~',
+        '    ![fake](/fake.png)',
+        '',
+        '## Actual heading',
+        '![real](/real.png)',
+      ].join('\n')
+      expect(extractImagesUsage(unclosedIndentedBeforeReal, {})).toEqual(['/real.png'])
+      expect((await parse(unclosedIndentedBeforeReal, 'file.md')).slides[0]).toMatchObject({
+        title: 'Actual heading',
+        level: 2,
+        images: ['/real.png'],
+      })
+
+      const unclosedAcrossSlides = [
+        '![before](/before.png)',
+        '```md',
+        '![fake](/fake.png)',
+        '',
+        '---',
+        '',
+        '![next](/next.png)',
+      ].join('\n')
+      const parsed = await parse(unclosedAcrossSlides, 'file.md')
+      expect(parsed.slides.map(s => s.images)).toEqual([
+        ['/before.png'],
+        ['/next.png'],
+      ])
+    })
+
+    it('does not treat a triple-backtick inline code span as an unclosed fenced block', () => {
+      const content = [
+        '```inline```',
+        '![real](/real.png)',
+      ].join('\n')
+
+      expect(extractImagesUsage(content, {})).toEqual(['/real.png'])
+    })
+
     it('handles multiple sources combined', () => {
       const content = `
 # Title
@@ -843,6 +1118,87 @@ Some content
     })
   })
 
+  it('slide export frontmatter', async () => {
+    const root = resolve(__dirname, 'fixtures/markdown/export')
+    const data = await load({
+      userRoot: root,
+      roots: [root],
+    }, resolve(root, 'slides.md'))
+    expect(data.headmatter.export).toEqual({ withClicks: false })
+
+    const steps = (withClicks: boolean) => data.slides.map(({ frontmatter }) => {
+      const resolved = resolveSlideExport(frontmatter.export, withClicks)
+      if (!resolved.enabled)
+        return []
+      return getExportClickSteps(
+        resolved.clicks,
+        frontmatter.clicksStart ?? 0,
+        frontmatter.clicks ?? 3,
+      )
+    })
+
+    expect(steps(false)).toEqual([
+      [3],
+      [3],
+      [3],
+      [0, 1, 2, 3],
+      [0, 2, 5],
+      [1, 2, 3],
+      [0, 3],
+      [2, 3],
+      [],
+      [],
+    ])
+    expect(steps(true)).toEqual([
+      [0, 1, 2, 3],
+      [3],
+      [3],
+      [0, 1, 2, 3],
+      [0, 2, 5],
+      [1, 2, 3],
+      [0, 3],
+      [2, 3],
+      [],
+      [],
+    ])
+  })
+
+  it('keeps config.export as an object when headmatter sets export: false', () => {
+    const config = resolveConfig({ export: false })
+    expect(config.export).toEqual({})
+  })
+
+  it('reports invalid export values', async () => {
+    const root = resolve(__dirname, 'fixtures/markdown/export')
+    const data = await load({
+      userRoot: root,
+      roots: [root],
+    }, resolve(root, 'invalid.md'))
+    const errors = Object.values(data.markdownFiles).flatMap(md => md.errors ?? [])
+    expect(errors).toEqual([
+      {
+        row: 2,
+        message: expect.stringContaining('Invalid `export` value "foo"'),
+      },
+      {
+        row: 8,
+        message: expect.stringContaining('Invalid `export.clicks` value "foo"'),
+      },
+      {
+        row: 15,
+        message: expect.stringContaining('Invalid `export.clicks` value [1,"two",3]'),
+      },
+      {
+        row: 22,
+        message: expect.stringContaining('Invalid `export.clicks` value "3-1"'),
+      },
+      {
+        row: 29,
+        message: expect.stringContaining('Invalid `export` value [0,2]'),
+      },
+    ])
+  })
+
   it('detects circular src imports without overflowing', async () => {
     const root = resolve(__dirname, 'fixtures/markdown/circular')
     const data = await load({
@@ -864,6 +1220,19 @@ Some content
     expect(errors.map(e => e.message)).toEqual([
       expect.stringContaining('Slide 0 does not exist'),
     ])
+  })
+
+  it('records an error for slide 0 in a mixed src: range and ignores slides past the end', async () => {
+    const root = resolve(__dirname, 'fixtures/markdown/out-of-range')
+    const data = await load({
+      userRoot: root,
+      roots: [root],
+    }, resolve(root, 'mixed.md'))
+    const errors = Object.values(data.markdownFiles).flatMap(md => md.errors ?? [])
+    expect(errors.map(e => e.message)).toEqual([
+      expect.stringContaining('Slide 0 does not exist'),
+    ])
+    expect(data.slides.map(s => s.title)).toEqual(['Entry', 'Two'])
   })
 
   it('records an error when a src: import escapes the allowed roots', async () => {

@@ -40,6 +40,7 @@ export function getDefaultConfig(): SlidevConfig {
     magicMoveCopy: true,
     author: '',
     record: 'dev',
+    camera: {},
     css: 'unocss',
     presenter: true,
     browserExporter: 'dev',
@@ -81,6 +82,12 @@ export function resolveConfig(headmatter: any, themeMeta: SlidevThemeMeta = {}, 
     ...themeMeta.defaults,
     ...headmatter.config,
     ...headmatter,
+    export: resolveExportConfig(
+      defaultConfig.export,
+      themeMeta.defaults?.export,
+      headmatter.config?.export,
+      headmatter?.export,
+    ),
     fonts: resolveFonts({
       ...defaultConfig.fonts,
       ...themeMeta.defaults?.fonts,
@@ -103,6 +110,12 @@ export function resolveConfig(headmatter: any, themeMeta: SlidevThemeMeta = {}, 
       ...themeMeta.defaults?.themeConfig,
       ...headmatter.config?.themeConfig,
       ...headmatter?.themeConfig,
+    },
+    camera: {
+      ...defaultConfig.camera,
+      ...themeMeta.defaults?.camera,
+      ...headmatter.config?.camera,
+      ...headmatter?.camera,
     },
   }
 
@@ -242,6 +255,10 @@ export function resolveFonts(fonts: FontOptions = {}): ResolvedFontOptions {
     italic,
     weights,
   }
+}
+
+function resolveExportConfig(...sources: unknown[]): ResolvedExportOptions {
+  return Object.assign({}, ...sources.filter(v => typeof v === 'object' && v !== null && !Array.isArray(v)))
 }
 
 function resolveDrawings(options: DrawingsOptions = {}, filepath?: string): ResolvedDrawingsOptions {

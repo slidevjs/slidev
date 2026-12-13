@@ -39,9 +39,10 @@ watchEffect(async (onCleanup) => {
     const svg = await renderMermaid(
       props.codeLz || '',
       {
-        theme: props.theme || (isDark.value ? 'dark' : undefined),
+        theme: props.theme || undefined,
         ...vm!.attrs,
       },
+      isDark.value,
     )
     if (!disposed)
       html.value = svg

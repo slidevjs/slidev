@@ -8,6 +8,11 @@
   &.slidev-vclick-anim-fade-in {
     transition: all 0.3s ease;
   }
+
+  &.slidev-vclick-hidden.slidev-vclick-display-none:not(.slidev-vclick-anim-none) {
+    transition-property: all, display;
+    transition-behavior: allow-discrete;
+  }
 }
 
 .slidev-vclick-hidden {

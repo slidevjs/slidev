@@ -125,6 +125,54 @@ export function clipToSlide(rect: Rect, size: { w: number, h: number }): Rect | 
   return { x, y, w: right - x, h: bottom - y }
 }
 
+/** Computed object-position uses percentages, pixels, or a linear calc of both. */
+function objectOffset(value: string, free: number): number | undefined {
+  const expression = value.startsWith('calc(')
+    ? value.slice(5, -1)
+    : value
+  const terms = expression.replace(/\s/g, '').match(/[+-]?(?:\d*\.)?\d+(?:%|px)/g)
+  if (!terms || terms.join('') !== expression.replace(/\s/g, ''))
+    return undefined
+  return terms.reduce((offset, term) => offset + Number.parseFloat(term) * (term.endsWith('%')
+    ? free / 100
+    : 1), 0)
+}
+
+/** Full fitted object, before clipping it to the image's own content box. */
+function imageObjectRect(node: RawNode): Rect | undefined {
+  const image = node.image
+  if (!image)
+    return node.rect
+  const content = image.contentRect
+  let w = content.w
+  let h = content.h
+  if (image.fit !== 'fill' && image.width > 0 && image.height > 0) {
+    const contain = Math.min(w / image.width, h / image.height)
+    const factor = image.fit === 'cover'
+      ? Math.max(w / image.width, h / image.height)
+      : image.fit === 'none'
+        ? 1
+        : image.fit === 'scale-down'
+          ? Math.min(1, contain)
+          : contain
+    w = image.width * factor
+    h = image.height * factor
+  }
+  const positions = image.position.match(/calc\([^)]*\)|\S+/g) ?? []
+  if (positions.length !== 2)
+    return undefined
+  const x = objectOffset(positions[0], content.w - w)
+  const y = objectOffset(positions[1], content.h - h)
+  if (x === undefined || y === undefined)
+    return undefined
+  return {
+    x: content.x + x,
+    y: content.y + y,
+    w,
+    h,
+  }
+}
+
 /** Whether two rects share any area at all. */
 function overlaps(a: Rect, b: Rect): boolean {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
@@ -160,6 +208,14 @@ export function rasterReasonFor(node: RawNode, style: RawStyle | undefined): Ras
   // here would catch it.
   if (node.isMath)
     return 'math'
+  // A pseudo-element `content` the layout tree's text cannot stand for: an
+  // image in it (`url()`, a gradient) has no text at all, and a counter read
+  // without the layout tree is only `counter(name)`. A picture is the faithful
+  // copy left.
+  if ((node.tag === '::BEFORE' || node.tag === '::AFTER') && node.content && node.content !== 'normal'
+    && (contentPaintsImage(node.content) || (node.generatedText === undefined && contentText(node.content) === undefined))) {
+    return 'generated-content'
+  }
   const tagReason = RASTER_TAGS[node.tag]
   if (tagReason)
     return tagReason
@@ -187,6 +243,89 @@ export function rasterReasonFor(node: RawNode, style: RawStyle | undefined): Ras
   if (style.writingMode && style.writingMode !== 'horizontal-tb')
     return 'writing-mode'
   return undefined
+}
+
+/** CSS `content` functions that produce text; `symbols()` is a counter style, though an image in its arguments still counts. */
+const TEXT_FUNCTIONS = new Set([
+  'counter',
+  'counters',
+  'attr',
+  'symbols',
+])
+const WHITESPACE = /[ \t\n\r\f]/
+const NEWLINE = /[\n\r\f]/
+
+/**
+ * The text a pseudo-element's computed `content` paints, when it is made only of
+ * CSS strings, which Chromium serializes quoted and escaped. Anything else
+ * (`counter()`, `counters()`, a keyword) has no text to read and returns undefined.
+ */
+export function contentText(content: string | undefined): string | undefined {
+  if (!content)
+    return undefined
+  let text = ''
+  let i = 0
+  let strings = 0
+  while (i < content.length) {
+    const quote = content[i]
+    if (WHITESPACE.test(quote)) {
+      i++
+      continue
+    }
+    if (quote !== '"' && quote !== '\'')
+      return undefined
+    i++
+    while (i < content.length && content[i] !== quote) {
+      // A raw newline ends a CSS string early, which makes it invalid.
+      if (NEWLINE.test(content[i]))
+        return undefined
+      if (content[i] !== '\\') {
+        text += content[i++]
+        continue
+      }
+      const next = content[i + 1] ?? ''
+      const hex = /^[0-9a-f]{1,6}/i.exec(content.slice(i + 1))
+      if (hex) {
+        const code = Number.parseInt(hex[0], 16)
+        // Zero, a surrogate, or past the last code point is U+FFFD in CSS.
+        text += code === 0 || (code >= 0xD800 && code <= 0xDFFF) || code > 0x10FFFF
+          ? '\uFFFD'
+          : String.fromCodePoint(code)
+        i += 1 + hex[0].length
+        // One whitespace ends a hex escape and is not part of the text; CRLF counts as one.
+        if (content.startsWith('\r\n', i))
+          i += 2
+        else if (WHITESPACE.test(content[i] ?? ''))
+          i++
+      }
+      else if (NEWLINE.test(next)) {
+        // An escaped newline continues the string onto the next line.
+        i += content.startsWith('\r\n', i + 1)
+          ? 3
+          : 2
+      }
+      else {
+        text += next
+        i += 2
+      }
+    }
+    if (i >= content.length)
+      return undefined
+    i++
+    strings++
+  }
+  return strings ? text : undefined
+}
+
+/**
+ * Whether `content` draws an image (`url()`, `image-set()`, a gradient), which
+ * no text can stand for. Counters and their styles, `attr()` and quote keywords are text.
+ */
+export function contentPaintsImage(content: string): boolean {
+  const outsideStrings = content.replace(/"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'/g, '')
+  return [
+    ...outsideStrings.matchAll(/([a-z-]+)\(/gi),
+  ].some(([, name]) => !TEXT_FUNCTIONS.has(name.toLowerCase()))
 }
 
 /**
@@ -585,13 +724,25 @@ function buildSlideIr(
   function emitImage(node: RawNode): void {
     if (!node.src)
       return
-    // Clipped like every other shape, or a partly off-slide image lands outside the canvas.
-    const rect = clipToSlide(node.rect, size)
+    const fitted = imageObjectRect(node)
+    // Valid CSS math outside the linear forms above still exports through the
+    // existing screenshot path, without aborting the rest of the deck.
+    const object = fitted ?? node.rect
+    const content = fitted
+      ? (node.image?.contentRect ?? node.rect)
+      : node.rect
+    const x = Math.max(object.x, content.x)
+    const y = Math.max(object.y, content.y)
+    const w = Math.min(object.x + object.w, content.x + content.w) - x
+    const h = Math.min(object.y + object.h, content.y + content.h) - y
+    // CSS clips the fitted object to its content box, then the slide clips it again.
+    const rect = clipToSlide({ x, y, w, h }, size)
     if (!rect)
       return
     // Show the visible part of an oversized image and crop the rest, as
     // `overflow: hidden` does; scaling it to fit would compress it.
-    const clipped = rect.w !== node.rect.w || rect.h !== node.rect.h
+    const clipped = rect.w !== object.w || rect.h !== object.h
+    const screenshot = clipToSlide(node.rect, size)
     push({
       kind: 'image',
       sourceId: node.id,
@@ -599,13 +750,28 @@ function buildSlideIr(
       data: node.src,
       alt: node.alt,
       link: linkFor(node),
+      opacity: node.opacity,
+      ...(screenshot
+        ? {
+            screenshot: {
+              rect: screenshot,
+              clip: {
+                x: screenshot.x - node.rect.x,
+                y: screenshot.y - node.rect.y,
+                w: screenshot.w,
+                h: screenshot.h,
+              },
+              required: !fitted,
+            },
+          }
+        : {}),
       ...(clipped
         ? {
             crop: {
-              x: rect.x - node.rect.x,
-              y: rect.y - node.rect.y,
-              w: node.rect.w,
-              h: node.rect.h,
+              x: rect.x - object.x,
+              y: rect.y - object.y,
+              w: object.w,
+              h: object.h,
             },
           }
         : {}),
@@ -664,7 +830,9 @@ function buildSlideIr(
       if (reason && emitRaster(node, reason))
         return
       emitBox(node, style)
-      if (node.text) {
+      // What the browser drew, when it could be read; otherwise the strings `content` holds.
+      const text = node.generatedText ?? contentText(node.content)
+      if (text) {
         push({
           kind: 'text',
           sourceId: node.id,
@@ -675,7 +843,7 @@ function buildSlideIr(
           valign: 'middle',
           lineHeight: resolveLineHeight(style),
           runs: [
-            runFrom(node.text, style, fontResolution, unparsed),
+            runFrom(text, style, fontResolution, unparsed),
           ],
         }, node)
       }
