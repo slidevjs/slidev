@@ -234,6 +234,51 @@ f
     expect(parseSync(markdown, 'file.md').slides.map(i => i.content.trim())).toEqual(['# A\n\n~~~md\n---\ntitle: x\n---\n~~~', '# B'])
   })
 
+  it.each(['```', '~~~'])('closes a %s block whatever the indentation of the closing fence', async (fence) => {
+    const indents = [
+      ['  ', ''],
+      ['', '  '],
+      ['', ''],
+      ['  ', '  '],
+      ['', '   '],
+      ['    ', '    '],
+    ]
+    for (const [open, close] of indents) {
+      // `~~~` indented four spaces is not a fence
+      if (fence === '~~~' && open === '    ')
+        continue
+      const block = `${open}${fence}yaml\n---\ntitle: x\n---\n${close}${fence}`
+      const markdown = `# A\n\n${block}\n\n---\n\n# B\n`
+      const expected = [`# A\n\n${block}`, '# B']
+
+      expect((await parse(markdown, 'file.md')).slides.map(i => i.content.trim())).toEqual(expected)
+      expect(parseSync(markdown, 'file.md').slides.map(i => i.content.trim())).toEqual(expected)
+    }
+  })
+
+  it.each(['```', '~~~'])('does not close a %s block at a fence indented four spaces', async (fence) => {
+    const block = `${fence}md\n    ${fence}\n\n---\n\n${fence}`
+    const markdown = `# A\n\n${block}\n\n---\n\n# B\n`
+    const expected = [`# A\n\n${block}`, '# B']
+
+    expect((await parse(markdown, 'file.md')).slides.map(i => i.content.trim())).toEqual(expected)
+    expect(parseSync(markdown, 'file.md').slides.map(i => i.content.trim())).toEqual(expected)
+  })
+
+  it.each([
+    ['```', 'ts'],
+    ['~~~', 'js'],
+  ])('does not close a %s block at a fence with an info string', async (fence, info) => {
+    for (const indent of ['', '  ']) {
+      const block = `${fence}md\n${indent}${fence}${info}\n\n---\n\n${fence}`
+      const markdown = `# A\n\n${block}\n\n---\n\n# B\n`
+      const expected = [`# A\n\n${block}`, '# B']
+
+      expect((await parse(markdown, 'file.md')).slides.map(i => i.content.trim())).toEqual(expected)
+      expect(parseSync(markdown, 'file.md').slides.map(i => i.content.trim())).toEqual(expected)
+    }
+  })
+
   it('does not treat indented tildes as a code fence', async () => {
     for (const indent of ['    ', '\t']) {
       const markdown = `# A\n\n${indent}~~~\n\n---\n\n# B\n\n${indent}~~~\n`
@@ -258,6 +303,32 @@ f
       roots: [userRoot],
     }, filepath, { [filepath]: markdown })
     expect(loaded.headmatter).toEqual({ theme: 'seriph', title: 'Hello' })
+  })
+
+  it.each(['\n', '\r\n'])('keeps triple hyphens in frontmatter values with %j line endings', async (eol) => {
+    const markdown = [
+      '---',
+      'title: "Before --- after"',
+      'description: |-',
+      '  First line',
+      '  ---',
+      '  Last line',
+      'layout: center',
+      '---  ',
+      '',
+      '# Slide content',
+    ].join(eol)
+    const expected = {
+      frontmatter: {
+        title: 'Before --- after',
+        description: 'First line\n---\nLast line',
+        layout: 'center',
+      },
+      content: '# Slide content',
+    }
+
+    expect((await parse(markdown, 'file.md')).slides).toMatchObject([expected])
+    expect(parseSync(markdown, 'file.md').slides).toMatchObject([expected])
   })
 
   it('ignores slide separators inside HTML comments', async () => {

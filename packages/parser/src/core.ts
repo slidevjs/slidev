@@ -2,7 +2,7 @@ import type { FrontmatterStyle, SlidevDetectedFeatures, SlidevMarkdown, SlidevPr
 import { ensurePrefix } from '@antfu/utils'
 import YAML from 'yaml'
 
-const RE_FRONTMATTER = /^---.*\r?\n([\s\S]*?)---/
+const RE_FRONTMATTER = /^---.*\r?\n((?:[^\n]*\n)*?)---[^\S\n]*(?=\n|$)/
 const RE_YAML_CODEBLOCK = /^\s*```ya?ml([\s\S]*?)```/
 const RE_DOLLAR_INLINE = /\$.*?\$/
 const RE_DOLLAR_BLOCK = /\$\$/
@@ -17,6 +17,7 @@ const RE_PREFORMATTED_START = /^ {0,3}<pre(?:[\t >]|$)/i
 const RE_PREFORMATTED_END = /<\/pre\s*>/i
 const RE_LEADING_FENCE = /^\s*(?:`+|~+)/
 const RE_TILDE_FENCE = /^ {0,3}~~~/
+const RE_SHALLOW_FENCE_INDENT = /^ {0,3}(?=[`~])/
 const RE_CRLF = /\r?\n/g
 const RE_BOM = /^\uFEFF/
 
@@ -48,6 +49,20 @@ function advanceHtmlCommentState(line: string, inHtmlComment: boolean) {
   }
 
   return inHtmlComment
+}
+
+function isClosingFence(line: string, opening: string) {
+  const fence = opening.trimStart()
+  const shallow = RE_SHALLOW_FENCE_INDENT.test(opening)
+  // Openers indented further, as in nested lists, still need the same indentation
+  if (!shallow && !line.startsWith(opening))
+    return false
+  const rest = shallow
+    ? line.replace(RE_SHALLOW_FENCE_INDENT, '')
+    : line.slice(opening.length - fence.length)
+  // Only fence characters and trailing whitespace: a closing fence has no info string
+  const run = rest.trimEnd()
+  return run.length >= fence.length && run === fence[0].repeat(run.length)
 }
 
 /** Remove top-level fenced examples before extracting slide metadata. */
@@ -406,7 +421,7 @@ export async function parse(
       const codeBlockLevel = line.match(RE_LEADING_FENCE)![0]
       let j = i + 1
       for (; j < lines.length; j++) {
-        if (lines[j].startsWith(codeBlockLevel))
+        if (isClosingFence(lines[j], codeBlockLevel))
           break
       }
       // Update i only when code block ends
@@ -488,7 +503,7 @@ export function parseSync(
       const codeBlockLevel = line.match(RE_LEADING_FENCE)![0]
       let j = i + 1
       for (; j < lines.length; j++) {
-        if (lines[j].startsWith(codeBlockLevel))
+        if (isClosingFence(lines[j], codeBlockLevel))
           break
       }
       // Update i only when code block ends
