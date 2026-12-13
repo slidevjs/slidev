@@ -28,6 +28,7 @@ defineProps<{
 <template>
   <figure class="layout-illustration my-4" :aria-label="`Illustration of the ${name} layout`">
     <div
+      aria-hidden="true"
       class="layout-frame relative aspect-video w-full max-w-[320px] overflow-hidden rounded-lg border border-$vp-c-divider bg-$vp-c-bg-soft shadow-sm select-none"
       :class="{
         'bg-black! border-neutral-800!': name === 'end',
@@ -100,16 +101,30 @@ defineProps<{
         </div>
       </div>
 
-      <!-- image-left -->
-      <div v-else-if="name === 'image-left'" class="grid grid-cols-2 h-full w-full">
-        <div class="h-full w-full bg-primary/15 border-r border-$vp-c-divider grid place-items-center">
-          <svg class="w-9 h-9 text-primary/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <!-- image / image-left / image-right -->
+      <div
+        v-else-if="name === 'image' || name === 'image-left' || name === 'image-right'"
+        class="grid h-full w-full"
+        :class="name !== 'image' && 'grid-cols-2'"
+      >
+        <div
+          class="h-full w-full bg-primary/15 border-$vp-c-divider grid place-items-center"
+          :class="{
+            'border-r': name === 'image-left',
+            'order-2 border-l': name === 'image-right',
+          }"
+        >
+          <svg
+            class="text-primary/70"
+            :class="name === 'image' ? 'w-12 h-12' : 'w-9 h-9'"
+            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+          >
             <rect x="3" y="4" width="18" height="16" rx="2" />
             <circle cx="8.5" cy="9.5" r="1.5" fill="currentColor" stroke="none" />
             <path d="M21 16l-5-5-4 4-2-2-7 7" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </div>
-        <div class="h-full w-full flex flex-col gap-2 p-4">
+        <div v-if="name !== 'image'" class="h-full w-full flex flex-col gap-2 p-4">
           <div class="h-3 w-3/4 rounded-sm bg-primary/70" />
           <div class="h-2 w-full rounded-sm bg-$vp-c-text-3 opacity-30" />
           <div class="h-2 w-5/6 rounded-sm bg-$vp-c-text-3 opacity-30" />
@@ -117,39 +132,14 @@ defineProps<{
         </div>
       </div>
 
-      <!-- image-right -->
-      <div v-else-if="name === 'image-right'" class="grid grid-cols-2 h-full w-full">
-        <div class="h-full w-full flex flex-col gap-2 p-4">
-          <div class="h-3 w-3/4 rounded-sm bg-primary/70" />
-          <div class="h-2 w-full rounded-sm bg-$vp-c-text-3 opacity-30" />
-          <div class="h-2 w-5/6 rounded-sm bg-$vp-c-text-3 opacity-30" />
-          <div class="h-2 w-2/3 rounded-sm bg-$vp-c-text-3 opacity-30" />
-        </div>
-        <div class="h-full w-full bg-primary/15 border-l border-$vp-c-divider grid place-items-center">
-          <svg class="w-9 h-9 text-primary/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-            <rect x="3" y="4" width="18" height="16" rx="2" />
-            <circle cx="8.5" cy="9.5" r="1.5" fill="currentColor" stroke="none" />
-            <path d="M21 16l-5-5-4 4-2-2-7 7" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </div>
-      </div>
-
-      <!-- image -->
-      <div v-else-if="name === 'image'" class="h-full w-full bg-primary/15 grid place-items-center">
-        <svg class="w-12 h-12 text-primary/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-          <rect x="3" y="4" width="18" height="16" rx="2" />
-          <circle cx="8.5" cy="9.5" r="1.5" fill="currentColor" stroke="none" />
-          <path d="M21 16l-5-5-4 4-2-2-7 7" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      </div>
-
-      <!-- iframe-left -->
-      <div v-else-if="name === 'iframe-left'" class="grid grid-cols-2 h-full w-full">
-        <div class="h-full w-full border-r border-$vp-c-divider flex flex-col bg-$vp-c-bg">
+      <!-- iframe-left / iframe-right -->
+      <div v-else-if="name === 'iframe-left' || name === 'iframe-right'" class="grid grid-cols-2 h-full w-full">
+        <div
+          class="h-full w-full border-$vp-c-divider flex flex-col bg-$vp-c-bg"
+          :class="name === 'iframe-right' ? 'order-2 border-l' : 'border-r'"
+        >
           <div class="flex items-center gap-1 px-2 py-1.5 border-b border-$vp-c-divider bg-$vp-c-bg-soft">
-            <span class="h-1.5 w-1.5 rounded-full bg-$vp-c-text-3 opacity-40" />
-            <span class="h-1.5 w-1.5 rounded-full bg-$vp-c-text-3 opacity-40" />
-            <span class="h-1.5 w-1.5 rounded-full bg-$vp-c-text-3 opacity-40" />
+            <span v-for="i in 3" :key="i" class="h-1.5 w-1.5 rounded-full bg-$vp-c-text-3 opacity-40" />
             <div class="ml-1 h-2 flex-1 rounded-sm bg-$vp-c-text-3 opacity-20" />
           </div>
           <div class="flex-1 grid place-items-center p-2">
@@ -163,38 +153,13 @@ defineProps<{
           <div class="h-2 w-full rounded-sm bg-$vp-c-text-3 opacity-30" />
           <div class="h-2 w-5/6 rounded-sm bg-$vp-c-text-3 opacity-30" />
           <div class="h-2 w-2/3 rounded-sm bg-$vp-c-text-3 opacity-30" />
-        </div>
-      </div>
-
-      <!-- iframe-right -->
-      <div v-else-if="name === 'iframe-right'" class="grid grid-cols-2 h-full w-full">
-        <div class="h-full w-full flex flex-col gap-2 p-4">
-          <div class="h-3 w-3/4 rounded-sm bg-primary/70" />
-          <div class="h-2 w-full rounded-sm bg-$vp-c-text-3 opacity-30" />
-          <div class="h-2 w-5/6 rounded-sm bg-$vp-c-text-3 opacity-30" />
-          <div class="h-2 w-2/3 rounded-sm bg-$vp-c-text-3 opacity-30" />
-        </div>
-        <div class="h-full w-full border-l border-$vp-c-divider flex flex-col bg-$vp-c-bg">
-          <div class="flex items-center gap-1 px-2 py-1.5 border-b border-$vp-c-divider bg-$vp-c-bg-soft">
-            <span class="h-1.5 w-1.5 rounded-full bg-$vp-c-text-3 opacity-40" />
-            <span class="h-1.5 w-1.5 rounded-full bg-$vp-c-text-3 opacity-40" />
-            <span class="h-1.5 w-1.5 rounded-full bg-$vp-c-text-3 opacity-40" />
-            <div class="ml-1 h-2 flex-1 rounded-sm bg-$vp-c-text-3 opacity-20" />
-          </div>
-          <div class="flex-1 grid place-items-center p-2">
-            <div class="w-full h-full rounded bg-primary/10 border border-primary/25 grid place-items-center">
-              <span class="text-[10px] font-mono text-primary">iframe</span>
-            </div>
-          </div>
         </div>
       </div>
 
       <!-- iframe -->
       <div v-else-if="name === 'iframe'" class="h-full w-full flex flex-col bg-$vp-c-bg">
         <div class="flex items-center gap-1.5 px-2.5 py-1.5 border-b border-$vp-c-divider bg-$vp-c-bg-soft">
-          <span class="h-2 w-2 rounded-full bg-$vp-c-text-3 opacity-40" />
-          <span class="h-2 w-2 rounded-full bg-$vp-c-text-3 opacity-40" />
-          <span class="h-2 w-2 rounded-full bg-$vp-c-text-3 opacity-40" />
+          <span v-for="i in 3" :key="i" class="h-2 w-2 rounded-full bg-$vp-c-text-3 opacity-40" />
           <div class="ml-1.5 h-2.5 w-2/3 rounded-sm bg-$vp-c-text-3 opacity-20" />
         </div>
         <div class="flex-1 grid place-items-center p-3">
