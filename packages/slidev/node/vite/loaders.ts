@@ -17,6 +17,7 @@ import { templateMonacoTypes } from '../virtual/monaco-types'
 import { templateSlides, VIRTUAL_SLIDE_PREFIX } from '../virtual/slides'
 import { templateTitleRendererMd } from '../virtual/titles'
 import { regexSlideFacadeId, regexSlideReqPath, regexSlideSourceId } from './common'
+import { createNoteHighlight } from './note-highlight'
 
 const RE_SLIDEV_VIRTUAL_OR_SOURCE = /^\/@slidev\/|__slidev_/
 const RE_SLIDEV_LOAD = /^\/@slidev\/|__slidev_|\.md$/
@@ -28,7 +29,10 @@ export function createSlidesLoader(
 ): Plugin {
   const { data, mode, utils, withoutNotes } = options
 
-  const notesMd = MarkdownExit({ html: true })
+  const notesMd = MarkdownExit({
+    html: true,
+    highlight: createNoteHighlight(utils.shiki, utils.shikiOptions),
+  })
   notesMd.use(markdownItLink)
   if (data.features.katex)
     notesMd.use(MarkdownItKatex, utils.katexOptions)
@@ -120,7 +124,7 @@ export function createSlidesLoader(
         }
 
         if (req.method === 'GET') {
-          res.write(JSON.stringify(withRenderedNote(targetSlide)))
+          res.write(JSON.stringify(await withRenderedNote(targetSlide)))
           return res.end()
         }
         else if (req.method === 'POST') {
@@ -169,7 +173,7 @@ export function createSlidesLoader(
           }
 
           res.statusCode = 200
-          res.write(JSON.stringify(withRenderedNote(slide)))
+          res.write(JSON.stringify(await withRenderedNote(slide)))
           return res.end()
         }
 
@@ -258,7 +262,7 @@ export function createSlidesLoader(
               {
                 no: i + 1,
                 note: b!.note || '',
-                noteHTML: renderNote(b!.note || ''),
+                noteHTML: await renderNote(b!.note || ''),
               },
             )
           }
@@ -269,7 +273,7 @@ export function createSlidesLoader(
           'slidev:update-slide',
           {
             no: i + 1,
-            data: withRenderedNote(newData.slides[i]),
+            data: await withRenderedNote(newData.slides[i]),
           },
         )
         hmrSlidesIndexes.add(i)
@@ -391,7 +395,7 @@ export function createSlidesLoader(
           }
           else if (type === 'frontmatter') {
             const slideBase = {
-              ...withRenderedNote(slide),
+              ...(await withRenderedNote(slide)),
               frontmatter: undefined,
               source: undefined,
               importChain: undefined,
@@ -459,7 +463,7 @@ export function createSlidesLoader(
     },
   }
 
-  function renderNote(text: string = '') {
+  async function renderNote(text: string = '') {
     if (withoutNotes)
       return ''
 
@@ -474,15 +478,14 @@ export function createSlidesLoader(
         return `<span class="slidev-note-click-mark" data-clicks="${clickCount}"></span>`
       })
 
-    const html = notesMd.render(applyNotesAutoRuby(md, notesAutoRuby))
-    return html
+    return notesMd.renderAsync(applyNotesAutoRuby(md, notesAutoRuby))
   }
 
-  function withRenderedNote(data: SlideInfo): SlideInfo {
+  async function withRenderedNote(data: SlideInfo): Promise<SlideInfo> {
     return {
       ...data,
       ...withoutNotes && { note: '' },
-      noteHTML: renderNote(data?.note),
+      noteHTML: await renderNote(data?.note),
     }
   }
 }

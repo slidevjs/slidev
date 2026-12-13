@@ -10,6 +10,7 @@ import CurrentProgressBar from '../internals/CurrentProgressBar.vue'
 import IconButton from '../internals/IconButton.vue'
 import Modal from '../internals/Modal.vue'
 import NoteDisplay from '../internals/NoteDisplay.vue'
+import SegmentControl from '../internals/SegmentControl.vue'
 import TimerBar from '../internals/TimerBar.vue'
 import { fullscreen } from '../state'
 import { sharedState } from '../state/shared'
@@ -21,6 +22,7 @@ const { isFullscreen, toggle: toggleFullscreen } = fullscreen
 
 const scroller = ref<HTMLDivElement>()
 const fontSize = useLocalStorage('slidev-notes-font-size', 18)
+const notesMode = useLocalStorage<'rendered' | 'source'>('slidev-presenter-notes-mode', 'rendered')
 const pageNo = computed(() => sharedState.page)
 const showHelp = ref(false)
 const currentRoute = computed(() => slides.value.find(i => i.no === pageNo.value))
@@ -71,6 +73,7 @@ const clicksContext = computed(() => {
       <NoteDisplay
         :note="currentRoute?.meta.slide.note"
         :note-html="currentRoute?.meta.slide.noteHTML"
+        :mode="__DEV__ ? notesMode : 'rendered'"
         :placeholder="`No notes for Slide ${pageNo}.`"
         :clicks-context="clicksContext"
         :auto-scroll="true"
@@ -98,6 +101,15 @@ const clicksContext = computed(() => {
           <div class="i-carbon:help" />
         </IconButton>
         <div class="flex-auto" />
+        <SegmentControl
+          v-if="__DEV__"
+          v-model="notesMode"
+          class="mr-2"
+          :options="[
+            { label: 'Rendered', value: 'rendered' },
+            { label: 'Source', value: 'source' },
+          ]"
+        />
         <div class="px2 my-auto">
           <span class="text-lg">{{ pageNo }}</span>
           <span class="opacity-50 text-sm"> / {{ total }}</span>
