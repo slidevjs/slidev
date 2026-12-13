@@ -216,8 +216,10 @@ To deploy your slides on [Codeberg Pages](https://codeberg.page/) via Forgejo Ac
 ::: details package.json
 
 ```json
-"scripts": {
-  "build": "slidev build --out _site"
+{
+  "scripts": {
+    "build": "slidev build --out _site"
+  }
 }
 ```
 
@@ -228,9 +230,11 @@ To deploy your slides on [Codeberg Pages](https://codeberg.page/) via Forgejo Ac
 ::: details package.json
 
 ```json
-"packageManager": "pnpm@12.0.0",
-"devEngines": {
-  "runtime": { "name": "node", "version": "^24.0.0", "onFail": "download" }
+{
+  "packageManager": "pnpm@12.0.0",
+  "devEngines": {
+    "runtime": { "name": "node", "version": "^24.0.0", "onFail": "download" }
+  }
 }
 ```
 
