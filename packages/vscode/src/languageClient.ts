@@ -4,7 +4,7 @@ import { LanguageClient, TransportKind } from '@volar/vscode/node'
 import { computed, extensionContext, watch } from 'reactive-vscode'
 import { Uri, window } from 'vscode'
 import * as serverProtocol from '../language-server/protocol'
-import { slidevFiles } from './projects'
+import { activeProject, projects } from './projects'
 import { logger } from './views/logger'
 
 export function useLanguageClient() {
@@ -26,42 +26,70 @@ export function useLanguageClient() {
     },
   }
 
-  const documentSelector = computed(() => slidevFiles.value.map(path => ({ language: 'markdown', pattern: path })))
+  const snippetProjectRoots = computed(() => {
+    const roots: Record<string, string> = {}
+    for (const project of projects.values()) {
+      for (const file of Object.keys(project.data.markdownFiles))
+        roots[file] ??= project.userRoot
+    }
+
+    // A shared source follows the active deck. Entry files use their own root.
+    if (activeProject.value) {
+      for (const file of Object.keys(activeProject.value.data.markdownFiles))
+        roots[file] = activeProject.value.userRoot
+    }
+    for (const project of projects.values())
+      roots[project.entry] = project.userRoot
+    return roots
+  })
 
   logger.info('Starting Slidev language server...')
   const client = new LanguageClient(
     'slidev-language-server',
     'Slidev Language Server',
     serverOptions,
-    { documentSelector: documentSelector.value },
+    { documentSelector: [] },
   )
 
-  async function doStart(shouldStop: boolean) {
-    if (shouldStop)
-      await client.stop()
-    client.clientOptions.documentSelector = documentSelector.value
-    await client.start()
-  }
-
-  let restartPromise: Promise<void> | undefined
-  async function start(shouldStop: boolean) {
-    await restartPromise
-    restartPromise = doStart(shouldStop)
-    await restartPromise
-  }
-
-  let shouldStop = false
-  watch(
-    () => slidevFiles.value.join('\n'),
-    (files) => {
-      if (files.length === 0 && !shouldStop)
+  let restartPromise = Promise.resolve()
+  function restartServer() {
+    const run = async () => {
+      if (client.isRunning())
+        await client.stop()
+      const roots = snippetProjectRoots.value
+      const files = Object.keys(roots).sort()
+      if (!files.length)
         return
-      if (shouldStop)
-        window.setStatusBarMessage(`Restarting Slidev language server...`, start(true))
-      else
-        start(false)
-      shouldStop = true
+      client.clientOptions.documentSelector = files.map(pattern => ({ language: 'markdown', pattern }))
+      client.clientOptions.initializationOptions = { snippetProjectRoots: roots }
+      await client.start()
+      if (snippetProjectRoots.value !== roots && client.isRunning())
+        await client.sendNotification(serverProtocol.UPDATE_PROJECT_ROOTS_NOTIFICATION, snippetProjectRoots.value)
+    }
+    restartPromise = restartPromise.then(run, run)
+    return restartPromise
+  }
+
+  let started = false
+  let lastFiles = ''
+  watch(
+    () => JSON.stringify(snippetProjectRoots.value),
+    () => {
+      const roots = snippetProjectRoots.value
+      const files = Object.keys(roots).sort()
+      const filesKey = files.join('\n')
+      if (filesKey !== lastFiles) {
+        lastFiles = filesKey
+        const promise = restartServer()
+        if (started)
+          window.setStatusBarMessage('Restarting Slidev language server...', promise)
+        started = true
+      }
+      else if (client.isRunning()) {
+        void client.sendNotification(serverProtocol.UPDATE_PROJECT_ROOTS_NOTIFICATION, roots).catch(() => {})
+      }
     },
+    { immediate: true },
   )
 
   const labsInfo = createLabsInfo(serverProtocol)
