@@ -6,7 +6,6 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import process from 'node:process'
 import * as readline from 'node:readline'
-import { uniq } from '@antfu/utils'
 import { blue, bold, cyan, cyanBright, dim, gray, green, underline, yellow } from 'ansis'
 import path from 'pathe'
 import yargs from 'yargs'
@@ -359,14 +358,14 @@ cli.command(
     // Start watcher to restart server on file changes
     const { watch } = await import('chokidar')
     const isWatchable = (root: string) => !root.includes('node_modules')
-    const watchGlobs = uniq([
+    const watchGlobs = Array.from(new Set([
       ...roots
         .filter(isWatchable)
         .flatMap(root => FILES_CHANGE_RESTART.map(i => path.join(root, i))),
       ...setupRoots
         .filter(isWatchable)
         .flatMap(root => SETUP_FILES_CHANGE_RESTART.map(i => path.join(root, i))),
-    ])
+    ]))
     const watcher = watch(watchGlobs, {
       ignored: ['node_modules', '.git'],
       ignoreInitial: true,
