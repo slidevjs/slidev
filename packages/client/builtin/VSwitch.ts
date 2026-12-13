@@ -50,15 +50,22 @@ export default defineComponent({
         lastStart = +range
       }
       else {
-        const [start, end] = range.split('-').map(Number)
-        if (!Number.isFinite(start) || !Number.isFinite(end))
+        const parts = range.split('-')
+        const isOpenEnded = parts.length === 2 && parts[0].trim() !== '' && parts[1] === ''
+        const start = Number(parts[0])
+        const end = isOpenEnded
+          ? lastStart ?? Number.POSITIVE_INFINITY
+          : Number(parts[1])
+        if (!Number.isFinite(start) || (!isOpenEnded && !Number.isFinite(end)))
           throw new TypeError(`Invalid range for v-switch: ${range}`)
         contents.push([start, end, slot, elRef])
         lastStart = start
       }
     }
 
-    const size = Math.max(...contents.map(c => c[1])) - 1
+    const size = Math.max(...contents.map(([start, end]) => Number.isFinite(end)
+      ? end - 1
+      : start))
     const id = makeId()
     const offset = ref(0)
 
@@ -108,7 +115,9 @@ export default defineComponent({
             !visible && CLASS_VCLICK_DISPLAY_NONE,
           ].filter(Boolean),
           'data-slidev-clicks-start': start,
-          'data-slidev-clicks-end': end,
+          'data-slidev-clicks-end': Number.isFinite(end)
+            ? end
+            : undefined,
         }, slot?.()))
       }
       return transitionProps

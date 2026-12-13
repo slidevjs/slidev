@@ -5,6 +5,10 @@ import { importOptionalDependency, promptForOptionalInstallation } from '../reso
 type VitePWAFn = (options: Record<string, any>) => PluginOption
 
 const PWA_PACKAGE = 'vite-plugin-pwa'
+const VIRTUAL_PWA_ID = 'virtual:pwa-register'
+const RESOLVED_PWA_ID = `\0${VIRTUAL_PWA_ID}`
+const RE_VIRTUAL_PWA_ID = /^virtual:pwa-register$/
+const RE_RESOLVED_PWA_ID = /^\0virtual:pwa-register$/
 
 export async function createPWAPlugin(options: ResolvedSlidevOptions): Promise<PluginOption> {
   const matchMode = (mode: string | boolean) => mode === true || mode === options.mode
@@ -73,18 +77,22 @@ async function resolveVitePWA(): Promise<VitePWAFn> {
  * during dev — without pulling in the optional `vite-plugin-pwa` dependency.
  */
 function createPWARegisterStubPlugin(): Plugin {
-  const VIRTUAL_ID = 'virtual:pwa-register'
-  const RESOLVED_ID = `\0${VIRTUAL_ID}`
   return {
     name: 'slidev:pwa-register-stub',
-    resolveId(id) {
-      return id === VIRTUAL_ID
-        ? RESOLVED_ID
-        : undefined
+    resolveId: {
+      filter: { id: RE_VIRTUAL_PWA_ID },
+      handler(id) {
+        return id === VIRTUAL_PWA_ID
+          ? RESOLVED_PWA_ID
+          : undefined
+      },
     },
-    load(id) {
-      if (id === RESOLVED_ID)
-        return 'export function registerSW() { return () => Promise.resolve() }'
+    load: {
+      filter: { id: RE_RESOLVED_PWA_ID },
+      handler(id) {
+        if (id === RESOLVED_PWA_ID)
+          return 'export function registerSW() { return () => Promise.resolve() }'
+      },
     },
   }
 }

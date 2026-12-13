@@ -5,6 +5,8 @@
 export function detectFeatures(_) {}
 export function extractImagesUsage(_, _) {}
 export function getDefaultConfig() {}
+export function getExportClickSteps(_, _, _) {}
+export function mergeSlideExport(..._) {}
 export async function parse(_, _, _, _) {}
 export function parseAspectRatio(_) {}
 export function parseRangeString(_, _) {}
@@ -16,7 +18,9 @@ export function prettify(_) {}
 export function prettifySlide(_) {}
 export function resolveConfig(_, _, _, _) {}
 export function resolveFonts(_) {}
+export function resolveSlideExport(_, _) {}
 export function stringify(_) {}
 export function stringifySlide(_, _) {}
+export function validateSlideExport(_) {}
 export function verifyConfig(_, _, _) {}
 // #endregion

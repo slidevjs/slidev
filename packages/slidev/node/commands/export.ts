@@ -4,7 +4,7 @@ import fs from 'node:fs/promises'
 import process from 'node:process'
 import { clearUndefined, ensureSuffix, slash } from '@antfu/utils'
 import { outlinePdfFactory } from '@lillallol/outline-pdf'
-import { parseRangeString } from '@slidev/parser/core'
+import { getExportClickSteps, mergeSlideExport, parseRangeString, resolveSlideExport } from '@slidev/parser/core'
 import { blue, cyan, dim, green, yellow } from 'ansis'
 import { Presets, SingleBar } from 'cli-progress'
 import { resolve } from 'mlly'
@@ -13,12 +13,11 @@ import * as pdfLib from 'pdf-lib'
 import { PDFDocument } from 'pdf-lib'
 import { getRoots } from '../resolver'
 
-const RE_CLICKS_PARAM = /clicks=([1-9]\d*)/
-
 export interface ExportOptions {
   total: number
   range?: string
   slides: SlideInfo[]
+  headmatter?: Record<string, any>
   port?: number
   base?: string
   format?: 'pdf' | 'png' | 'pptx' | 'pptx-editable' | 'md'
@@ -46,6 +45,27 @@ export function resolveExportDarkMode(dark: boolean | undefined, colorSchema: Sl
   if (colorSchema === 'light dark' || colorSchema === 'dark light')
     return dark ?? colorSchema === 'dark light'
   return dark || colorSchema === 'dark'
+}
+
+export function getSlideExportOption(slide: SlideInfo | undefined, headmatter?: Record<string, any>) {
+  return mergeSlideExport(
+    headmatter?.export,
+    (headmatter?.defaults as Record<string, unknown> | undefined)?.export,
+    slide?.frontmatter?.export,
+  )
+}
+
+export function resolveExportPages(
+  total: number,
+  slides: SlideInfo[],
+  range: string | undefined,
+  withClicks: boolean,
+  headmatter?: Record<string, any>,
+) {
+  return parseRangeString(total, range).filter((no) => {
+    const resolved = resolveSlideExport(getSlideExportOption(slides[no - 1], headmatter), withClicks)
+    return resolved.enabled && (!Array.isArray(resolved.clicks) || resolved.clicks.length > 0)
+  })
 }
 
 interface ExportPngResult {
@@ -197,6 +217,7 @@ export async function exportSlides({
   format = 'pdf',
   output = 'slides',
   slides,
+  headmatter,
   base = '/',
   timeout = 30000,
   wait = 0,
@@ -212,7 +233,7 @@ export async function exportSlides({
   waitUntil,
   omitBackground = false,
 }: ExportOptions) {
-  const pages: number[] = parseRangeString(total, range)
+  const pages: number[] = resolveExportPages(total, slides, range, withClicks, headmatter)
 
   // Writers disagree about who creates the parent directory of `--output`, so
   // the ones calling `fs.writeFile` directly failed with ENOENT on a path like
@@ -230,7 +251,7 @@ export async function exportSlides({
       // Calculate height for every slides to be in the viewport to trigger the rendering of iframes (twitter, youtube...)
       height: perSlide
         ? height
-        : height * pages.length,
+        : height * Math.max(1, pages.length),
     },
     deviceScaleFactor: scale,
   })
@@ -269,9 +290,9 @@ export async function exportSlides({
     ? relativeOutput
     : `./${relativeOutput}`
 
-  async function go(no: number | string, clicks?: string) {
+  async function go(no: number | string, clicks?: string, printClicks = withClicks) {
     const query = new URLSearchParams()
-    if (withClicks)
+    if (printClicks)
       query.set('print', 'clicks')
     else
       query.set('print', 'true')
@@ -371,28 +392,49 @@ export async function exportSlides({
     return slideIndexes
   }
 
-  function getClicksFromUrl(url: string) {
-    return url.match(RE_CLICKS_PARAM)?.[1]
+  // Exposed by SlideWrapper.vue once the slide is mounted
+  async function getClicksTotal(no: number) {
+    const total = await page
+      .locator(`[data-slidev-no="${no}"][data-slidev-clicks-total]`)
+      .getAttribute('data-slidev-clicks-total', { timeout })
+    return +(total || 0)
   }
 
+  // Navigate to every click step the slide exports and capture each of them
   async function genPageWithClicks(
-    fn: (no: number, clicks?: string) => Promise<any>,
+    capture: (no: number, clicks?: string) => Promise<any>,
     no: number,
-    clicks?: string,
   ) {
-    await fn(no, clicks)
-    if (withClicks) {
-      await page.keyboard.press('ArrowRight', { delay: 100 })
-      const _clicks = getClicksFromUrl(page.url())
-      if (_clicks && clicks !== _clicks)
-        await genPageWithClicks(fn, no, _clicks)
+    const slide = slides[no - 1]
+    const frontmatter = slide?.frontmatter ?? {}
+    const resolved = resolveSlideExport(getSlideExportOption(slide, headmatter), withClicks)
+
+    // `export: false` or `export: { clicks: [] }` skips the slide
+    if (!resolved.enabled || (Array.isArray(resolved.clicks) && !resolved.clicks.length))
+      return
+    if (resolved.clicks === false) {
+      await go(no, undefined, false)
+      await capture(no)
+      return
+    }
+
+    const clicksStart = +(frontmatter.clicksStart ?? 0)
+    await go(no, undefined, true)
+    const total = Math.max(clicksStart, await getClicksTotal(no))
+    for (const step of getExportClickSteps(resolved.clicks, clicksStart, total)) {
+      const clicks = step
+        ? String(step)
+        : undefined
+      // the first step is already shown
+      if (step !== clicksStart)
+        await go(no, clicks, true)
+      await capture(no, clicks)
     }
   }
 
   async function genPagePdfPerSlide() {
     const buffers: Buffer[] = []
-    const genPdfBuffer = async (i: number, clicks?: string) => {
-      await go(i, clicks)
+    const genPdfBuffer = async () => {
       const pdf = await page.pdf({
         width,
         height,
@@ -468,8 +510,16 @@ export async function exportSlides({
     const slideContainers = page.locator('.print-slide-container')
     const count = await slideContainers.count()
 
+    const ids = await slideContainers.evaluateAll(els => els.map(el => el.id))
+    // Slides with `export: { clicks: ... }` can have multiple pages even without `--with-clicks`
+    const pagesPerSlide: Record<number, number> = {}
+    for (const id of ids) {
+      const slideNo = +id.split('-')[0]
+      pagesPerSlide[slideNo] = (pagesPerSlide[slideNo] || 0) + 1
+    }
+
     for (let i = 0; i < count; i++) {
-      const id = (await slideContainers.nth(i).getAttribute('id')) || ''
+      const id = ids[i]
       const slideNo = +id.split('-')[0]
 
       // Only process slides that are in the specified range
@@ -481,7 +531,9 @@ export async function exportSlides({
       const buffer = await slideContainers.nth(i).screenshot({
         omitBackground,
       })
-      const filename = `${withClicks ? id : slideNo}.png`
+      const filename = `${withClicks || pagesPerSlide[slideNo] > 1
+        ? id
+        : slideNo}.png`
       result.push({ slideIndex: slideNo - 1, buffer, filename })
       if (writeToDisk)
         await fs.writeFile(path.join(writeToDisk, filename), buffer)
@@ -492,7 +544,6 @@ export async function exportSlides({
   async function genPagePngPerSlide(writeToDisk: string | false) {
     const result: ExportPngResult[] = []
     const genScreenshot = async (no: number, clicks?: string) => {
-      await go(no, clicks)
       const buffer = await page.screenshot({
         omitBackground,
       })
@@ -534,7 +585,7 @@ export async function exportSlides({
   async function genPageMd() {
     const pngs = await genPagePng(dirname(output), false)
     const content = slides
-      .filter(({ index }) => pages.includes(index + 1))
+      .filter(({ index }) => pages.includes(index + 1) && pngs.some(({ slideIndex }) => slideIndex === index))
       .map(({ title, index, note }) =>
         pngs.filter(({ slideIndex }) => slideIndex === index)
           .map(({ filename }) => `![${title || (index + 1)}](./${filename})\n\n`)
@@ -635,13 +686,16 @@ export async function exportSlides({
     const outlinePdf = outlinePdfFactory(pdfLib)
     const slideIndexes = await getSlidesIndex()
 
-    const tocTree = slides.filter(slide => slide.title)
+    // slides excluded with `export: false` or `export: { clicks: [] }` have no page to point to
+    const tocTree = slides.filter(slide => slide.title && pages.includes(slide.index + 1) && slideIndexes[slide.index + 1] != null)
       .reduce((acc: TocItem[], slide) => {
         addToTree(acc, slide, slideIndexes)
         return acc
       }, [])
 
     const outline = makeOutline(tocTree)
+    if (!outline)
+      return pdf
 
     return await outlinePdf({ outline, pdf })
   }
@@ -680,6 +734,7 @@ export function getExportOptions(args: ExportArgs, options: ResolvedSlidevOption
   return {
     output: outFilename,
     slides: options.data.slides,
+    headmatter: options.data.headmatter,
     total: options.data.slides.length,
     range,
     format: (format || 'pdf') as 'pdf' | 'png' | 'pptx' | 'pptx-editable' | 'md',

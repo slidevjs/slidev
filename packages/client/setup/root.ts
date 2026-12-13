@@ -1,3 +1,4 @@
+import type { SharedState } from '../state/shared'
 import { useHead } from '@unhead/vue'
 import { computed, getCurrentInstance, reactive, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -12,7 +13,7 @@ import { getSlidePath } from '../logic/slides'
 import { makeId } from '../logic/utils'
 import { hmrSkipTransition, syncDirections } from '../state'
 import { initDrawingState } from '../state/drawings'
-import { initSharedState, onPatch, patch } from '../state/shared'
+import { initSharedState, onPatch, patch, sharedState } from '../state/shared'
 
 export default function setupRoot() {
   const app = getCurrentInstance()!.appContext.app
@@ -45,6 +46,7 @@ export default function setupRoot() {
     isNotesViewer,
     isPresenter,
     isPrintMode,
+    queryClicks,
   } = useNav()
 
   useHead({
@@ -60,8 +62,25 @@ export default function setupRoot() {
   const id = `${location.origin}_${makeId()}`
   const syncType = computed(() => isPresenter.value ? 'presenter' : 'viewer')
 
+  // Position set by shared state (following or joining on load). Standing here is not a
+  // local move, so skip sending to avoid slow-connection echoes pulling other windows back.
+  let followed: { page: number, clicks: number } | undefined
+  // Target of an in-flight follow navigation; the route updates only when it settles.
+  let pending: { page: number, clicks: number } | undefined
+  // Suppress sends and incoming patches until initial load settles.
+  let loading = true
+
   // update shared state
   function updateSharedState() {
+    if (loading)
+      return
+
+    if (followed) {
+      if (followed.page === +currentSlideNo.value && followed.clicks === queryClicks.value)
+        return
+      followed = undefined
+    }
+
     const shouldSend = isPresenter.value
       ? syncDirections.value.presenterSend
       : syncDirections.value.viewerSend
@@ -84,30 +103,69 @@ export default function setupRoot() {
     })
   }
   const router = useRouter()
-  router.afterEach(updateSharedState)
+  router.afterEach((_to, _from, failure) => {
+    // a failed or cancelled navigation moved nothing
+    if (!failure)
+      updateSharedState()
+  })
   watch(clicksContext, updateSharedState)
 
-  onPatch((state) => {
-    const shouldReceive = isPresenter.value
+  function canReceive() {
+    const enabled = isPresenter.value
       ? syncDirections.value.presenterReceive
       : syncDirections.value.viewerReceive
-    if (!shouldReceive)
-      return
-    if (!hasPrimarySlide.value || isPrintMode.value)
-      return
-    if (state.lastUpdate?.type === syncType.value)
-      return
-    if ((+state.page === +currentSlideNo.value && +clicksContext.value.current === +state.clicks))
-      return
-    // if (state.lastUpdate?.type === 'presenter') {
+    return enabled && hasPrimarySlide.value && !isPrintMode.value
+  }
+
+  function follow(state: SharedState) {
+    const target = { page: +state.page, clicks: +state.clicks || 0 }
+    followed = pending = target
     hmrSkipTransition.value = false
     router.replace({
-      path: getSlidePath(state.page, isPresenter.value),
+      path: getSlidePath(target.page, isPresenter.value),
       query: {
         ...router.currentRoute.value.query,
-        clicks: state.clicks || 0,
+        clicks: target.clicks || undefined,
       },
     })
-    // }
+      .finally(() => {
+        if (pending === target)
+          pending = undefined
+      })
+  }
+
+  onPatch((state) => {
+    if (loading || !canReceive())
+      return
+    // only this window's own updates are skipped: any other window, presenter or viewer, may lead
+    if (state.lastUpdate?.id === id)
+      return
+    // already there, or on the way there
+    const at = pending ?? { page: +currentSlideNo.value, clicks: queryClicks.value }
+    if (+state.page === at.page && (+state.clicks || 0) === at.clicks)
+      return
+    follow(state)
   })
+
+  // Reloads and bare entry URLs (`/` or `/presenter`) join the shared position instead of
+  // pulling other windows to slide 1; explicit slide URLs and first loads share their own.
+  router.isReady()
+    .then(() => {
+      loading = false
+      const nav = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined
+      const from = router.currentRoute.value.redirectedFrom
+      const join = nav?.type === 'reload' || Boolean(from && !from.params.no)
+      if (!join || (__SLIDEV_HAS_SERVER__ && !(+sharedState.page > 0))) {
+        updateSharedState()
+        return
+      }
+      if (__SLIDEV_HAS_SERVER__ && canReceive()
+        // the URL's clicks: before the slide mounts, the clicks context reads 0
+        && (+sharedState.page !== +currentSlideNo.value || (+sharedState.clicks || 0) !== queryClicks.value)) {
+        follow(sharedState)
+      }
+      else {
+        followed = { page: +currentSlideNo.value, clicks: queryClicks.value }
+      }
+    })
 }
