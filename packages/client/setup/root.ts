@@ -62,14 +62,12 @@ export default function setupRoot() {
   const id = `${location.origin}_${makeId()}`
   const syncType = computed(() => isPresenter.value ? 'presenter' : 'viewer')
 
-  // Where this window was moved by the shared state (following another window, or joining
-  // on load). Standing there is not a move of this window, so nothing is sent: writing it
-  // back would be an echo, and on a slow connection an echo can arrive after a newer move
-  // and pull every other window back.
+  // Position set by shared state (following or joining on load). Standing here is not a
+  // local move, so skip sending to avoid slow-connection echoes pulling other windows back.
   let followed: { page: number, clicks: number } | undefined
-  // The position a follow is still navigating to: the route changes only when it arrives.
+  // Target of an in-flight follow navigation; the route updates only when it settles.
   let pending: { page: number, clicks: number } | undefined
-  // Nothing is sent until the window has joined the shared position on load.
+  // Suppress sends and incoming patches until initial load settles.
   let loading = true
 
   // update shared state
@@ -77,23 +75,23 @@ export default function setupRoot() {
     if (loading)
       return
 
+    if (followed) {
+      if (followed.page === +currentSlideNo.value && followed.clicks === queryClicks.value)
+        return
+      followed = undefined
+    }
+
     const shouldSend = isPresenter.value
       ? syncDirections.value.presenterSend
       : syncDirections.value.viewerSend
 
     if (!shouldSend)
       return
-    if (isNotesViewer.value || isPrintMode.value)
+    if (!hasPrimarySlide.value || isNotesViewer.value || isPrintMode.value)
       return
     // we allow Presenter mode, or Viewer mode from trusted origins to update the shared state
     if (!isPresenter.value && !TRUST_ORIGINS.includes(location.host.split(':')[0]))
       return
-
-    if (followed) {
-      if (followed.page === +currentSlideNo.value && followed.clicks === queryClicks.value)
-        return
-      followed = undefined
-    }
 
     patch('page', +currentSlideNo.value)
     patch('clicks', clicksContext.value.current)
@@ -112,21 +110,22 @@ export default function setupRoot() {
   })
   watch(clicksContext, updateSharedState)
 
-  function shouldReceive() {
-    return isPresenter.value
+  function canReceive() {
+    const enabled = isPresenter.value
       ? syncDirections.value.presenterReceive
       : syncDirections.value.viewerReceive
+    return enabled && hasPrimarySlide.value && !isPrintMode.value
   }
 
   function follow(state: SharedState) {
     const target = { page: +state.page, clicks: +state.clicks || 0 }
     followed = pending = target
     hmrSkipTransition.value = false
-    return router.replace({
-      path: getSlidePath(state.page, isPresenter.value),
+    router.replace({
+      path: getSlidePath(target.page, isPresenter.value),
       query: {
         ...router.currentRoute.value.query,
-        clicks: state.clicks || 0,
+        clicks: target.clicks || undefined,
       },
     })
       .finally(() => {
@@ -136,40 +135,37 @@ export default function setupRoot() {
   }
 
   onPatch((state) => {
-    if (!shouldReceive())
-      return
-    if (!hasPrimarySlide.value || isPrintMode.value)
+    if (loading || !canReceive())
       return
     // only this window's own updates are skipped: any other window, presenter or viewer, may lead
     if (state.lastUpdate?.id === id)
       return
     // already there, or on the way there
-    const at = pending ?? { page: +currentSlideNo.value, clicks: clicksContext.value.current }
+    const at = pending ?? { page: +currentSlideNo.value, clicks: queryClicks.value }
     if (+state.page === at.page && (+state.clicks || 0) === at.clicks)
       return
     follow(state)
   })
 
-  // A window that loads (a reload, a restored tab, a second presenter view) joins the shared
-  // position instead of moving everyone to the slide in its URL. Only when nothing has been
-  // shared yet does its own position become the shared one.
+  // Reloads and bare entry URLs (`/` or `/presenter`) join the shared position instead of
+  // pulling other windows to slide 1; explicit slide URLs and first loads share their own.
   router.isReady()
-    .then(async () => {
-      if (!__SLIDEV_HAS_SERVER__ || !(+sharedState.page > 0)) {
-        loading = false
+    .then(() => {
+      loading = false
+      const nav = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined
+      const from = router.currentRoute.value.redirectedFrom
+      const join = nav?.type === 'reload' || Boolean(from && !from.params.no)
+      if (!join || (__SLIDEV_HAS_SERVER__ && !(+sharedState.page > 0))) {
         updateSharedState()
         return
       }
-      if (shouldReceive() && hasPrimarySlide.value && !isPrintMode.value
+      if (__SLIDEV_HAS_SERVER__ && canReceive()
         // the URL's clicks: before the slide mounts, the clicks context reads 0
         && (+sharedState.page !== +currentSlideNo.value || (+sharedState.clicks || 0) !== queryClicks.value)) {
-        await follow(sharedState)
+        follow(sharedState)
       }
       else {
         followed = { page: +currentSlideNo.value, clicks: queryClicks.value }
       }
-    })
-    .finally(() => {
-      loading = false
     })
 }

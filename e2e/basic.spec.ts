@@ -13,7 +13,7 @@ async function expectJoinedText(locator: Locator, expected: string) {
 
 test.describe('Basic', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/1')
     await waitForSlideReady(page)
   })
 
