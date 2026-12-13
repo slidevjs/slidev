@@ -7,7 +7,7 @@ import { createServer } from 'node:http'
 import { extname, join, normalize, sep } from 'node:path'
 import process from 'node:process'
 
-type RouterMode = 'history' | 'hash'
+export type RouterMode = 'history' | 'hash'
 
 const servers = new Map<RouterMode, { server: Server, baseUrl: string }>()
 const base = '/deck/'
@@ -45,20 +45,15 @@ export async function startBasePathServer(routerMode: RouterMode = 'history'): P
     return existing.baseUrl
 
   const outDir = `dist-${routerMode}`
-  const root = join(import.meta.dirname, 'fixtures/basic', outDir)
+  const root = join(import.meta.dirname, '../fixtures/basic', outDir)
 
-  // Cypress runs its node events inside Electron; strip its env so the
-  // spawned build runs under plain Node.
   const pnpm = process.platform === 'win32'
     ? 'pnpm.cmd'
     : 'pnpm'
-  const env = { ...process.env }
-  delete env.ELECTRON_RUN_AS_NODE
-  delete env.NODE_OPTIONS
 
   execFileSync(pnpm, [
     '--filter',
-    './cypress/fixtures/basic',
+    './e2e/fixtures/basic',
     'build',
     '--base',
     base,
@@ -67,8 +62,7 @@ export async function startBasePathServer(routerMode: RouterMode = 'history'): P
     '--out',
     outDir,
   ], {
-    cwd: join(import.meta.dirname, '..'),
-    env,
+    cwd: join(import.meta.dirname, '../..'),
     stdio: 'inherit',
   })
 
@@ -118,5 +112,4 @@ export async function stopBasePathServer() {
     ),
   )
   servers.clear()
-  return null
 }
