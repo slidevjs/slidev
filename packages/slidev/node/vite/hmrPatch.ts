@@ -7,6 +7,7 @@ import { regexSlideSourceId } from './common'
 export function createHmrPatchPlugin(): Plugin {
   return {
     name: 'slidev:hmr-patch',
+    apply: 'serve',
     transform: {
       filter: {
         id: {
