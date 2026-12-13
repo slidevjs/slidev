@@ -11,7 +11,8 @@ const RE_TWEET_TAG = /<Tweet\b/
 const RE_BLUESKY_TAG = /<BlueSky\b/
 const RE_MERMAID_CODEBLOCK = /^```mermaid/m
 const RE_HEADING = /^(#+) (.*)$/m
-const RE_CODE_BLOCK = /^```[\s\S]+?^```/gm
+// Matches both regular and indented code blocks (4 spaces or 1 tab)
+const RE_CODE_BLOCK = /^(?: {4}|\t)?```[\s\S]+?^(?: {4}|\t)?```/gm
 const RE_LEADING_FENCE = /^\s*(?:`+|~+)/
 const RE_TILDE_FENCE = /^ {0,3}~~~/
 const RE_CRLF = /\r?\n/g
