@@ -85,6 +85,14 @@ In the presenter view, you can switch the main slide area to "Screen Mirror" mod
 
 Click the "Screen Mirror" option in the presenter view's segment control, then select the screen or window you want to mirror. This is useful when you want to see exactly what your audience sees on the projector or external display (e.g. live coding / live demo).
 
+## Clicker Mode {#clicker-mode}
+
+Slidev provides a simplified, mobile-first clicker view at `http://localhost:<port>/clicker` (or from the `/entry` portal when running with `--remote`).
+
+Designed for smartphones and tablets, Clicker Mode offers two large touch buttons (**Next** and **Previous**) along with an interactive elapsed timer, slide and click progress, and a collapsible speaker notes drawer. It syncs live with both Play mode and Presenter mode (including `v-click` animations), keeps the screen awake with Wake Lock, provides subtle haptic feedback on supported mobile devices, and supports keyboard or Bluetooth clicker navigation (`ArrowRight` / `PageDown` / `Space` and `ArrowLeft` / `PageUp`).
+
+![](/screenshots/clicker-mode.png)
+
 ## Slide Overview {#slides-overview}
 
 > Available since v0.48.0

@@ -8,6 +8,8 @@ interface HarnessWindowOptions {
   page?: number
   clicks?: number
   clicksMounted?: boolean
+  clicksTotal?: number
+  reportMounted?: boolean
   isPresenter?: boolean
   hasPrimarySlide?: boolean
   host?: string
@@ -151,6 +153,8 @@ describe('setupRoot navigation sync', () => {
       page = 1,
       clicks = 0,
       clicksMounted = true,
+      clicksTotal = 5,
+      reportMounted = false,
       isPresenter = false,
       hasPrimarySlide = true,
       host = 'localhost:3030',
@@ -162,13 +166,19 @@ describe('setupRoot navigation sync', () => {
 
     const currentSlideNo = ref(page)
     const queryClicks = ref(clicks)
+    const isMounted = ref(reportMounted && clicksMounted)
+    const totalRef = ref(clicksMounted ? clicksTotal : 0)
     const makeClicksContext = () => ({
+      get isMounted() {
+        return isMounted.value
+      },
+      clicksStart: 0,
       get current() {
         return clicksMounted
-          ? Math.min(queryClicks.value, 5)
+          ? Math.min(Math.max(queryClicks.value, 0), totalRef.value)
           : 0
       },
-      get total() { return clicksMounted ? 5 : 0 },
+      get total() { return clicksMounted ? totalRef.value : 0 },
     } as ClicksContext)
     const clicksContext = ref<ClicksContext>(makeClicksContext())
 
@@ -584,5 +594,57 @@ describe('setupRoot navigation sync', () => {
 
     await win.navigateLocally(2, 0)
     expect(bus.writes.some(w => w.key === 'page' && w.value === 2)).toBe(true)
+  })
+
+  it('reports mounted clicksTotal and clamps out-of-range clicks without echoing page or lastUpdate', async () => {
+    const bus = createSharedBus({ page: 1, clicks: 0, clicksTotal: 0 })
+    const win = await mountWindow(bus, {
+      page: 1,
+      isPresenter: true,
+      clicksTotal: 3,
+      reportMounted: true,
+    })
+    bus.writes.length = 0
+
+    // Non-slide controller (e.g. /clicker) moves to slide 6 with unknown clicksTotal (0)
+    await win.receivePatch({
+      page: 6,
+      clicks: 0,
+      clicksTotal: 0,
+      lastUpdate: { id: 'clicker-1', type: 'presenter', time: 10 },
+    })
+    await nextTick()
+    expect(win.currentSlideNo.value).toBe(6)
+    expect(bus.writes).toEqual([
+      { key: 'clicksTotal', value: 3 },
+    ])
+    expect(bus.state.clicksTotal).toBe(3)
+
+    // Subsequent follow with matching clicksTotal produces zero writes
+    bus.writes.length = 0
+    await win.receivePatch({
+      page: 6,
+      clicks: 1,
+      clicksTotal: 3,
+      lastUpdate: { id: 'clicker-1', type: 'presenter', time: 20 },
+    })
+    await nextTick()
+    expect(bus.writes).toEqual([])
+
+    // Backward jump from /clicker sends CLICKS_MAX -> clamped to slide's total (3) without nav echo
+    bus.writes.length = 0
+    await win.receivePatch({
+      page: 5,
+      clicks: 999999,
+      clicksTotal: 0,
+      lastUpdate: { id: 'clicker-1', type: 'presenter', time: 30 },
+    })
+    await nextTick()
+    expect(win.currentSlideNo.value).toBe(5)
+    expect(win.queryClicks.value).toBe(3)
+    expect(bus.writes).toEqual([
+      { key: 'clicks', value: 3 },
+      { key: 'clicksTotal', value: 3 },
+    ])
   })
 })
