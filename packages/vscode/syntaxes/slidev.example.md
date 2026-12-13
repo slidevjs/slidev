@@ -82,11 +82,11 @@ const c = 3
 ```
 ````
 
---- nested
+---
 
 # Nested Slide
 
---- nested
+---
 layout: center
 ---
 
