@@ -1,6 +1,6 @@
 {
   "type": "module",
-  "version": "53.2.1",
+  "version": "53.3.0",
   "private": true,
   "packageManager": "pnpm@12.29.0",
   "engines": {
