@@ -10,11 +10,15 @@ import {
   noiseSuppression,
 } from '../logic/recording'
 import { currentCamera, currentMic } from '../state'
+import FormCheckbox from './FormCheckbox.vue'
+import SegmentControl from './SegmentControl.vue'
 import SelectList from './SelectList.vue'
 
-const props = defineProps<{
-  section?: 'video' | 'audio'
-}>()
+withDefaults(defineProps<{
+  variant?: 'menu' | 'dialog'
+}>(), {
+  variant: 'menu',
+})
 
 const camerasItems = computed<SelectionItem<string>[]>(() => [
   {
@@ -38,60 +42,90 @@ const microphonesItems = computed<SelectionItem<string>[]>(() => [
   })),
 ])
 
-const noiseSuppressionItems: SelectionItem<NoiseSuppressionMode>[] = [
-  { value: 'disabled', display: 'Disabled' },
-  { value: 'browser', display: 'Browser built-in' },
-  { value: 'rnnoise', display: 'RNNoise' },
-  { value: 'gtcrn', display: 'GTCRN' },
+const noiseSuppressionOptions: { label: string, value: NoiseSuppressionMode }[] = [
+  { value: 'disabled', label: 'Off' },
+  { value: 'browser', label: 'Browser' },
+  { value: 'rnnoise', label: 'RNNoise' },
+  { value: 'gtcrn', label: 'GTCRN' },
 ]
 
 const noiseSuppressionHelp: Record<NoiseSuppressionMode, string> = {
-  disabled: 'Keep the original microphone signal without noise suppression.',
-  browser: 'Works reliably across browsers. Recommended for most recordings.',
-  rnnoise: 'Good general-purpose suppression for voice and steady background noise.',
-  gtcrn: 'Useful for heavier or changing background noise, with potentially higher CPU use.',
+  disabled: 'Keep the original microphone signal without suppression.',
+  browser: 'Browser built-in suppression. Recommended for most recordings.',
+  rnnoise: 'General-purpose suppression for voice and steady background noise.',
+  gtcrn: 'Stronger suppression for heavier or changing noise (higher CPU use).',
 }
 
 ensureDevicesListPermissions()
 </script>
 
 <template>
-  <div text-sm flex="~ col gap-2" class="min-w-0">
-    <template v-if="props.section !== 'audio'">
-      <SelectList
-        v-model="currentCamera"
-        title="Camera"
-        :items="camerasItems"
-      />
-      <div v-if="props.section === undefined && $slots['video-after']" class="h-1px opacity-10 bg-current w-full" />
-      <slot name="video-after" />
-      <div v-if="props.section === undefined" class="h-1px opacity-10 bg-current w-full" />
-    </template>
-
-    <template v-if="props.section !== 'video'">
-      <SelectList
-        v-model="currentMic"
-        title="Microphone"
-        :items="microphonesItems"
-      />
-      <label class="ml-2 flex items-center gap-1.5 leading-5 text-sm select-none cursor-pointer">
-        <input
-          v-model="echoCancellation"
-          name="echo-cancellation"
-          type="checkbox"
-        >
-        <span>Echo cancellation</span>
+  <div
+    class="devices-selectors text-sm flex flex-col min-w-0"
+    :class="variant === 'dialog' ? 'devices-selectors-dialog gap-3.5' : 'gap-2'"
+  >
+    <SelectList
+      v-model="currentCamera"
+      title="Camera"
+      :items="camerasItems"
+    />
+    <div v-if="variant === 'menu'" class="h-1px opacity-10 bg-current w-full" />
+    <SelectList
+      v-model="currentMic"
+      title="Microphone"
+      :items="microphonesItems"
+    />
+    <div
+      class="h-1px w-full"
+      :class="variant === 'dialog' ? 'border-t border-main' : 'opacity-10 bg-current'"
+    />
+    <div
+      class="flex flex-col transition-opacity"
+      :class="[
+        variant === 'dialog' ? 'gap-3' : 'gap-2.5 px-3 py-1',
+        { 'opacity-50': currentMic === 'none' },
+      ]"
+    >
+      <label class="flex items-center justify-between gap-3 select-none cursor-pointer">
+        <span :class="variant === 'dialog' ? 'text-sm' : 'text-sm op75 font-bold'">
+          {{ variant === 'dialog' ? 'Echo cancellation' : 'Echo Cancellation' }}
+        </span>
+        <FormCheckbox v-model="echoCancellation" class="shrink-0" />
       </label>
-      <div class="ml-2">
-        <SelectList
+      <div class="flex flex-col gap-1.5">
+        <div
+          class="select-none"
+          :class="variant === 'dialog' ? 'text-xs uppercase opacity-50 tracking-widest' : 'text-sm op75 font-bold'"
+        >
+          Noise Suppression
+        </div>
+        <SegmentControl
           v-model="noiseSuppression"
-          title="Noise suppression"
-          :items="noiseSuppressionItems"
+          :options="noiseSuppressionOptions"
+          class="!m-0 w-fit"
         />
-        <div class="text-xs opacity-50 leading-4 mt-1 max-w-64 break-words">
+        <div class="text-xs opacity-50 leading-4 min-h-8">
           {{ noiseSuppressionHelp[noiseSuppression] }}
         </div>
       </div>
-    </template>
+    </div>
   </div>
 </template>
+
+<style lang="postcss">
+.devices-selectors {
+  .select-list .items {
+    @apply max-h-32 overflow-y-auto;
+  }
+}
+
+.devices-selectors-dialog {
+  .select-list .title {
+    @apply text-xs uppercase opacity-50 tracking-widest font-normal px-0 py-0 pb-1;
+  }
+
+  .select-list .items {
+    @apply -mx-2;
+  }
+}
+</style>

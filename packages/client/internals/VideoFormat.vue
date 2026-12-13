@@ -1,18 +1,17 @@
 <script setup lang="ts">
 import { mimeExtMap, mimeType, supportedMimeTypes } from '../logic/recording'
-import SelectList from './SelectList.vue'
+import SegmentControl from './SegmentControl.vue'
 
-const mimeTypeItems = supportedMimeTypes.map(mime => ({
+const mimeTypeOptions = supportedMimeTypes.map(mime => ({
   value: mime,
-  display: mimeExtMap[mime].toUpperCase(),
+  label: mimeExtMap[mime].toUpperCase(),
 }))
 </script>
 
 <template>
-  <SelectList
-    v-if="mimeTypeItems.length"
+  <SegmentControl
+    v-if="mimeTypeOptions.length"
     v-model="mimeType"
-    title="Video Format"
-    :items="mimeTypeItems"
+    :options="mimeTypeOptions"
   />
 </template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useLocalStorage } from '@vueuse/core'
 import { onMounted, watch } from 'vue'
-import { recorder } from '../logic/recording'
+import { recorder, supportedMimeTypes } from '../logic/recording'
 import { currentCamera, showRecordingDialog } from '../state'
 import DevicesSelectors from './DevicesSelectors.vue'
 import IconButton from './IconButton.vue'
@@ -60,11 +60,16 @@ onMounted(() => {
       </IconButton>
     </template>
     <template #menu>
-      <DevicesSelectors>
-        <template #video-after>
-          <VideoFormat />
+      <div class="w-80 flex flex-col gap-2 text-sm">
+        <DevicesSelectors />
+        <template v-if="supportedMimeTypes.length">
+          <div class="h-1px opacity-10 bg-current w-full" />
+          <div class="px-3 py-1 flex items-center justify-between gap-3">
+            <span class="text-sm op75 font-bold select-none">Video Format</span>
+            <VideoFormat class="!m-0" />
+          </div>
         </template>
-      </DevicesSelectors>
+      </div>
     </template>
   </MenuButton>
 </template>
