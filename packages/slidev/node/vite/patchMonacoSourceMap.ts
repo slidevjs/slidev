@@ -1,11 +1,12 @@
 import type { Plugin } from 'vite'
 import { readFile } from 'node:fs/promises'
 
-const RE_MONACO_BASE = /node_modules\/monaco-editor\/esm\/vs\/base/
 const postfixRE = /[?#].*$/
 function cleanUrl(url: string) {
   return url.replace(postfixRE, '')
 }
+
+const RE_MONACO_BASE = /node_modules\/monaco-editor\/esm\/vs\/base/
 
 /**
  * Temporary workaround for https://github.com/microsoft/monaco-editor/issues/4712
@@ -18,7 +19,7 @@ export function createPatchMonacoSourceMapPlugin(
     load: {
       filter: { id: RE_MONACO_BASE },
       handler(id) {
-        if (!RE_MONACO_BASE.test(id))
+        if (!id.includes('node_modules/monaco-editor/esm/vs/base'))
           return
         return readFile(cleanUrl(id), 'utf-8')
       },

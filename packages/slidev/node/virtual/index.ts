@@ -7,12 +7,14 @@ import { templateMonacoRunDeps } from './monaco-deps'
 import { templateMonacoTypes } from './monaco-types'
 import { templateNavControls } from './nav-controls'
 import { templateSetups } from './setups'
+import { templateShikiBundled } from './shiki-bundled'
 import { templateSlides } from './slides'
 import { templateTitleRenderer, templateTitleRendererMd } from './titles'
 
 export const templates = [
   templateMonacoTypes,
   templateMonacoRunDeps,
+  templateShikiBundled,
   templateConfigs,
   templateConditionalStyles,
   templateGlobalLayers,

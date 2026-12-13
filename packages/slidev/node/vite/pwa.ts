@@ -5,6 +5,10 @@ import { importOptionalDependency, promptForOptionalInstallation } from '../reso
 type VitePWAFn = (options: Record<string, any>) => PluginOption
 
 const PWA_PACKAGE = 'vite-plugin-pwa'
+const VIRTUAL_PWA_ID = 'virtual:pwa-register'
+const RESOLVED_PWA_ID = `\0${VIRTUAL_PWA_ID}`
+const RE_VIRTUAL_PWA_ID = /^virtual:pwa-register$/
+const RE_RESOLVED_PWA_ID = /^\0virtual:pwa-register$/
 
 export async function createPWAPlugin(options: ResolvedSlidevOptions): Promise<PluginOption> {
   const matchMode = (mode: string | boolean) => mode === true || mode === options.mode
@@ -66,11 +70,6 @@ async function resolveVitePWA(): Promise<VitePWAFn> {
   return VitePWA
 }
 
-const PWA_VIRTUAL_ID = 'virtual:pwa-register'
-const PWA_RESOLVED_ID = `\0${PWA_VIRTUAL_ID}`
-const RE_PWA_VIRTUAL_ID = /^virtual:pwa-register$/
-const RE_PWA_RESOLVED_ID = /^\0virtual:pwa-register$/
-
 /**
  * When PWA is disabled, resolve `virtual:pwa-register` to a no-op module. The
  * client only imports it behind the `__SLIDEV_FEATURE_PWA__` guard (stripped
@@ -81,17 +80,17 @@ function createPWARegisterStubPlugin(): Plugin {
   return {
     name: 'slidev:pwa-register-stub',
     resolveId: {
-      filter: { id: RE_PWA_VIRTUAL_ID },
+      filter: { id: RE_VIRTUAL_PWA_ID },
       handler(id) {
-        return id === PWA_VIRTUAL_ID
-          ? PWA_RESOLVED_ID
+        return id === VIRTUAL_PWA_ID
+          ? RESOLVED_PWA_ID
           : undefined
       },
     },
     load: {
-      filter: { id: RE_PWA_RESOLVED_ID },
+      filter: { id: RE_RESOLVED_PWA_ID },
       handler(id) {
-        if (id === PWA_RESOLVED_ID)
+        if (id === RESOLVED_PWA_ID)
           return 'export function registerSW() { return () => Promise.resolve() }'
       },
     },
