@@ -189,7 +189,22 @@ image: /photo.jpg
 # Content on Left
 ```
 
-Props: `image`, `class`, `backgroundSize`
+In `image`, `image-left`, and `image-right`, `image` can also be an object `{ src, width, height, style, class }`:
+```yaml
+---
+layout: image-left
+image:
+  src: /photo.jpg
+  width: 30%
+  height: 100%
+  class: rounded-xl
+  style:
+    opacity: 0.9
+class: my-content-class
+---
+```
+
+Props: `image` (`string | { src, width?, height?, style?, class? }`), `class`, `backgroundSize` (`image` also supports `imageForeground`)
 
 ## Iframe Layouts
 

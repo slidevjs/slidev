@@ -663,6 +663,16 @@ a.a.A.A
       expect(images).toEqual(['/path/to/image.png'])
     })
 
+    it('extracts from frontmatter image object src', () => {
+      const images = extractImagesUsage('', {
+        image: { src: '/path/to/image.png', width: '30%' },
+      })
+      expect(images).toEqual(['/path/to/image.png'])
+      expect(extractImagesUsage('', {
+        image: { src: 'data:image/png;base64,abc123' },
+      })).toEqual([])
+    })
+
     it('extracts from frontmatter backgroundImage key', () => {
       const images = extractImagesUsage('', { backgroundImage: 'https://example.com/bg.jpg' })
       expect(images).toEqual(['https://example.com/bg.jpg'])

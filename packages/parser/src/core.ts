@@ -175,8 +175,13 @@ export function extractImagesUsage(content: string, frontmatter: Record<string, 
 
   // Collect from frontmatter keys
   for (const key of ['image', 'backgroundImage', 'background']) {
-    const val = frontmatter[key]
-    if (typeof val === 'string' && val && !val.startsWith('data:')) {
+    const raw = frontmatter[key]
+    const val = typeof raw === 'string'
+      ? raw
+      : key === 'image' && typeof raw?.src === 'string'
+        ? raw.src
+        : undefined
+    if (val && !val.startsWith('data:')) {
       // For `background`, only include if it looks like an image URL
       if (key === 'background') {
         if (IMAGE_EXTENSIONS.test(val) || val.startsWith('/') || val.startsWith('http'))

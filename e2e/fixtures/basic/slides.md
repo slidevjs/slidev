@@ -283,8 +283,9 @@ dragPos:
 ---
 routeAlias: image-left-30
 layout: image-left
-image: '#2563eb'
-imageWidth: 30%
+image:
+  src: '#2563eb'
+  width: 30%
 ---
 
 # Image left
@@ -292,8 +293,9 @@ imageWidth: 30%
 ---
 routeAlias: image-right-30
 layout: image-right
-image: '#2563eb'
-imageWidth: 30%
+image:
+  src: '#2563eb'
+  width: 30%
 ---
 
 # Image right
@@ -317,8 +319,9 @@ image: '#2563eb'
 ---
 routeAlias: image-left-320px
 layout: image-left
-image: '#2563eb'
-imageWidth: 320px
+image:
+  src: '#2563eb'
+  width: 320px
 ---
 
 # Image left with fixed width
@@ -326,8 +329,54 @@ imageWidth: 320px
 ---
 routeAlias: image-right-320px
 layout: image-right
-image: '#2563eb'
-imageWidth: 320px
+image:
+  src: '#2563eb'
+  width: 320px
 ---
 
 # Image right with fixed width
+
+---
+routeAlias: image-left-options
+layout: image-left
+class: custom-content-col
+image:
+  src: '#2563eb'
+  width: 30%
+  height: 240px
+  class: custom-image-box
+  style:
+    opacity: 0.5
+    borderRadius: 12px
+---
+
+# Image left with object options
+
+---
+routeAlias: image-right-string-style
+layout: image-right
+class: custom-content-col
+image:
+  src: '#2563eb'
+  width: 300
+  height: 200
+  class: custom-image-box
+  style: 'opacity: 0.6; border-radius: 16px'
+---
+
+# Image right with string style
+
+---
+routeAlias: image-options
+layout: image
+image:
+  src: '#2563eb'
+  width: 480px
+  height: 280px
+  class: custom-image-root
+  style:
+    opacity: 0.75
+    borderRadius: 10px
+---
+
+# Image layout with object options
