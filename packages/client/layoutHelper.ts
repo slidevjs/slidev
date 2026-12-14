@@ -4,8 +4,12 @@ import type { CSSProperties, StyleValue } from 'vue'
  * Resolve urls from frontmatter and append with the base url
  */
 export function resolveAssetUrl(url: string) {
-  if (url.startsWith('/'))
-    return import.meta.env.BASE_URL + url.slice(1)
+  if (url.startsWith('/') && !url.startsWith('//')) {
+    const base = import.meta.env.BASE_URL
+    if (base && base !== '/' && url.startsWith(base))
+      return url
+    return base + url.slice(1)
+  }
   return url
 }
 
