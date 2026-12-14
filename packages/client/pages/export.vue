@@ -62,12 +62,23 @@ const updatePrintRange = useDebounceFn(() => {
 }, 300)
 watch([slides, rangesRaw], updatePrintRange, { flush: 'sync' })
 
+function getSlideExport(no: number) {
+  const route = slides.value[no - 1]
+  const resolved = resolveSlideExport(route?.meta.slide.frontmatter.export, isPrintWithClicks.value)
+  if (!resolved.enabled || (Array.isArray(resolved.clicks) && !resolved.clicks.length))
+    return null
+  return resolved
+}
+
+const noSlidesToExport = computed(() =>
+  !updatePrintRange.isPending.value && !printRange.value.some(getSlideExport),
+)
+
 function shouldCaptureClick() {
   if (!printRange.value.includes(currentSlideNo.value))
     return false
-  const route = slides.value[currentSlideNo.value - 1]
-  const resolved = resolveSlideExport(route?.meta.slide.frontmatter.export, isPrintWithClicks.value)
-  if (!resolved.enabled)
+  const resolved = getSlideExport(currentSlideNo.value)
+  if (!resolved)
     return false
   if (resolved.clicks === true)
     return true
@@ -81,6 +92,8 @@ async function capturePngs() {
     screenshotSession.value = null
   }
   updatePrintRange.flush()
+  if (noSlidesToExport.value)
+    return []
   if (capturedImages.value)
     return capturedImages.value
   try {
@@ -130,7 +143,7 @@ async function capturePngs() {
 
 async function pptx() {
   const pngs = await capturePngs()
-  if (!pngs)
+  if (!pngs?.length)
     return
   const pptx = await import('pptxgenjs')
     .then(r => r.default)
@@ -174,7 +187,7 @@ async function pptx() {
 
 async function pngsGz() {
   const pngs = await capturePngs()
-  if (!pngs)
+  if (!pngs?.length)
     return
   const { createTarGzip } = await import('nanotar')
   const data = await createTarGzip(
@@ -283,11 +296,14 @@ if (import.meta.hot) {
             If you encounter issues, please use a modern Chromium-based browser,
             or export via the CLI.
           </div>
+          <div v-if="noSlidesToExport" role="status" class="p-2 bg-orange/10 rounded text-sm">
+            No slides to export. Check the range and slide export settings.
+          </div>
           <div class="flex flex-col gap-2">
-            <button class="slidev-form-button" @click="pptx">
+            <button class="slidev-form-button" :disabled="noSlidesToExport" @click="pptx">
               PPTX
             </button>
-            <button class="slidev-form-button" @click="pngsGz">
+            <button class="slidev-form-button" :disabled="noSlidesToExport" @click="pngsGz">
               PNGs.gz
             </button>
           </div>
@@ -298,7 +314,7 @@ if (import.meta.hot) {
                 <span class="i-carbon:trash-can inline-block text-xl shrink-0" />
                 Clear Captured Images
               </button>
-              <button v-else class="slidev-form-button flex justify-center items-center gap-2" @click="capturePngs">
+              <button v-else class="slidev-form-button flex justify-center items-center gap-2" :disabled="noSlidesToExport" @click="capturePngs">
                 <div class="i-carbon:drop-photo inline-block text-xl shrink-0" />
                 Pre-capture slides as Images
               </button>
@@ -376,6 +392,10 @@ label {
 
 h2 {
   --uno: font-500 op-70;
+}
+
+.slidev-form-button:disabled {
+  --uno: cursor-not-allowed opacity-50;
 }
 
 #export-content {

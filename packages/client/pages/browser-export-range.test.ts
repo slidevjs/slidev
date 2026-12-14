@@ -95,7 +95,12 @@ async function exporter(range: number[], withClicks = false, deck: Slide[] = [
   })
   await router.push('/export')
   let nav!: ReturnType<typeof useNav>
-  let page!: { capturePngs: () => Promise<Frame[]>, rangesRaw: string }
+  let page!: {
+    capturePngs: () => Promise<Frame[]>
+    pptx: () => Promise<void>
+    pngsGz: () => Promise<void>
+    rangesRaw: string
+  }
   vi.mocked(startScreenshotSession).mockResolvedValue({
     isActive: computed(() => true),
     screenshot: () => `${nav.currentSlideNo.value}:${nav.clicks.value}`,
@@ -131,6 +136,8 @@ async function exporter(range: number[], withClicks = false, deck: Slide[] = [
   onTestFinished(() => app.unmount())
   return {
     capturePngs: page.capturePngs,
+    pptx: page.pptx,
+    pngsGz: page.pngsGz,
     setRange: (value: string) => { page.rangesRaw = value },
     printRange: nav.printRange,
     isPrintWithClicks: nav.isPrintWithClicks,
@@ -156,9 +163,35 @@ describe('browser export capture', () => {
     ])
   })
 
-  it('captures nothing for an empty range', async () => {
-    const { capturePngs } = await exporter([])
+  it('skips screen sharing and downloads for an empty range', async () => {
+    const { capturePngs, pptx, pngsGz } = await exporter([])
     expect(await capturePngs()).toEqual([])
+
+    const download = vi.fn()
+    vi.stubGlobal('document', {
+      createElement: () => ({ click: download }),
+    })
+    await pptx()
+    await pngsGz()
+    expect(startScreenshotSession).not.toHaveBeenCalled()
+    expect(download).not.toHaveBeenCalled()
+  })
+
+  it('skips a fully excluded selection and accepts a new range immediately', async () => {
+    const { capturePngs, setRange } = await exporter([1, 2], true, [
+      { export: false },
+      {
+        export: { clicks: [] },
+      },
+      {},
+    ])
+    expect(await capturePngs()).toEqual([])
+    expect(startScreenshotSession).not.toHaveBeenCalled()
+
+    setRange('3')
+    expect(await capturePngs()).toEqual([
+      { slideIndex: 2, clickIndex: 0, dataUrl: '3:0' },
+    ])
   })
 
   it('skips gaps and recaptures after changing the range and click setting', async () => {
