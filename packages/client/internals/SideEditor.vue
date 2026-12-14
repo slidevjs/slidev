@@ -6,6 +6,7 @@ import { useSideEditor } from '../composables/useSideEditor'
 import { activeElement, editorHeight, editorWidth, isInputting, showEditor, isEditorVertical as vertical } from '../state'
 import IconButton from './IconButton.vue'
 import ShikiEditor from './ShikiEditor.vue'
+import SlideLoading from './SlideLoading.vue'
 
 const props = defineProps<{
   resize?: boolean
@@ -14,7 +15,7 @@ const props = defineProps<{
 const { currentSlideNo, openInEditor } = useNav()
 
 const tab = ref<'content' | 'note'>('content')
-const { content, note, save } = useSideEditor(currentSlideNo, isInputting)
+const { content, note, ready, save } = useSideEditor(currentSlideNo, isInputting)
 
 function close() {
   showEditor.value = false
@@ -112,7 +113,8 @@ if (props.resize) {
         <div class="i-carbon:close" />
       </IconButton>
     </div>
-    <div class="relative overflow-hidden rounded" style="background-color: var(--slidev-code-background)">
+    <SlideLoading v-if="!ready" />
+    <div v-else class="relative overflow-hidden rounded" style="background-color: var(--slidev-code-background)">
       <ShikiEditor v-show="tab === 'content'" v-model="content" placeholder="Create slide content..." />
       <ShikiEditor v-show="tab === 'note'" v-model="note" placeholder="Write some notes..." />
     </div>

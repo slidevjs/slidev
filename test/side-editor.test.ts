@@ -45,7 +45,7 @@ describe('side editor saves', () => {
     vi.unstubAllGlobals()
   })
 
-  async function setup(initialNote = 'old note') {
+  async function setup(initialNote = 'old note', loading?: Promise<void>) {
     const { useSideEditor } = await import('../packages/client/composables/useSideEditor')
     const post = vi.fn<(url: string, body: SlidePatch) => Promise<void>>()
     const slides: Record<string, { source: { contentRaw: string }, note: string, frontmatterRaw?: string }> = {
@@ -64,6 +64,11 @@ describe('side editor saves', () => {
         const body = JSON.parse(String(options.body))
         await post(path, body)
         Object.assign(slides[path], body)
+        if (body.content)
+          slides[path].source.contentRaw = body.content.trim()
+      }
+      else if (loading) {
+        await loading
       }
       return Response.json(slides[path])
     })
@@ -76,10 +81,13 @@ describe('side editor saves', () => {
   }
 
   it.each(['old note', ''])('omits untouched notes on load and content-only saves (note: "%s")', async (initialNote) => {
-    const { content, note, post, save } = await setup(initialNote)
-    expect(content.value).toBe('')
+    const loading = Promise.withResolvers<void>()
+    const { content, note, post, ready, save } = await setup(initialNote, loading.promise)
+    expect(ready.value).toBe(false)
     await save()
+    loading.resolve()
     await vi.advanceTimersByTimeAsync(501)
+    expect(ready.value).toBe(true)
     expect(note.value).toBe(initialNote)
     expect(post).not.toHaveBeenCalled()
 
@@ -102,6 +110,47 @@ describe('side editor saves', () => {
     await save()
     expect(post).toHaveBeenCalledTimes(3)
     expect(post).toHaveBeenNthCalledWith(3, url, slide)
+  })
+
+  it.each(['after', ''])('retries a failed note edit (%s) until it succeeds', async (value) => {
+    const { note, post, save } = await setup()
+    await vi.advanceTimersByTimeAsync(501)
+    post.mockRejectedValueOnce(new Error('offline'))
+    note.value = value
+    await expect(save()).rejects.toThrow('offline')
+    await save()
+    await save()
+
+    expect(post).toHaveBeenNthCalledWith(1, url, { ...slide, note: value })
+    expect(post).toHaveBeenNthCalledWith(2, url, { ...slide, note: value })
+    expect(post).toHaveBeenNthCalledWith(3, url, slide)
+  })
+
+  it('keeps the latest body and frontmatter when revisiting a slide with a queued save', async () => {
+    const { content, note, current, post, save } = await setup()
+    await vi.advanceTimersByTimeAsync(501)
+    current.value = 1
+    await vi.advanceTimersByTimeAsync(501)
+    const slow = Promise.withResolvers<void>()
+    post.mockReturnValueOnce(slow.promise)
+    note.value = 'slow edit'
+    await vi.advanceTimersByTimeAsync(501)
+
+    current.value = 2
+    await nextTick()
+    content.value = '---\nlayout: center\n---\n\n# Updated'
+    save()
+    current.value = 1
+    await nextTick()
+    current.value = 2
+    await nextTick()
+    note.value = ''
+    const cleared = save()
+    slow.resolve()
+    await cleared
+
+    expect(post).toHaveBeenNthCalledWith(2, url, { content: '\n# Updated', frontmatterRaw: 'layout: center' })
+    expect(post).toHaveBeenNthCalledWith(3, url, { content: '\n# Updated', frontmatterRaw: 'layout: center', note: '' })
   })
 
   it.each([true, false])('flushes a throttled clear in order to the original slide (focused: %s)', async (inputting) => {
