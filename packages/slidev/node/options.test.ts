@@ -30,7 +30,11 @@ vi.mock('./parser', () => ({
 }))
 
 vi.mock('./resolver', () => ({
+  getOptionalInstallCommand: vi.fn(async (pkg: string) => `pnpm add -D ${pkg}`),
   getRoots: mocks.getRoots,
+  importOptionalDependency: vi.fn(),
+  installOptionalPackage: vi.fn(),
+  promptForOptionalInstallation: vi.fn(),
   resolveEntry: mocks.resolveEntry,
   toAtFS: (value: string) => value,
 }))

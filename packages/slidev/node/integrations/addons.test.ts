@@ -193,6 +193,41 @@ describe('detectBuiltinAddons (monaco)', () => {
       mode: 'build',
     })).map(a => a.id)).toEqual(['monaco'])
   })
+
+  it('auto-activates pwa based on config.pwa mode and suppresses when pwa: false', () => {
+    expect(detectBuiltinAddons(makeContext({
+      config: { pwa: false },
+      mode: 'dev',
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { pwa: true },
+      mode: 'dev',
+    })).map(a => a.id)).toEqual(['pwa'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { pwa: 'build' },
+      mode: 'dev',
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { pwa: 'build' },
+      mode: 'build',
+    })).map(a => a.id)).toEqual(['pwa'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { pwa: 'dev' },
+      mode: 'build',
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        pwa: false,
+        addons: ['pwa'],
+      },
+      mode: 'dev',
+    }))).toEqual([])
+  })
 })
 
 describe('detectBuiltinAddons (mermaid, plantuml, katex)', () => {

@@ -1,11 +1,11 @@
 import type { ResolvedSlidevOptions } from '@slidev/types'
 import type { Plugin } from 'vite'
 import { createMonacoTypesLoader, createMonacoVirtualPlugin, createPatchMonacoSourceMapPlugin } from '@slidev/addon-monaco'
+import { createDevPWARegisterStubPlugin } from '@slidev/addon-pwa'
 import { describe, expect, it } from 'vitest'
 import { createContextInjectionPlugin } from '../packages/slidev/node/vite/contextInjection'
 import { createSlideImportGuardPlugin, isSlideMarkdownId } from '../packages/slidev/node/vite/importGuard'
 import { createSlidesLoader } from '../packages/slidev/node/vite/loaders'
-import { createPWAPlugin } from '../packages/slidev/node/vite/pwa'
 
 // Inspect the declarative filter rather than only the hook handler: existing
 // in-handler checks already worked, but Rolldown still called every hook.
@@ -138,15 +138,8 @@ describe('vite plugin hook filters', () => {
     expect(await transform.handler('export default {}', '/project/App.vue')).toBeNull()
   })
 
-  it('filters PWA register stub resolveId and load hooks to its virtual module', async () => {
-    const plugin = await createPWAPlugin({
-      mode: 'dev',
-      data: {
-        config: {
-          pwa: false,
-        },
-      },
-    } as ResolvedSlidevOptions) as Plugin
+  it('filters PWA dev missing-dep stub resolveId and load hooks to its virtual module', () => {
+    const plugin = createDevPWARegisterStubPlugin()
     expect(hookMatches(plugin, 'resolveId', 'virtual:pwa-register')).toBe(true)
     expect(hookMatches(plugin, 'resolveId', '\0virtual:pwa-register')).toBe(false)
     expect(hookMatches(plugin, 'resolveId', '/project/main.ts')).toBe(false)

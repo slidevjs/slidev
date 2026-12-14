@@ -136,4 +136,36 @@ describe('auto-detected built-in addons integration', () => {
     expect(disabled.pluginNames.filter(n => n.includes('twoslash'))).toEqual([])
     expect(disabled.options.utils.indexHtml).not.toContain('id="twoslash-container"')
   })
+
+  it('activates @slidev/addon-pwa only when pwa is enabled and handles missing vite-plugin-pwa in dev', async () => {
+    const off = await resolveDeck('---\ntheme: none\n---\n\n# Plain\n')
+    expect(off.options.builtinAddons).toEqual([])
+    expect(off.pluginNames.filter(n => n.includes('pwa'))).toEqual([])
+    expect(off.pluginNames).toContain('slidev:optional-deps')
+    expect(off.options.utils.optionalDeps?.list()).toEqual([])
+
+    // When vite-plugin-pwa is installed, VitePWA plugins are mounted
+    const active = await resolveDeck('---\ntheme: none\npwa: true\n---\n\n# Offline Deck\n')
+    expect(active.options.builtinAddons).toEqual(['pwa'])
+    expect(active.options.addonRoots.some(r => r.endsWith('addon-pwa'))).toBe(true)
+    expect(active.pluginNames.some(n => n.includes('pwa'))).toBe(true)
+
+    // When vite-plugin-pwa is missing in dev, requestOptionalDependency registers it and falls back to dev stub
+    const { createPWAPlugin } = await import('@slidev/addon-pwa')
+    const missingPlugin = await createPWAPlugin({
+      ...active.options,
+      utils: {
+        ...active.options.utils,
+        importOptionalDependency: async () => undefined,
+      },
+    }) as { name?: string }
+    expect(missingPlugin.name).toBe('slidev:pwa-dev-missing-stub')
+    expect(active.options.utils.optionalDeps?.list()).toEqual([
+      expect.objectContaining({
+        packageName: 'vite-plugin-pwa',
+        purpose: 'The "pwa" option',
+        status: 'pending',
+      }),
+    ])
+  })
 })
