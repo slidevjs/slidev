@@ -480,7 +480,7 @@ export function createSlidesLoader(
   }
 
   async function renderNote(text: string = '') {
-    if (withoutNotes)
+    if (withoutNotes || !text)
       return ''
 
     let clickCount = 0
