@@ -62,7 +62,7 @@ Presentation <b>slide</b>s for <b>dev</b>elopers 🧑‍💻👩‍💻👨‍�
 
 ### Init Project Locally
 
-Install [Node.js >= 22.12.0](https://nodejs.org/) and run the following command:
+The Slidev CLI requires [Node.js >= 22.22.0](https://nodejs.org/). To create a project, run:
 
 ```bash
 npm init slidev
