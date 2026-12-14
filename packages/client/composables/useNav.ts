@@ -337,7 +337,13 @@ const useNavState = createSharedComposable((): SlidevContextNavState => {
     ? getSlide(currentRoute.params.no as string)?.no ?? 1
     : 1)
   const currentSlideRoute = computed(() => slides.value[currentSlideNo.value - 1])
-  const printRange = ref(parseRangeString(slides.value.length, currentRoute?.query?.range as string | undefined))
+
+  // The router may still be resolving, and hash exports put the query before the hash.
+  const routeRange = currentRoute?.query?.range
+  const initialRange = typeof routeRange === 'string'
+    ? routeRange
+    : query.value.get('range') ?? undefined
+  const printRange = ref(parseRangeString(slides.value.length, initialRange))
 
   const queryClicksRaw = useRouteQuery<string>('clicks', '0')
 
