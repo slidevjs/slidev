@@ -7,6 +7,7 @@
  * slides that import them.
  */
 import type { ResolvedSlidevOptions } from '@slidev/types'
+import { realpathSync } from 'node:fs'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -83,7 +84,7 @@ describe('snippet import HMR (#2241)', () => {
   })
 
   it('updates the importing slide on every snippet edit', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'slidev-snippet-hmr-'))
+    const dir = realpathSync.native(await mkdtemp(join(tmpdir(), 'slidev-snippet-hmr-')))
     const entry = join(dir, 'slides.md')
     await mkdir(join(dir, 'snippets'))
     await writeFile(join(dir, 'snippets/one.ts'), 'export const one = 1\n')
@@ -118,7 +119,7 @@ describe('snippet import HMR (#2241)', () => {
   }, 30_000)
 
   it('still updates the importing slide after slides.md was edited', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'slidev-snippet-hmr-entry-'))
+    const dir = realpathSync.native(await mkdtemp(join(tmpdir(), 'slidev-snippet-hmr-entry-')))
     const entry = join(dir, 'slides.md')
     await mkdir(join(dir, 'snippets'))
     await writeFile(join(dir, 'snippets/one.ts'), 'export const one = 1\n')
