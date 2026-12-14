@@ -1,5 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import { resolveConfig, verifyConfig } from './config'
+import { resolveConfig, resolveFonts, verifyConfig } from './config'
+
+describe('resolveFonts preload', () => {
+  it('defaults preload to true', () => {
+    expect(resolveFonts().preload).toBe(true)
+    expect(resolveConfig({}).fonts.preload).toBe(true)
+  })
+
+  it('respects explicit preload: false and overrides theme defaults', () => {
+    const themeDefaults = {
+      defaults: {
+        fonts: resolveFonts({ preload: false }),
+      },
+    }
+    expect(resolveFonts({ preload: false }).preload).toBe(false)
+    expect(resolveConfig({
+      fonts: { preload: false },
+    }).fonts.preload).toBe(false)
+    expect(resolveConfig({}, themeDefaults).fonts.preload).toBe(false)
+    expect(resolveConfig({
+      fonts: { preload: true },
+    }, themeDefaults).fonts.preload).toBe(true)
+  })
+})
 
 describe('resolveConfig colorSchema', () => {
   it.each(['light dark', 'dark light'] as const)('accepts "%s"', (colorSchema) => {

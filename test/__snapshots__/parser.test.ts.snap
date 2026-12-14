@@ -23,6 +23,7 @@ exports[`md parser > frontmatter.md > config 1`] = `
       ""Courier New"",
       "monospace",
     ],
+    "preload": true,
     "provider": "google",
     "sans": [
       ""Roboto"",
@@ -594,6 +595,7 @@ exports[`md parser > mdc.md > config 1`] = `
       ""Courier New"",
       "monospace",
     ],
+    "preload": true,
     "provider": "google",
     "sans": [
       "ui-sans-serif",
@@ -722,6 +724,7 @@ exports[`md parser > minimal.md > config 1`] = `
       ""Courier New"",
       "monospace",
     ],
+    "preload": true,
     "provider": "google",
     "sans": [
       "ui-sans-serif",
@@ -955,6 +958,7 @@ exports[`md parser > multi-entries.md > config 1`] = `
       ""Courier New"",
       "monospace",
     ],
+    "preload": true,
     "provider": "google",
     "sans": [
       "ui-sans-serif",
