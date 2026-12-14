@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { useEventListener } from '@vueuse/core'
-import { computed, ref, watchEffect } from 'vue'
+import { computed, ref, watch, watchEffect } from 'vue'
 import { createFixedClicks } from '../composables/useClicks'
 import { useNav } from '../composables/useNav'
 import { CLICKS_MAX } from '../constants'
 import { pathPrefix } from '../env'
+import { formatGridCoord, getGridColumns } from '../logic/grid'
 import { currentOverviewPage, overviewRowCount } from '../logic/overview'
 import { isScreenshotSupported } from '../logic/screenshot'
 import { snapshotManager } from '../logic/snapshot'
@@ -15,7 +16,11 @@ import SlideContainer from './SlideContainer.vue'
 import SlideWrapper from './SlideWrapper.vue'
 
 const nav = useNav()
-const { currentSlideNo, go: goSlide, slides } = nav
+const { currentSlideNo, go: goSlide, slides, hasGrid } = nav
+
+const gridColumns = computed(() => hasGrid.value
+  ? getGridColumns(slides.value)
+  : [])
 
 function close() {
   showOverview.value = false
@@ -26,11 +31,7 @@ function go(page: number) {
   close()
 }
 
-function focus(page: number) {
-  if (page === currentOverviewPage.value)
-    return true
-  return false
-}
+const cards = new Map<number, HTMLElement>()
 
 const xs = breakpoints.smaller('xs')
 const sm = breakpoints.smaller('sm')
@@ -44,6 +45,11 @@ const cardWidth = computed(() => {
     return (windowSize.width.value - padding - gap) / 2
   return 300
 })
+
+watch([showOverview, currentOverviewPage], () => {
+  if (showOverview.value)
+    cards.get(currentOverviewPage.value)?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}, { flush: 'post' })
 
 const rowCount = computed(() => {
   return Math.floor((windowSize.width.value - padding) / (cardWidth.value + gap))
@@ -89,9 +95,9 @@ useEventListener('keypress', (e) => {
     return
   }
 
-  const extactMatch = slides.value.findIndex(i => `/${i.no}` === keyboardBuffer.value)
-  if (extactMatch !== -1)
-    currentOverviewPage.value = extactMatch + 1
+  const exactMatch = slides.value.find(i => String(i.no) === keyboardBuffer.value)
+  if (exactMatch)
+    currentOverviewPage.value = exactMatch.no
 
   // When the input number is the largest at the number of digits, we go to that page directly.
   if (+keyboardBuffer.value * 10 > slides.value.length) {
@@ -100,11 +106,14 @@ useEventListener('keypress', (e) => {
   }
 })
 
+watch([showOverview, currentSlideNo], () => {
+  if (showOverview.value) {
+    currentOverviewPage.value = currentSlideNo.value
+    keyboardBuffer.value = ''
+  }
+})
+
 watchEffect(() => {
-  // Watch currentPage, make sure every time we open overview,
-  // we focus on the right page.
-  currentOverviewPage.value = currentSlideNo.value
-  // Watch rowCount, make sure up and down shortcut work correctly.
   overviewRowCount.value = rowCount.value
 })
 </script>
@@ -118,21 +127,96 @@ watchEffect(() => {
   >
     <div
       v-if="showOverview"
-      class="fixed left-0 right-0 top-0 h-[calc(var(--vh,1vh)*100)] z-modal bg-main !bg-opacity-75 p-16 py-20 overflow-y-auto backdrop-blur-5px select-none"
+      class="fixed left-0 right-0 top-0 h-[calc(var(--vh,1vh)*100)] z-modal bg-main !bg-opacity-75 p-16 py-20 backdrop-blur-5px select-none"
+      :class="hasGrid ? 'overflow-auto' : 'overflow-y-auto'"
       @click="close"
     >
       <div
+        v-if="hasGrid"
+        class="flex items-start gap-6 w-max"
+      >
+        <div
+          v-for="(colSlides, colIdx) of gridColumns"
+          :key="colIdx"
+          class="overview-grid-column flex flex-col shrink-0 p-2.5 rounded-lg border"
+          :class="colSlides.length > 1 ? 'bg-gray-400/5 border-main' : 'border-transparent'"
+        >
+          <template
+            v-for="(route, rowIdx) of colSlides"
+            :key="route.no"
+          >
+            <div
+              v-if="rowIdx > 0"
+              class="h-4 w-px bg-gray-400/40 mx-auto my-0.5"
+            />
+            <div
+              :ref="el => el ? cards.set(route.no, el as HTMLElement) : cards.delete(route.no)"
+              class="relative"
+              :data-grid-col="colIdx + 1"
+              :data-grid-row="rowIdx + 1"
+            >
+              <div class="flex items-center justify-between px-0.5 mb-1.5 text-xs leading-none">
+                <div class="flex items-center gap-1.5">
+                  <span
+                    class="font-mono tabular-nums"
+                    :class="currentOverviewPage === route.no ? 'text-primary font-semibold' : 'op55'"
+                  >
+                    {{ formatGridCoord(colIdx, rowIdx) }}
+                  </span>
+                  <span
+                    v-if="currentSlideNo === route.no"
+                    class="w-1.5 h-1.5 rounded-full bg-primary"
+                    title="Current slide"
+                  />
+                </div>
+                <div class="tabular-nums">
+                  <template v-if="keyboardBuffer && String(route.no).startsWith(keyboardBuffer)">
+                    <span class="text-green font-bold">{{ keyboardBuffer }}</span>
+                    <span class="op40">{{ String(route.no).slice(keyboardBuffer.length) }}</span>
+                  </template>
+                  <span v-else class="op40">
+                    {{ route.no }}
+                  </span>
+                </div>
+              </div>
+              <div
+                class="inline-block border rounded overflow-hidden bg-main hover:border-primary transition cursor-pointer"
+                :class="currentOverviewPage === route.no ? 'overview-grid-card-active border-primary' : 'border-main'"
+                @click.stop="go(route.no)"
+              >
+                <SlideContainer
+                  :key="route.no"
+                  :no="route.no"
+                  :use-snapshot="true"
+                  :width="cardWidth"
+                  class="pointer-events-none"
+                >
+                  <SlideWrapper
+                    :clicks-context="createFixedClicks(route, CLICKS_MAX)"
+                    :route="route"
+                    render-context="overview"
+                  />
+                  <DrawingPreview :page="route.no" />
+                </SlideContainer>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+      <div
+        v-else
         class="grid gap-y-4 gap-x-8 w-full"
         :style="`grid-template-columns: repeat(auto-fit,minmax(${cardWidth}px,1fr))`"
       >
         <div
           v-for="(route, idx) of slides"
           :key="route.no"
+          :ref="el => el ? cards.set(route.no, el as HTMLElement) : cards.delete(route.no)"
           class="relative"
         >
           <div
             class="inline-block border rounded overflow-hidden bg-main hover:border-primary transition"
-            :class="(focus(idx + 1) || currentOverviewPage === idx + 1) ? 'border-primary' : 'border-main'"
+            :class="(currentOverviewPage === route.no) ? 'border-primary' : 'border-main'"
             @click="go(route.no)"
           >
             <SlideContainer
@@ -194,3 +278,11 @@ watchEffect(() => {
     </IconButton>
   </div>
 </template>
+
+<style scoped>
+.overview-grid-card-active {
+  box-shadow:
+    0 0 0 1px var(--slidev-theme-primary),
+    0 4px 14px -2px rgb(0 0 0 / 0.14);
+}
+</style>

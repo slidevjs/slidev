@@ -33,6 +33,8 @@ In Play mode, move your mouse to the bottom left corner of the page, you can see
 | -                                                               | <carbon-settings-adjust class="inline-icon-btn"/>                                     | More options                                                                    |
 | <kbd>g</kbd>                                                    | -                                                                                     | Show goto...                                                                    |
 
+For decks with <LinkInline link="features/nested-slides" />, the navigation bar displays four directional buttons and a `column.row` coordinate badge, and the arrow keys navigate the 2D grid (<kbd>right</kbd> / <kbd>left</kbd> between columns, <kbd>down</kbd> / <kbd>up</kbd> within the current column). Use <kbd>space</kbd> and <kbd>shift</kbd> + <kbd>space</kbd> to step linearly through animations and nested slides.
+
 > You can [configure the shortcuts](../custom/config-shortcuts).
 
 ### Suppressing accidental advances
@@ -102,7 +104,7 @@ controls rounded shadow></video>
 
 You can visit an overview of all of your slides by first opening the [Quick Overview panel](#quick-overview) and then clicking the <carbon-list-boxes class="inline-icon-btn"/> on the top right, or by visiting `http://localhost:<port>/overview` directly.
 
-The overview page gives you a linear list of all your slides, with all of your notes on the side. You can double-click on the notes to edit the notes directly, and drag the clicks sliders to preview the steps in your slides.
+The overview page gives you a linear list of all your slides, with all of your notes on the side. For decks with <LinkInline link="features/nested-slides" />, nested slides are indented under their parent slide in both the list and the left rail. You can double-click on the notes to edit the notes directly, and drag the clicks sliders to preview the steps in your slides.
 
 Clicking a slide number in the left rail updates the URL hash (for example `http://localhost:<port>/overview#slide-24`), making it easy to refresh the page or share a direct link to a specific slide section in long decks.
 

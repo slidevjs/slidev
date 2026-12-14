@@ -418,6 +418,128 @@ b
     expect(data.slides.map(s => s.content.trim())).toEqual(['a', 'hidden\n-->\n\nb'])
   })
 
+  it('assigns grid coordinates for inline nested: true frontmatter and ignores nested: true on slide 1', async () => {
+    const filepath = slash(resolve(userRoot, 'grid.md'))
+    const data = await load({
+      userRoot,
+      roots: [userRoot],
+    }, filepath, {
+      [filepath]: [
+        '---',
+        'nested: true',
+        '---',
+        '',
+        '# Column 1',
+        '',
+        '---',
+        'nested: true',
+        '---',
+        '',
+        '# Detail 1A',
+        '',
+        '---',
+        'nested: true',
+        'layout: center',
+        '---',
+        '',
+        '# Detail 1B',
+        '',
+        '---',
+        '',
+        '# Column 2',
+        '',
+        '---',
+        'nested: true',
+        '---',
+        '',
+        '# Detail 2A',
+        '',
+        '---',
+        '',
+        '# Column 3',
+      ].join('\n'),
+    })
+    expect(data.slides.map(s => [s.gridCol, s.gridRow])).toEqual([
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [1, 0],
+      [1, 1],
+      [2, 0],
+    ])
+    expect(data.slides[2].frontmatter).toMatchObject({ nested: true, layout: 'center' })
+  })
+
+  it('nests every slide imported via src: when nested: true is set on the stub', async () => {
+    const filepath = slash(resolve(userRoot, 'grid.md'))
+    const imported = slash(resolve(userRoot, 'minimal.md'))
+    const data = await load({
+      userRoot,
+      roots: [userRoot],
+    }, filepath, {
+      [filepath]: '# Chapter 1\n\n---\nsrc: ./minimal.md\nnested: true\n---\n\n---\n\n# Chapter 2\n',
+      [imported]: '# First detail\n\n---\n\n# Second detail\n\n---\n\n# Third detail\n',
+    })
+    expect(data.slides.map(s => [s.gridCol, s.gridRow])).toEqual([
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [1, 0],
+    ])
+  })
+
+  it('keeps the first imported slide at row 0 when a nested src: stub starts the deck', async () => {
+    const filepath = slash(resolve(userRoot, 'grid.md'))
+    const imported = slash(resolve(userRoot, 'minimal.md'))
+    const data = await load({
+      userRoot,
+      roots: [userRoot],
+    }, filepath, {
+      [filepath]: '---\nsrc: ./minimal.md\nnested: true\n---\n\n---\n\n# Chapter 2\n',
+      [imported]: '# First detail\n\n---\n\n# Second detail\n',
+    })
+    expect(data.slides.map(s => [s.gridCol, s.gridRow])).toEqual([
+      [0, 0],
+      [0, 1],
+      [1, 0],
+    ])
+  })
+
+  it('preserves internal nested: true slides inside a non-nested src: import', async () => {
+    const filepath = slash(resolve(userRoot, 'grid.md'))
+    const topic = slash(resolve(userRoot, 'minimal.md'))
+    const data = await load({
+      userRoot,
+      roots: [userRoot],
+    }, filepath, {
+      [filepath]: '# Intro\n\n---\nsrc: ./minimal.md\n---\n\n---\n\n# Outro\n',
+      [topic]: '# Topic Main\n\n---\nnested: true\n---\n\n# Topic Detail A\n\n---\nnested: true\n---\n\n# Topic Detail B\n',
+    })
+    expect(data.slides.map(s => [s.gridCol, s.gridRow])).toEqual([
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [1, 2],
+      [2, 0],
+    ])
+  })
+
+  it('does not treat --- nested as a special nested separator', async () => {
+    const filepath = slash(resolve(userRoot, 'grid.md'))
+    const data = await load({
+      userRoot,
+      roots: [userRoot],
+    }, filepath, {
+      [filepath]: '# Topic 1\n\n--- nested\n\n# Topic 2\n',
+    })
+    expect(data.slides.map(s => s.frontmatter.nested)).toEqual([undefined, undefined])
+    expect(data.slides.map(s => [s.gridCol, s.gridRow])).toEqual([
+      [0, 0],
+      [1, 0],
+    ])
+  })
+
   async function parseWithExtension(
     src: string,
     transformRawLines: (lines: string[]) => void | Promise<void> = () => {},

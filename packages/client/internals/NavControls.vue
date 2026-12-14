@@ -5,6 +5,7 @@ import { useDrawings } from '../composables/useDrawings'
 import { useNav } from '../composables/useNav'
 import { configs } from '../env'
 import { isColorSchemaConfigured, isDark, toggleDark } from '../logic/dark'
+import { formatGridCoord } from '../logic/grid'
 import { activeElement, breakpoints, cursorStyle, fullscreen, hasViewerCssFilter, presenterLayout, showEditor, showInfoDialog, showPresenterCursor, toggleOverview, togglePresenterCursor, togglePresenterLayout } from '../state'
 import { downloadPDF } from '../utils'
 import IconButton from './IconButton.vue'
@@ -24,15 +25,28 @@ const {
   currentSlideNo,
   hasNext,
   hasPrev,
+  hasGrid,
+  currentGridCol,
+  currentGridRow,
+  hasLeft,
+  hasRight,
+  hasUp,
+  hasDown,
   isEmbedded,
   isPresenter,
   isPresenterAvailable,
   next,
   prev,
+  goLeft,
+  goRight,
+  goUp,
+  goDown,
   total,
   enterPresenter,
   exitPresenter,
 } = useNav()
+
+const currentGridCoord = computed(() => formatGridCoord(currentGridCol.value, currentGridRow.value))
 const {
   brush,
   drawingEnabled,
@@ -67,12 +81,28 @@ if (__SLIDEV_FEATURE_RECORD__)
         <div v-if="isFullscreen" class="i-carbon:minimize" />
         <div v-else class="i-carbon:maximize" />
       </IconButton>
-      <IconButton :disabled="!hasPrev" title="Go to previous slide" @click="prev">
-        <div class="i-carbon:arrow-left" />
-      </IconButton>
-      <IconButton :disabled="!hasNext" title="Go to next slide" @click="next">
-        <div class="i-carbon:arrow-right" />
-      </IconButton>
+      <template v-if="hasGrid">
+        <IconButton :disabled="!hasLeft" title="Previous column" @click="goLeft">
+          <div class="i-carbon:arrow-left" />
+        </IconButton>
+        <IconButton :disabled="!hasRight" title="Next column" @click="goRight">
+          <div class="i-carbon:arrow-right" />
+        </IconButton>
+        <IconButton :disabled="!hasUp" title="Previous nested slide" @click="goUp">
+          <div class="i-carbon:arrow-up" />
+        </IconButton>
+        <IconButton :disabled="!hasDown" title="Next nested slide" @click="goDown">
+          <div class="i-carbon:arrow-down" />
+        </IconButton>
+      </template>
+      <template v-else>
+        <IconButton :disabled="!hasPrev" title="Go to previous slide" @click="prev">
+          <div class="i-carbon:arrow-left" />
+        </IconButton>
+        <IconButton :disabled="!hasNext" title="Go to next slide" @click="next">
+          <div class="i-carbon:arrow-right" />
+        </IconButton>
+      </template>
       <IconButton v-if="!isEmbedded" title="Show slide overview" @click="toggleOverview()">
         <div class="i-carbon:apps" />
       </IconButton>
@@ -191,6 +221,11 @@ if (__SLIDEV_FEATURE_RECORD__)
       <div class="px2 my-auto">
         <span class="text-lg">{{ currentSlideNo }}</span>
         <span class="opacity-50 text-sm"> / {{ total }}</span>
+        <span
+          v-if="hasGrid"
+          class="opacity-60 text-xs ml-1.5 px-1.5 py-0.5 rounded bg-active font-mono tabular-nums align-middle"
+          title="Grid position (column.row)"
+        >{{ currentGridCoord }}</span>
       </div>
 
       <CustomNavControls />
