@@ -1,11 +1,10 @@
 import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { execFileSync } from 'node:child_process'
 import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { extname, join, normalize, sep } from 'node:path'
-import process from 'node:process'
+import { x } from 'tinyexec'
 
 export type RouterMode = 'history' | 'hash'
 
@@ -47,11 +46,7 @@ export async function startBasePathServer(routerMode: RouterMode = 'history'): P
   const outDir = `dist-${routerMode}`
   const root = join(import.meta.dirname, '../fixtures/basic', outDir)
 
-  const pnpm = process.platform === 'win32'
-    ? 'pnpm.cmd'
-    : 'pnpm'
-
-  execFileSync(pnpm, [
+  await x('pnpm', [
     '--filter',
     './e2e/fixtures/basic',
     'build',
@@ -62,8 +57,11 @@ export async function startBasePathServer(routerMode: RouterMode = 'history'): P
     '--out',
     outDir,
   ], {
-    cwd: join(import.meta.dirname, '../..'),
-    stdio: 'inherit',
+    throwOnError: true,
+    nodeOptions: {
+      cwd: join(import.meta.dirname, '../..'),
+      stdio: 'inherit',
+    },
   })
 
   const server = createServer(async (req, res) => {
@@ -103,13 +101,14 @@ export async function stopBasePathServer() {
   await Promise.all(
     [
       ...servers.values(),
-    ].map(({ server }) =>
-      new Promise<void>((resolve, reject) => {
+    ].map(({ server }) => {
+      server.closeIdleConnections?.()
+      return new Promise<void>((resolve, reject) => {
         server.close(error => (error
           ? reject(error)
           : resolve()))
-      }),
-    ),
+      })
+    }),
   )
   servers.clear()
 }
