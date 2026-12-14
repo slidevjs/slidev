@@ -138,6 +138,11 @@ export function createSlidesLoader(
           const body: SlidePatch = await getBodyJson(req)
           const slide = targetSlide
 
+          // Invalidate the older snapshot now. The drag's watcher event may
+          // arrive after that load finishes and must still reconcile both edits.
+          if (body.skipHmr && pendingUpdate)
+            pendingUpdate = Symbol('drag save')
+
           if (body.content && body.content !== slide.source.content)
             hmrSlidesIndexes.add(idx)
 

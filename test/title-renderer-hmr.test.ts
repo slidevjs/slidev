@@ -39,6 +39,7 @@ interface HmrCapture {
   errors: string[]
   completed: number
   includedDone: boolean
+  holdEntry?: Promise<void>
   slideUpdates: number
   moduleSnapshots: Array<Array<{ id: string | null, isSelfAccepting: boolean | undefined }>>
 }
@@ -66,6 +67,10 @@ async function createReproServer(entry: string, afterParse?: (source: string) =>
       plugins: [
         {
           name: 'slidev-title-renderer-hmr-capture',
+          async watchChange(file) {
+            if (file === options.entry)
+              await capture.holdEntry
+          },
           hotUpdate: {
             order: 'post',
             handler(ctx) {
@@ -231,7 +236,7 @@ describe('title-renderer and served HTML HMR (#2784, #2957)', () => {
     expect(await html()).toContain('<title>Last - Slidev</title>')
   }, 20_000)
 
-  it('keeps a pending included slide edit when a drag save skips HMR', async () => {
+  it.each(['before', 'after'])('keeps both edits when a drag save triggers HMR %s the included slide finishes loading', async (order) => {
     const included = join(dir, 'included.md')
     await writeFile(included, '# Before')
     cleanups.push(() => rm(included, { force: true }))
@@ -249,16 +254,26 @@ describe('title-renderer and served HTML HMR (#2784, #2957)', () => {
 
     await writeFile(included, '# After')
     await started.promise
+    const drag = Promise.withResolvers<void>()
+    if (order === 'after')
+      capture.holdEntry = drag.promise
     try {
       const response = await fetch(`${base}/__slidev/slides/1.json`, {
         method: 'POST',
         body: JSON.stringify({ content: '# Hello\n\nMoved', skipHmr: true }),
       })
       expect(response.ok).toBe(true)
+      if (order === 'after') {
+        release.resolve()
+        await waitFor(() => capture.includedDone)
+        expect((await slide()).content).toContain('Moved')
+        drag.resolve()
+      }
       await vi.waitFor(async () => expect((await slide(2)).title).toBe('After'), { timeout: 5_000 })
     }
     finally {
       release.resolve()
+      drag.resolve()
     }
     await waitFor(() => capture.includedDone)
     expect((await slide(2)).title).toBe('After')
