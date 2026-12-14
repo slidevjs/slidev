@@ -1,10 +1,10 @@
 import type { EffectScope, ShallowRef } from 'reactive-vscode'
 import type { Terminal } from 'vscode'
 import type { SlidevProject } from '../projects'
-import { basename } from 'pathe'
 import { effectScope, onScopeDispose, shallowRef, useAbsoluteUri, useDisposable } from 'reactive-vscode'
 import { env, window } from 'vscode'
 import { config } from '../configs'
+import { formatDevCommand } from '../utils/devCommand'
 import { getSlidesTitle } from '../utils/getSlidesTitle'
 import { useServerDetector } from './useServerDetector'
 
@@ -40,15 +40,13 @@ export function useDevServer(project: SlidevProject) {
       }))
 
       const p = port.value ??= await allocPort()
-      const args = [
-        JSON.stringify(basename(project.entry)),
-        `--port ${p}`,
-        env.remoteName != null
-          ? '--remote'
-          : '',
-      ].filter(Boolean).join(' ')
-      // eslint-disable-next-line no-template-curly-in-string
-      terminal.value.sendText(config['dev-command'].replaceAll('${args}', args).replaceAll('${port}', `${p}`))
+      terminal.value.sendText(formatDevCommand({
+        command: config['dev-command'],
+        entry: project.entry,
+        port: p,
+        remote: env.remoteName != null,
+        shell: env.shell,
+      }))
 
       let intervalCount = 0
       const maxIntervals = 100

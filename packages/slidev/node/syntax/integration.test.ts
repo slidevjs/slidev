@@ -218,3 +218,43 @@ This is [x] here.
   expect(result).toContain('<p>This is <span>x</span> here.</p>')
   expect(result).toContain('<p><span>x</span> leading prose</p>')
 })
+
+it('comark does not capture footnote references as inline spans', async () => {
+  const md = MarkdownExit({ html: true })
+  const map = new Map<string, MagicString>()
+
+  await useMarkdownItPlugins(md, {
+    userRoot: path.join(__dirname, '../../../../test/fixtures/'),
+    data: {
+      watchFiles: {},
+      slides: [
+        {
+          index: 0,
+          source: {
+            filepath: path.join(__dirname, '../../../../test/fixtures/test.md'),
+          },
+        },
+      ],
+      config: { comark: true },
+      features: {},
+    },
+    utils: {
+      shiki,
+      shikiOptions: { theme: 'nord' },
+      katexOptions: {},
+    },
+  } as any, map, [])
+
+  const result = await md.renderAsync(`
+Test[^note], again[^note] and [span]{.custom}
+
+[^note]: Some test
+`)
+
+  expect(result).toContain('<sup class="footnote-ref"><a href="#fn1" id="fnref1">[1]</a></sup>')
+  expect(result).toContain('<sup class="footnote-ref"><a href="#fn1" id="fnref1:1">[1:1]</a></sup>')
+  expect(result).toContain('<section class="footnotes">')
+  expect(result).toContain('<li id="fn1" class="footnote-item"><p>Some test')
+  expect(result).not.toContain('<span>^note</span>')
+  expect(result).toContain('<span class="custom">span</span>')
+})
