@@ -1,4 +1,5 @@
 import type { ResolvedSlidevOptions, SlideInfo } from '@slidev/types'
+import { realpathSync } from 'node:fs'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -86,7 +87,7 @@ describe('dir in headmatter HMR', () => {
   })
 
   it('updates every slide when the headmatter dir changes', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'slidev-dir-hmr-'))
+    const root = realpathSync.native(await mkdtemp(join(tmpdir(), 'slidev-dir-hmr-')))
     const entry = join(root, 'slides.md')
     const source = '---\ntheme: none\ndir: ltr\n---\n\n# One\n\n---\n\n# Two\n'
     await writeFile(entry, source)
@@ -125,7 +126,7 @@ describe('dir in headmatter HMR', () => {
       await rm(root, { recursive: true, force: true })
     })
 
-    const id = `${entry}__slidev_2.frontmatter`
+    const id = `${options.entry}__slidev_2.frontmatter`
     const dirOf = async () => (await server.environments.client.transformRequest(id))!.code.match(/"dir":"(\w+)"/)?.[1]
     expect(await dirOf()).toBe('ltr')
 
