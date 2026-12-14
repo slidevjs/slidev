@@ -964,6 +964,12 @@
           "description": "Use fonts fallback",
           "markdownDescription": "Use fonts fallback",
           "default": true
+        },
+        "preload": {
+          "type": "boolean",
+          "description": "Preload declared web font faces at startup to prevent FOUT on clicks",
+          "markdownDescription": "Preload declared web font faces at startup to prevent FOUT on clicks",
+          "default": true
         }
       }
     },

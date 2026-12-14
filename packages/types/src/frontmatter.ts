@@ -601,6 +601,12 @@ export interface FontOptions {
    * @default true
    */
   fallbacks?: boolean
+  /**
+   * Preload declared web font faces at startup to prevent FOUT on clicks
+   *
+   * @default true
+   */
+  preload?: boolean
 }
 
 export interface ShikiOptions {
