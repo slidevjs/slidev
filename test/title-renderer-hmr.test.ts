@@ -199,7 +199,7 @@ describe('title-renderer and served HTML HMR (#2784, #2957)', () => {
     }
   }, 20_000)
 
-  it('reports HTML generation errors without publishing a partial update', async () => {
+  it('keeps the previous HTML on generation errors and recovers on the next save', async () => {
     const { save, slide, html, capture } = await serveDeck()
     const index = join(dir, 'index.html')
     await mkdir(index)
@@ -210,6 +210,11 @@ describe('title-renderer and served HTML HMR (#2784, #2957)', () => {
     expect(capture.fullReloads).toEqual([])
     expect((await slide()).title).toBe('Initial')
     expect(await html()).toContain('<title>Initial - Slidev</title>')
+
+    await rm(index, { recursive: true })
+    await save(ENTRY_MD.replace('title: Initial', 'title: Recovered'))
+    await vi.waitFor(async () => expect((await slide()).title).toBe('Recovered'))
+    expect(await html()).toContain('<title>Recovered - Slidev</title>')
   }, 20_000)
 
   it('keeps the last save when an earlier load finishes late', async () => {
@@ -236,7 +241,11 @@ describe('title-renderer and served HTML HMR (#2784, #2957)', () => {
     expect(await html()).toContain('<title>Last - Slidev</title>')
   }, 20_000)
 
-  it.each(['before', 'after'])('keeps both edits when a drag save triggers HMR %s the included slide finishes loading', async (order) => {
+  it.each([
+    ['drag', 'before'],
+    ['drag', 'after'],
+    ['side editor', 'after'],
+  ])('keeps both edits when a %s save triggers HMR %s the included slide finishes loading', async (kind, order) => {
     const included = join(dir, 'included.md')
     await writeFile(included, '# Before')
     cleanups.push(() => rm(included, { force: true }))
@@ -252,32 +261,42 @@ describe('title-renderer and served HTML HMR (#2784, #2957)', () => {
     await vi.waitFor(async () => expect((await slide(2)).title).toBe('Before'), { timeout: 5_000 })
     await server.environments.client.moduleGraph.ensureEntryFromUrl(`${entry.replaceAll('\\', '/')}__slidev_1.md`)
 
+    async function expectSavedSlide() {
+      const saved = await slide()
+      expect(saved.content).toContain('Moved')
+      if (kind === 'side editor')
+        expect(saved.note).toBe('Updated note')
+    }
+
     await writeFile(included, '# After')
     await started.promise
-    const drag = Promise.withResolvers<void>()
+    const entryUpdate = Promise.withResolvers<void>()
+    const patch = kind === 'drag'
+      ? { skipHmr: true }
+      : { note: 'Updated note' }
     if (order === 'after')
-      capture.holdEntry = drag.promise
+      capture.holdEntry = entryUpdate.promise
     try {
       const response = await fetch(`${base}/__slidev/slides/1.json`, {
         method: 'POST',
-        body: JSON.stringify({ content: '# Hello\n\nMoved', skipHmr: true }),
+        body: JSON.stringify({ content: '# Hello\n\nMoved', ...patch }),
       })
       expect(response.ok).toBe(true)
       if (order === 'after') {
         release.resolve()
         await waitFor(() => capture.includedDone)
-        expect((await slide()).content).toContain('Moved')
-        drag.resolve()
+        await expectSavedSlide()
+        entryUpdate.resolve()
       }
       await vi.waitFor(async () => expect((await slide(2)).title).toBe('After'), { timeout: 5_000 })
     }
     finally {
       release.resolve()
-      drag.resolve()
+      entryUpdate.resolve()
     }
     await waitFor(() => capture.includedDone)
     expect((await slide(2)).title).toBe('After')
-    expect((await slide()).content).toContain('Moved')
+    await expectSavedSlide()
   }, 20_000)
 
   it('does not full-reload on a body-only slides.md edit when title-renderer is in the module graph', async () => {
