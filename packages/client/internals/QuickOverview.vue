@@ -36,13 +36,14 @@ const cards = new Map<number, HTMLElement>()
 const xs = breakpoints.smaller('xs')
 const sm = breakpoints.smaller('sm')
 
-const padding = 4 * 16 * 2
-const gap = 2 * 16
+const horizontalPadding = computed(() => Math.min(64, Math.max(20, windowSize.width.value * 0.05)) * 2)
+const gap = computed(() => xs.value ? 16 : 32)
 const cardWidth = computed(() => {
+  const available = windowSize.width.value - horizontalPadding.value
   if (xs.value)
-    return windowSize.width.value - padding
+    return Math.max(200, Math.floor(available - (hasGrid.value ? 24 : 28)))
   else if (sm.value)
-    return (windowSize.width.value - padding - gap) / 2
+    return Math.max(180, Math.floor((available - gap.value) / 2 - (hasGrid.value ? 16 : 24)))
   return 300
 })
 
@@ -52,7 +53,7 @@ watch([showOverview, currentOverviewPage], () => {
 }, { flush: 'post' })
 
 const rowCount = computed(() => {
-  return Math.floor((windowSize.width.value - padding) / (cardWidth.value + gap))
+  return Math.max(1, Math.floor((windowSize.width.value - horizontalPadding.value) / (cardWidth.value + gap.value)))
 })
 
 const keyboardBuffer = ref<string>('')
@@ -127,7 +128,7 @@ watchEffect(() => {
   >
     <div
       v-if="showOverview"
-      class="fixed left-0 right-0 top-0 h-[calc(var(--vh,1vh)*100)] z-modal bg-main !bg-opacity-75 p-16 py-20 backdrop-blur-5px select-none"
+      class="quick-overview-container fixed left-0 right-0 top-0 z-modal bg-main !bg-opacity-75 backdrop-blur-5px select-none"
       :class="hasGrid ? 'overflow-auto' : 'overflow-y-auto'"
       @click="close"
     >
@@ -205,7 +206,7 @@ watchEffect(() => {
       </div>
       <div
         v-else
-        class="grid gap-y-4 gap-x-8 w-full"
+        class="grid gap-y-4 gap-x-4 sm:gap-x-8 w-full"
         :style="`grid-template-columns: repeat(auto-fit,minmax(${cardWidth}px,1fr))`"
       >
         <div
@@ -252,7 +253,7 @@ watchEffect(() => {
   </Transition>
   <div
     v-show="showOverview"
-    class="fixed top-4 right-4 z-modal text-gray-400 flex flex-col items-center gap-2"
+    class="quick-overview-actions fixed z-modal text-gray-400 flex flex-row sm:flex-col items-center gap-1 sm:gap-2"
   >
     <IconButton title="Close" class="text-2xl" @click="close">
       <div class="i-carbon:close" />
@@ -280,6 +281,19 @@ watchEffect(() => {
 </template>
 
 <style scoped>
+.quick-overview-container {
+  height: 100vh;
+  height: calc(var(--vh, 1vh) * 100);
+  height: 100dvh;
+  padding-inline: clamp(1.25rem, 5vw, 4rem);
+  padding-block: clamp(3.5rem, 7vh, 5rem) clamp(2rem, 5vh, 5rem);
+}
+
+.quick-overview-actions {
+  top: max(0.75rem, env(safe-area-inset-top));
+  right: max(0.75rem, env(safe-area-inset-right));
+}
+
 .overview-grid-card-active {
   box-shadow:
     0 0 0 1px var(--slidev-theme-primary),
