@@ -1,8 +1,31 @@
+import { realpathSync } from 'node:fs'
+
 const windowsAbsolutePathRE = /^[A-Z]:[\\/]/i
 
-export function isSamePath(a: string, b: string) {
-  if (!windowsAbsolutePathRE.test(a) || !windowsAbsolutePathRE.test(b))
-    return a === b
+function normalizePath(path: string) {
+  if (!windowsAbsolutePathRE.test(path))
+    return path
 
-  return a.replaceAll('\\', '/').toLowerCase() === b.replaceAll('\\', '/').toLowerCase()
+  return path.replaceAll('\\', '/').toLowerCase()
+}
+
+function tryRealpath(path: string) {
+  try {
+    return realpathSync.native(path)
+  }
+  catch {
+    return path
+  }
+}
+
+export function isSamePath(a: string, b: string) {
+  if (normalizePath(a) === normalizePath(b))
+    return true
+
+  const realA = tryRealpath(a)
+  const realB = tryRealpath(b)
+  if (realA === a && realB === b)
+    return false
+
+  return normalizePath(realA) === normalizePath(realB)
 }
