@@ -109,6 +109,13 @@ export default async function setupIndexHtml({ mode, entry, clientRoot, userRoot
     }
   }
 
+  // In dev, the HTML goes through `server.transformIndexHtml()`, which prepends
+  // the configured base to root-relative URLs, so links and the entry module
+  // must not carry the base themselves.
+  const htmlBase = mode === 'build'
+    ? base
+    : undefined
+
   const { info, author, keywords } = data.headmatter
   const seoMeta = resolveFrontmatterBaseUrl((data.headmatter.seoMeta ?? {}) as SeoMeta, base)
 
@@ -135,11 +142,11 @@ export default async function setupIndexHtml({ mode, entry, clientRoot, userRoot
           data.config.favicon
             ? {
                 rel: 'icon',
-                href: resolveFrontmatterBaseUrl(data.config.favicon, base),
+                href: resolveFrontmatterBaseUrl(data.config.favicon, htmlBase),
               }
             : null,
           ...webFontsLink,
-          ...collectPreloadImages(data, base),
+          ...collectPreloadImages(data, htmlBase),
         ].filter(x => x),
         meta: [
           { 'http-equiv': 'Content-Type', 'content': 'text/html; charset=UTF-8' },
@@ -182,15 +189,9 @@ export default async function setupIndexHtml({ mode, entry, clientRoot, userRoot
   })
 
   const mainUrl = toAtFS(join(clientRoot, 'main.ts'))
-  if (mode === 'build') {
-    main = main.replace('__ENTRY__', mainUrl)
-  }
-  else {
-    const basePrefix = base
-      ? base.slice(0, -1)
-      : ''
-    main = main.replace('__ENTRY__', encodeURI(basePrefix + mainUrl))
-  }
+  main = main.replace('__ENTRY__', mode === 'build'
+    ? mainUrl
+    : encodeURI(mainUrl))
 
   main = main.replace('<!-- body -->', body)
 
