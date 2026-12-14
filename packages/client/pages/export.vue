@@ -57,14 +57,14 @@ function doPrint() {
   setTimeout(window.print, 100)
 }
 
-// slides with `export: false` are excluded; slides with `export: { clicks: false | 'last' }`
-// only have their final state (see SlidesShow.vue), so only a list of steps needs filtering here
 function shouldCaptureClick() {
+  if (!printRange.value.includes(currentSlideNo.value))
+    return false
   const route = slides.value[currentSlideNo.value - 1]
   const resolved = resolveSlideExport(route?.meta.slide.frontmatter.export, isPrintWithClicks.value)
   if (!resolved.enabled)
     return false
-  if (typeof resolved.clicks === 'boolean')
+  if (resolved.clicks === true)
     return true
   const { clicksStart, total } = clicksContext.value
   return getExportClickSteps(resolved.clicks, clicksStart, total).includes(clicks.value)
