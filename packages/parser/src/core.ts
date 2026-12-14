@@ -7,6 +7,7 @@ const RE_YAML_CODEBLOCK = /^\s*```ya?ml([\s\S]*?)```/
 const RE_DOLLAR_INLINE = /\$.*?\$/
 const RE_DOLLAR_BLOCK = /\$\$/
 const RE_MONACO_BLOCK = /\{monaco.*\}/
+const RE_MONACO_TAG = /<Monaco\b/
 const RE_TWEET_TAG = /<Tweet\b/
 const RE_BLUESKY_TAG = /<BlueSky\b/
 const RE_MERMAID_CODEBLOCK = /^```mermaid/m
@@ -240,7 +241,7 @@ export function extractImagesUsage(content: string, frontmatter: Record<string, 
 export function detectFeatures(code: string): SlidevDetectedFeatures {
   return {
     katex: !!code.match(RE_DOLLAR_INLINE) || !!code.match(RE_DOLLAR_BLOCK),
-    monaco: RE_MONACO_BLOCK.test(code)
+    monaco: RE_MONACO_BLOCK.test(code) || RE_MONACO_TAG.test(code)
       ? scanMonacoReferencedMods(code)
       : false,
     tweet: !!code.match(RE_TWEET_TAG),

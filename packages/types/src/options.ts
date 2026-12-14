@@ -1,7 +1,27 @@
 import type { MarkdownItShikiOptions } from '@shikijs/markdown-it'
 import type { KatexOptions } from 'katex'
 import type { CodeOptionsThemes, ShorthandsBundle } from 'shiki/core'
+import type { UserConfig } from 'vite'
 import type { SlidevData } from './types'
+
+export interface AddonDepsConfigOptions {
+  /**
+   * Root directory of the addon package (used to resolve deps in global installs)
+   */
+  root: string
+  /**
+   * Package name of the addon (used for nested `optimizeDeps.include` paths)
+   */
+  packageName: string
+  /**
+   * Dependencies to include in Vite `optimizeDeps` (and alias in global installs)
+   */
+  include?: string[]
+  /**
+   * Dependencies to exclude from Vite `optimizeDeps`
+   */
+  exclude?: string[]
+}
 
 export interface RootsInfo {
   cliRoot: string
@@ -66,6 +86,10 @@ export interface ResolvedSlidevOptions extends RootsInfo, SlidevEntryOptions {
   themeRoots: string[]
   addonRoots: string[]
   /**
+   * Active built-in addon IDs auto-detected for this deck (e.g., `['monaco']`).
+   */
+  builtinAddons?: string[]
+  /**
    * =`[...themeRoots, ...addonRoots, userRoot]` (`clientRoot` excluded)
    */
   roots: string[]
@@ -95,6 +119,18 @@ export interface ResolvedSlidevUtils {
   iconsResolvePath: string[]
   isMonacoTypesIgnored: (pkg: string) => boolean
   getLayouts: () => Promise<Record<string, string>>
+  /**
+   * Extra browser Shiki language extractors registered by addons for `/@slidev/shiki-bundled`.
+   */
+  shikiBundledLangs?: Array<(options: ResolvedSlidevOptions) => Iterable<string>>
+  /**
+   * Addon virtual module IDs preserved during slide markdown HMR updates in `slidev:loader`.
+   */
+  hmrVirtualModules?: Set<string>
+  /**
+   * Build Vite `optimizeDeps` and global-install `resolve.alias` config for an addon's dependencies.
+   */
+  createAddonDepsConfig?: (config: AddonDepsConfigOptions) => Promise<UserConfig>
 }
 
 export interface SlidevServerOptions {

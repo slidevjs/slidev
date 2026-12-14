@@ -11,8 +11,7 @@ const RE_MONACO_BASE = /node_modules\/monaco-editor\/esm\/vs\/base/
 /**
  * Temporary workaround for https://github.com/microsoft/monaco-editor/issues/4712
  */
-export function createPatchMonacoSourceMapPlugin(
-): Plugin {
+export function createPatchMonacoSourceMapPlugin(): Plugin {
   return {
     name: 'slidev:patch-monaco-sourcemap',
     enforce: 'pre',

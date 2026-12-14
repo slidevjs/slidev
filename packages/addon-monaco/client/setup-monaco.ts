@@ -1,11 +1,11 @@
 import type { MonacoSetupReturn } from '@slidev/types'
 import { createSingletonPromise } from '@antfu/utils'
 import { shikiToMonaco } from '@shikijs/monaco'
+import { lockShortcuts, useDarkMode } from '@slidev/client'
 import * as monaco from 'monaco-editor'
 import EditorWorker from 'monaco-editor/editor/editor.worker?worker'
 // @ts-expect-error missing types
 import { StandaloneServices } from 'monaco-editor/editor/standalone/browser/standaloneServices'
-
 import CssWorker from 'monaco-editor/language/css/css.worker?worker'
 import HtmlWorker from 'monaco-editor/language/html/html.worker?worker'
 import JsonWorker from 'monaco-editor/language/json/json.worker?worker'
@@ -15,10 +15,7 @@ import { ContextViewService } from 'monaco-editor/platform/contextview/browser/c
 // @ts-expect-error missing types
 import { SyncDescriptor } from 'monaco-editor/platform/instantiation/common/descriptors'
 import { watchEffect } from 'vue'
-
 import setups from '#slidev/setups/monaco'
-import { isDark } from '../logic/dark'
-import { lockShortcuts } from '../state'
 
 window.MonacoEnvironment = {
   getWorker(_, label) {
@@ -52,7 +49,17 @@ StandaloneServices.initialize({
   contextViewService: new SyncDescriptor(ContextViewService2, [], true),
 })
 
+// Monaco uses `<style media="screen" class="monaco-colors">` to apply colors,
+// which would be ignored in print mode unless `media` is cleared before printing.
+function patchMonacoColors() {
+  document.querySelectorAll<HTMLStyleElement>('style.monaco-colors').forEach((el) => {
+    el.media = ''
+  })
+}
+
 const setup = createSingletonPromise(async () => {
+  window.addEventListener('beforeprint', patchMonacoColors)
+
   const defaults = monaco.typescript.typescriptDefaults
   defaults.setCompilerOptions({
     ...defaults.getCompilerOptions(),
@@ -86,7 +93,7 @@ const setup = createSingletonPromise(async () => {
     })
   }
 
-  const { getEagerHighlighter, languageNames, themeOption } = await (await import('./shiki')).default()
+  const { getEagerHighlighter, languageNames, themeOption } = await (await import('@slidev/client/setup/shiki.ts')).default()
 
   monaco.languages.register({ id: 'vue' })
   monaco.languages.register({ id: 'html' })
@@ -116,6 +123,7 @@ const setup = createSingletonPromise(async () => {
   })
 
   // Use Shiki to highlight Monaco
+  const { isDark } = useDarkMode()
   const highlighter = await getEagerHighlighter()
   shikiToMonaco(highlighter, monaco)
   if (typeof themeOption === 'string') {

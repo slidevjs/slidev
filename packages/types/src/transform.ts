@@ -22,6 +22,24 @@ export interface MarkdownTransformContext {
 
 export type MarkdownTransformer = (ctx: MarkdownTransformContext) => Awaitable<void>
 
+export interface SnippetInfo {
+  /**
+   * Resolved absolute path to the imported snippet file
+   */
+  src: string
+
+  /**
+   * Path relative to `userRoot` (slash-normalized)
+   */
+  userRelativePath: string
+
+  /**
+   * Opt out of watching this snippet file for HMR reloads (e.g., when a
+   * writable editor writes back to the same file).
+   */
+  disableWatch: () => void
+}
+
 export interface CodeblockTransformContext {
   /**
    * The language and meta info of the code block, i.e., the content after "```"
@@ -52,6 +70,11 @@ export interface CodeblockTransformContext {
    * Resolved Slidev options
    */
   options: ResolvedSlidevOptions
+
+  /**
+   * Metadata when this codeblock was expanded from a `<<<` snippet import
+   */
+  snippet?: SnippetInfo
 }
 
 export type CodeblockTransformer = (ctx: CodeblockTransformContext) => Awaitable<string | undefined | null>

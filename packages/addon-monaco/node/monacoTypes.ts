@@ -1,15 +1,34 @@
 import type { ResolvedSlidevOptions } from '@slidev/types'
 import type { Plugin } from 'vite'
 import fs from 'node:fs/promises'
-import { slash } from '@antfu/utils'
+import { fileURLToPath } from 'node:url'
+import { ensurePrefix, slash } from '@antfu/utils'
 import fg from 'fast-glob'
 import { dirname, resolve } from 'pathe'
+import pm from 'picomatch'
 import { findDepPkgJsonPath } from 'vitefu'
-import { toAtFS } from '../resolver'
 
 const RE_MONACO_TYPES = /^\/@slidev-monaco-types\//
 
-export function createMonacoTypesLoader({ userRoot, utils }: ResolvedSlidevOptions): Plugin {
+export const addonRoot = fileURLToPath(new URL('..', import.meta.url))
+
+export function toAtFS(filePath: string) {
+  return `/@fs${ensurePrefix('/', slash(filePath))}`
+}
+
+export const setupMonacoUrl = toAtFS(resolve(addonRoot, 'client/setup-monaco.ts'))
+
+export function createIsMonacoTypesIgnored(options: ResolvedSlidevOptions): (pkg: string) => boolean {
+  if (typeof options.utils?.isMonacoTypesIgnored === 'function')
+    return options.utils.isMonacoTypesIgnored
+  const patterns = (options.data?.config?.monacoTypesIgnorePackages || []).map(i => pm.makeRe(i))
+  return pkg => patterns.some(i => i.test(pkg))
+}
+
+export function createMonacoTypesLoader(options: ResolvedSlidevOptions): Plugin {
+  const { userRoot } = options
+  const isIgnored = createIsMonacoTypesIgnored(options)
+
   return {
     name: 'slidev:monaco-types-loader',
 
@@ -41,7 +60,7 @@ export function createMonacoTypesLoader({ userRoot, utils }: ResolvedSlidevOptio
 
           const pkgJson = JSON.parse(await fs.readFile(pkgJsonPath, 'utf-8'))
           let deps = Object.keys(pkgJson.dependencies ?? {})
-          deps = deps.filter(pkg => !utils.isMonacoTypesIgnored(pkg))
+          deps = deps.filter(pkg => !isIgnored(pkg))
 
           return [
             `import "/@slidev-monaco-types/load?${new URLSearchParams({ root, name: pkgJson.name })}"`,
@@ -71,7 +90,7 @@ export function createMonacoTypesLoader({ userRoot, utils }: ResolvedSlidevOptio
             return '/** No files found **/'
 
           return [
-            'import { addFile } from "@slidev/client/setup/monaco.ts"',
+            `import { addFile } from ${JSON.stringify(setupMonacoUrl)}`,
             ...files.map(file => `addFile(() => import(${
               JSON.stringify(`${toAtFS(resolve(root, file))}?monaco-types&raw`)
             }), ${JSON.stringify(`node_modules/${name}/${file}`)})`),

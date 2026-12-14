@@ -2,14 +2,13 @@
 import type { CodeRunnerOutputs, RawAtValue } from '@slidev/types'
 import type { CSSProperties } from 'vue'
 import { debounce, toArray } from '@antfu/utils'
+import { useNav, useSlideContext } from '@slidev/client'
+import IconButton from '@slidev/client/internals/IconButton.vue'
 import { useVModel } from '@vueuse/core'
 import { computed, onMounted, onUnmounted, ref, shallowRef, toValue, watch, watchSyncEffect } from 'vue'
-import { useNav } from '../composables/useNav'
-import { useSlideContext } from '../context'
-import { makeId } from '../logic/utils'
-import setupCodeRunners from '../setup/code-runners'
 import DomElement from './DomElement.vue'
-import IconButton from './IconButton.vue'
+import setupCodeRunners from './setup-code-runners'
+import { makeId } from './utils'
 
 const props = defineProps<{
   modelValue: string

@@ -4,13 +4,14 @@ import fg from 'fast-glob'
 import { createDebug } from 'obug'
 import path from 'pathe'
 import pm from 'picomatch'
-import { resolveAddons } from './integrations/addons'
+import { resolveAddons, resolveBuiltinAddons } from './integrations/addons'
 import { getThemeMeta, resolveTheme } from './integrations/themes'
 import { parser } from './parser'
 import { getRoots, resolveEntry, toAtFS } from './resolver'
 import setupIndexHtml from './setups/indexHtml'
 import setupKatex from './setups/katex'
 import setupShiki from './setups/shiki'
+import { createAddonDepsConfig } from './vite/extendConfig'
 
 const RE_FILE_EXTENSION = /\.\w+$/
 
@@ -49,28 +50,28 @@ export async function resolveOptions(
     : undefined
 
   const initialConfig = parser.resolveConfig(initialLoaded.headmatter, themeMeta, entryOptions.entry)
-  const addonRoots = await resolveAddons(initialConfig.addons)
-  const roots = uniq([
+  const explicitAddonRoots = await resolveAddons(initialConfig.addons)
+  const bootstrapRoots = uniq([
     ...themeRoots,
-    ...addonRoots,
+    ...explicitAddonRoots,
     rootsInfo.userRoot,
   ])
   // `setup/*` filenames belong to Slidev, so they are also read from the
   // project root. Without this, every `setup/*` hook is silently skipped when
   // the entry markdown lives in a subdirectory, because `userRoot` is the
   // entry's own directory. See #2603.
-  const setupRoots = uniq([
+  const bootstrapSetupRoots = uniq([
     ...themeRoots,
-    ...addonRoots,
+    ...explicitAddonRoots,
     userProjectRoot,
     rootsInfo.userRoot,
   ])
   const loaded = await parser.load(
     {
       userRoot: rootsInfo.userRoot,
-      roots,
-      setupRoots,
-      allowedRoots: uniq([rootsInfo.userWorkspaceRoot, ...roots]),
+      roots: bootstrapRoots,
+      setupRoots: bootstrapSetupRoots,
+      allowedRoots: uniq([rootsInfo.userWorkspaceRoot, ...bootstrapRoots]),
     },
     entry,
     undefined,
@@ -90,6 +91,34 @@ export async function resolveOptions(
   if (entryOptions.routerMode)
     config.routerMode = entryOptions.routerMode
 
+  const { ids: builtinAddons, roots: builtinAddonRoots } = await resolveBuiltinAddons({
+    config,
+    headmatter: loaded.headmatter,
+    features: loaded.features,
+    mode,
+    setupRoots: bootstrapSetupRoots,
+    userPkgJson: rootsInfo.userPkgJson,
+  })
+  const addonRoots = uniq([
+    ...builtinAddonRoots,
+    ...explicitAddonRoots,
+  ])
+  const roots = builtinAddonRoots.length
+    ? uniq([
+        ...themeRoots,
+        ...addonRoots,
+        rootsInfo.userRoot,
+      ])
+    : bootstrapRoots
+  const setupRoots = builtinAddonRoots.length
+    ? uniq([
+        ...themeRoots,
+        ...addonRoots,
+        userProjectRoot,
+        rootsInfo.userRoot,
+      ])
+    : bootstrapSetupRoots
+
   debug({
     ...rootsInfo,
     ...entryOptions,
@@ -100,6 +129,7 @@ export async function resolveOptions(
     theme,
     themeRoots,
     addonRoots,
+    builtinAddons,
     roots,
     setupRoots,
   })
@@ -120,6 +150,7 @@ export async function resolveOptions(
     theme,
     themeRoots,
     addonRoots,
+    builtinAddons,
     roots,
     setupRoots,
   }
@@ -151,6 +182,9 @@ export async function createDataUtils(resolved: Omit<ResolvedSlidevOptions, 'uti
     define: getDefine(resolved),
     iconsResolvePath: [resolved.clientRoot, ...resolved.roots].reverse(),
     isMonacoTypesIgnored: pkg => monacoTypesIgnorePackagesMatches.some(i => i.test(pkg)),
+    shikiBundledLangs: [],
+    hmrVirtualModules: new Set<string>(),
+    createAddonDepsConfig: addonConfig => createAddonDepsConfig(resolved, addonConfig),
     getLayouts: () => {
       const now = Date.now()
       if (_layouts_cache && now - _layouts_cache_time < 2000)
@@ -197,7 +231,6 @@ function getDefine(options: Omit<ResolvedSlidevOptions, 'utils'>): Record<string
       __SLIDEV_FEATURE_BROWSER_EXPORTER__: matchMode(options.data.config.browserExporter),
       __SLIDEV_FEATURE_WAKE_LOCK__: matchMode(options.data.config.wakeLock),
       __SLIDEV_FEATURE_PWA__: matchMode(options.data.config.pwa),
-      __SLIDEV_FEATURE_MONACO_TYPES_CDN__: options.data.config.monacoTypesSource === 'cdn',
       __SLIDEV_HAS_SERVER__: options.mode !== 'build',
     },
     (v, k) => [

@@ -15,13 +15,11 @@ Learn more: https://sli.dev/guide/syntax.html#monaco-editor
 import type { RawAtValue } from '@slidev/types'
 import type * as monaco from 'monaco-editor'
 import { debounce } from '@antfu/utils'
+import { configs, useNav, useSlideContext } from '@slidev/client'
 import { whenever } from '@vueuse/core'
 import lz from 'lz-string'
 import { computed, defineAsyncComponent, nextTick, onMounted, ref } from 'vue'
-import { useNav } from '../composables/useNav'
-import { useSlideContext } from '../context'
-import { configs } from '../env'
-import { makeId } from '../logic/utils'
+import { makeId } from '../client/utils'
 
 const props = withDefaults(
   defineProps<{
@@ -31,7 +29,7 @@ const props = withDefaults(
     readonly?: boolean
     lines?: boolean
     lineNumbers?: 'on' | 'off' | 'relative' | 'interval'
-    height?: number | string // Posible values: 'initial', 'auto', '100%', '200px', etc.
+    height?: number | string // Possible values: 'initial', 'auto', '100%', '200px', etc.
     editorOptions?: monaco.editor.IEditorOptions
     ata?: boolean
     runnable?: boolean
@@ -56,7 +54,7 @@ const props = withDefaults(
   },
 )
 
-const CodeRunner = defineAsyncComponent(() => import('../internals/CodeRunner.vue').then(r => r.default))
+const CodeRunner = defineAsyncComponent(() => import('../client/CodeRunner.vue').then(r => r.default))
 
 const code = ref(lz.decompressFromBase64(props.codeLz).trimEnd())
 const diff = props.diffLz && ref(lz.decompressFromBase64(props.diffLz).trimEnd())
@@ -106,7 +104,7 @@ const stopWatchTypesLoading = whenever(
 
 onMounted(async () => {
   // Lazy load monaco, so it will be bundled in async chunk
-  const { default: setup } = await import('../setup/monaco')
+  const { default: setup } = await import('../client/setup-monaco')
   const { ata, monaco, editorOptions } = await setup()
   const model = monaco.editor.createModel(code.value, lang, monaco.Uri.parse(`file:///${makeId()}.${ext}`))
   model.onDidChangeContent(() => code.value = model.getValue())
@@ -262,5 +260,11 @@ div[widgetid='messageoverlay'] {
 
 .slidev-monaco-container .monaco-editor a:hover {
   border-bottom: none;
+}
+
+@media print {
+  .monaco-aria-container {
+    display: none !important;
+  }
 }
 </style>

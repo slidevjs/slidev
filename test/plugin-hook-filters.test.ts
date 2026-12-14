@@ -1,11 +1,10 @@
 import type { ResolvedSlidevOptions } from '@slidev/types'
 import type { Plugin } from 'vite'
+import { createMonacoTypesLoader, createMonacoVirtualPlugin, createPatchMonacoSourceMapPlugin } from '@slidev/addon-monaco'
 import { describe, expect, it } from 'vitest'
 import { createContextInjectionPlugin } from '../packages/slidev/node/vite/contextInjection'
 import { createSlideImportGuardPlugin, isSlideMarkdownId } from '../packages/slidev/node/vite/importGuard'
 import { createSlidesLoader } from '../packages/slidev/node/vite/loaders'
-import { createMonacoTypesLoader } from '../packages/slidev/node/vite/monacoTypes'
-import { createPatchMonacoSourceMapPlugin } from '../packages/slidev/node/vite/patchMonacoSourceMap'
 import { createPWAPlugin } from '../packages/slidev/node/vite/pwa'
 
 // Inspect the declarative filter rather than only the hook handler: existing
@@ -67,6 +66,23 @@ describe('vite plugin hook filters', () => {
     expect(resolve.handler('/@slidev-monaco-types/resolve?pkg=vue')).toBe('/@slidev-monaco-types/resolve?pkg=vue')
     expect(resolve.handler('/project/App.vue')).toBeNull()
     expect(await load.handler('/project/App.vue')).toBeNull()
+  })
+
+  it('limits Monaco virtual plugin hooks to /@slidev/monaco-{types,run-deps}', () => {
+    const plugin = createMonacoVirtualPlugin({
+      userRoot: '/project',
+      data: {
+        config: {},
+        features: { monaco: false },
+      },
+      utils: {},
+    } as unknown as ResolvedSlidevOptions)
+    for (const name of ['resolveId', 'load'] as const) {
+      expect(hookMatches(plugin, name, '/@slidev/monaco-types')).toBe(true)
+      expect(hookMatches(plugin, name, '/@slidev/monaco-run-deps')).toBe(true)
+      expect(hookMatches(plugin, name, '/@slidev/routes')).toBe(false)
+      expect(hookMatches(plugin, name, '/project/App.vue')).toBe(false)
+    }
   })
 
   it('filters slide loader post-transform hook to slide source ids', () => {

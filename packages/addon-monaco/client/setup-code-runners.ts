@@ -1,11 +1,10 @@
 import type { CodeRunner, CodeRunnerOutput, CodeRunnerOutputs, CodeRunnerOutputText } from '@slidev/types'
-import type { CodeToHastOptions } from 'shiki'
 import type ts from 'typescript'
 import { createSingletonPromise } from '@antfu/utils'
+import { configs } from '@slidev/client'
 import { ref } from 'vue'
 import deps from '#slidev/monaco-run-deps'
 import setups from '#slidev/setups/code-runners'
-import { configs } from '../env'
 
 export default createSingletonPromise(async () => {
   const runners: Record<string, CodeRunner> = {
@@ -15,10 +14,10 @@ export default createSingletonPromise(async () => {
     ts: runTypeScript,
   }
 
-  const { defaultHighlightOptions, getEagerHighlighter } = await (await import('./shiki')).default()
+  const { defaultHighlightOptions, getEagerHighlighter } = await (await import('@slidev/client/setup/shiki.ts')).default()
 
   const highlighter = await getEagerHighlighter()
-  const highlight = (code: string, lang: string, options?: Partial<CodeToHastOptions>) => {
+  const highlight = (code: string, lang: string, options?: Partial<Parameters<typeof highlighter.codeToHtml>[1]>) => {
     return highlighter.codeToHtml(code, {
       ...defaultHighlightOptions,
       lang,

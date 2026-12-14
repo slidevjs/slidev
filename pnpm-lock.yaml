@@ -963,6 +963,55 @@ importers:
         specifier: workspace:*
         version: link:../../../packages/types
 
+  packages/addon-monaco:
+    dependencies:
+      '@antfu/utils':
+        specifier: catalog:frontend
+        version: 9.3.0
+      '@shikijs/monaco':
+        specifier: catalog:monaco
+        version: 4.6.1
+      '@slidev/types':
+        specifier: workspace:*
+        version: link:../types
+      '@typescript/ata':
+        specifier: catalog:monaco
+        version: 0.9.8(typescript@6.0.3)
+      '@vueuse/core':
+        specifier: catalog:frontend
+        version: 15.1.0(vue@3.5.47(typescript@6.0.3))
+      fast-glob:
+        specifier: catalog:prod
+        version: 3.3.3
+      lz-string:
+        specifier: catalog:frontend
+        version: 1.5.0
+      monaco-editor:
+        specifier: catalog:monaco
+        version: 0.58.0
+      pathe:
+        specifier: catalog:prod
+        version: 2.0.3
+      picomatch:
+        specifier: catalog:prod
+        version: 4.0.7
+      typescript:
+        specifier: catalog:dev
+        version: 6.0.3
+      vitefu:
+        specifier: catalog:prod
+        version: 1.1.4(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
+      vue:
+        specifier: catalog:frontend
+        version: 3.5.47(typescript@6.0.3)
+    devDependencies:
+      '@types/picomatch':
+        specifier: catalog:types
+        version: 4.0.3
+      vite:
+        specifier: catalog:prod
+        version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1)
+
   packages/client:
     dependencies:
       '@antfu/utils':
@@ -989,9 +1038,6 @@ importers:
       '@shikijs/magic-move':
         specifier: catalog:frontend
         version: 4.6.1(shiki@4.6.1)(vue@3.5.47(typescript@6.0.3))
-      '@shikijs/monaco':
-        specifier: catalog:monaco
-        version: 4.6.1
       '@shikijs/vitepress-twoslash':
         specifier: catalog:prod
         version: 4.6.1(@nuxt/kit@3.21.11)(supports-color@5.5.0)(typescript@6.0.3)
@@ -1004,9 +1050,6 @@ importers:
       '@slidev/types':
         specifier: workspace:*
         version: link:../types
-      '@typescript/ata':
-        specifier: catalog:monaco
-        version: 0.9.8(typescript@6.0.3)
       '@unhead/vue':
         specifier: catalog:frontend
         version: 3.5.5(@oxc-project/types@0.162.0)(@vitejs/devtools-kit@0.7.6(cac@7.1.1)(crossws@0.4.12(srvx@1.0.6))(srvx@1.0.6)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1)))(esbuild@0.28.2)(lightningcss@1.33.0)(oxc-parser@0.156.0)(rolldown@1.5.0)(rollup@4.70.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
@@ -1058,9 +1101,6 @@ importers:
       mermaid:
         specifier: catalog:frontend
         version: 12.4.1
-      monaco-editor:
-        specifier: catalog:monaco
-        version: 0.58.0
       nanotar:
         specifier: catalog:frontend
         version: 0.3.0
@@ -1073,9 +1113,6 @@ importers:
       shiki:
         specifier: catalog:frontend
         version: 4.6.1
-      typescript:
-        specifier: catalog:dev
-        version: 6.0.3
       unocss:
         specifier: catalog:prod
         version: 66.14.0(@oxc-project/types@0.162.0)(cac@7.1.1)(rolldown@1.5.0)(rollup@4.70.2)(srvx@1.0.6)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
@@ -1189,6 +1226,9 @@ importers:
       '@shikijs/vitepress-twoslash':
         specifier: catalog:prod
         version: 4.6.1(@nuxt/kit@3.21.11)(supports-color@5.5.0)(typescript@6.0.3)
+      '@slidev/addon-monaco':
+        specifier: workspace:*
+        version: link:../addon-monaco
       '@slidev/client':
         specifier: workspace:*
         version: link:../client
@@ -1264,9 +1304,6 @@ importers:
       mlly:
         specifier: catalog:prod
         version: 1.8.2
-      monaco-editor:
-        specifier: catalog:monaco
-        version: 0.58.0
       obug:
         specifier: catalog:prod
         version: 3.0.0

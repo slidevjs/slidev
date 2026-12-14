@@ -1,4 +1,5 @@
 import type MagicString from 'magic-string-stack'
+import { monacoTransformer } from '@slidev/addon-monaco'
 import MarkdownExit from 'markdown-exit'
 import path from 'pathe'
 import * as shiki from 'shiki'
@@ -29,7 +30,7 @@ it('all syntax combined', async () => {
       shikiOptions: { theme: 'nord' },
       katexOptions: {},
     },
-  } as any, map, [])
+  } as any, map, [monacoTransformer])
 
   const result = await md.renderAsync(`
 # Slide Title

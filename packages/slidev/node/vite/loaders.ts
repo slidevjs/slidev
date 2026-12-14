@@ -12,8 +12,7 @@ import markdownItLink from '../syntax/link'
 import { applyNotesAutoRuby, createMakeAbsoluteImportGlob, getBodyJson, updateFrontmatterPatch } from '../utils'
 import { templates } from '../virtual'
 import { templateConfigs } from '../virtual/configs'
-import { templateMonacoRunDeps } from '../virtual/monaco-deps'
-import { templateMonacoTypes } from '../virtual/monaco-types'
+import { resolveSetupTemplate } from '../virtual/setups'
 import { templateSlides, VIRTUAL_SLIDE_PREFIX } from '../virtual/slides'
 import { templateTitleRendererMd } from '../virtual/titles'
 import { regexSlideFacadeId, regexSlideReqPath, regexSlideSourceId } from './common'
@@ -320,7 +319,7 @@ export function createSlidesLoader(
       await Promise.all(reloadBeforeOthers.map(m => ctx.server.reloadModule(m)))
 
       const moduleEntries = [
-        ...ctx.modules.filter(i => i.id === templateMonacoRunDeps.id || i.id === templateMonacoTypes.id),
+        ...ctx.modules.filter(i => i.id && options.utils?.hmrVirtualModules?.has(i.id)),
         ...vueModules,
         ...Array.from(moduleIds).map(id => ctx.server.moduleGraph.getModuleById(id)),
       ]
@@ -356,7 +355,7 @@ export function createSlidesLoader(
     load: {
       filter: { id: RE_SLIDEV_LOAD },
       async handler(id): Promise<Rolldown.LoadResult> {
-        const template = templateMap.get(id)
+        const template = templateMap.get(id) ?? resolveSetupTemplate(id)
         if (template) {
           const templateContext: VirtualModuleContext = {
             resolve: this.resolve.bind(this),

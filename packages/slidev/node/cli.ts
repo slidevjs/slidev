@@ -22,6 +22,7 @@ async function ensurePreparser() {
 }
 
 const CONFIG_RESTART_FIELDS: (keyof SlidevConfig)[] = [
+  'addons',
   'monaco',
   'routerMode',
   'fonts',
@@ -117,6 +118,7 @@ cli.command(
       { default: equal },
       { getPort },
       { createServer },
+      { detectBuiltinAddons },
       { getThemeMeta },
       { resolveOptions },
       { parser },
@@ -125,6 +127,7 @@ cli.command(
       import('fast-deep-equal'),
       import('get-port-please'),
       import('./commands/serve'),
+      import('./integrations/addons'),
       import('./integrations/themes'),
       import('./options'),
       import('./parser'),
@@ -207,7 +210,17 @@ cli.command(
               return false
             }
 
-            if ((newData.features.katex && !oldData.features.katex) || (newData.features.monaco && !oldData.features.monaco)) {
+            const newBuiltinAddons = detectBuiltinAddons({
+              config: newData.config,
+              headmatter: newData.headmatter,
+              features: newData.features,
+              mode: 'dev',
+              setupRoots: options.setupRoots ?? options.roots,
+              userPkgJson: options.userPkgJson,
+            }).map(a => a.id)
+            const prevBuiltinAddons = options.builtinAddons ?? []
+
+            if ((newData.features.katex && !oldData.features.katex) || newBuiltinAddons.some(id => !prevBuiltinAddons.includes(id))) {
               console.log(yellow('\n  restarting on feature change\n'))
               restartServer()
               return false

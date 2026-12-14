@@ -367,8 +367,13 @@ export function createResolver(type: 'theme' | 'addon', officials: Record<string
         )
       }
 
+      const officialPkgs = new Set(Object.values(officials))
+
       for (const pkgName of possiblePkgNames) {
         const pkgRoot = await findPkgRoot(pkgName, importer)
+          ?? (officialPkgs.has(pkgName)
+            ? await findPkgRoot(pkgName, cliRoot)
+            : undefined)
         if (pkgRoot)
           return [pkgName, pkgRoot]
       }

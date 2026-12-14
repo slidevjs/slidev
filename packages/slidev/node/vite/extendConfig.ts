@@ -1,27 +1,25 @@
-import type { ResolvedSlidevOptions } from '@slidev/types'
+import type { AddonDepsConfigOptions, ResolvedSlidevOptions } from '@slidev/types'
 import type { Plugin, UserConfig } from 'vite'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { slash, uniq } from '@antfu/utils'
+import { ensureSuffix, slash, uniq } from '@antfu/utils'
 import { createResolve } from 'mlly'
 import { join } from 'pathe'
 import { mergeConfig } from 'vite'
+import { findDepPkgJsonPath } from 'vitefu'
 import { isInstalledGlobally, resolveImportPath, toAtFS } from '../resolver'
 
 const RE_SLIDEV_CLIENT = /^@slidev\/client$/
 const RE_SLIDEV_CLIENT_SUBPATH = /^@slidev\/client\/(.*)/
 const RE_SLIDEV_VIRTUAL = /^#slidev\/(.*)/
-const RE_MONACO_EDITOR = /\/monaco-editor(?:-core)?\//
 const RE_UNPLUGIN_ICONS = /^~icons\//
 const RE_VUE_MODULES = /\/node_modules\/(?:@vue\/|vue\/)/
 const RE_FILE_SAVER = /\/node_modules\/file-saver\//
 
 const INCLUDE_GLOBAL = [
   '@fix-webm-duration/fix',
-  '@typescript/ata',
   'file-saver',
   'lz-string',
   'recordrtc',
-  'typescript',
   'yaml',
   'pptxgenjs',
   'ansis',
@@ -31,7 +29,6 @@ const INCLUDE_GLOBAL = [
 const EXCLUDE_GLOBAL = [
   '@antfu/utils',
   '@shikijs/magic-move/vue',
-  '@shikijs/monaco',
   '@shikijs/vitepress-twoslash/client',
   '@slidev/client',
   '@slidev/client/constants',
@@ -51,7 +48,6 @@ const EXCLUDE_GLOBAL = [
   'floating-vue',
   'fuse.js',
   'mermaid',
-  'monaco-editor',
   'shiki',
   'shiki/core',
   'vue-demi',
@@ -60,6 +56,55 @@ const EXCLUDE_GLOBAL = [
 ]
 
 const EXCLUDE_LOCAL = EXCLUDE_GLOBAL
+
+export async function createAddonDepsConfig(
+  options: Pick<ResolvedSlidevOptions, 'mode' | 'userRoot'>,
+  { root, packageName, include = [], exclude = [] }: AddonDepsConfigOptions,
+): Promise<UserConfig> {
+  if (!include.length && !exclude.length)
+    return {}
+
+  if (isInstalledGlobally.value) {
+    const resolveAddonDep = createResolve({
+      conditions: [
+        'import',
+        'module',
+        'browser',
+        'default',
+        options.mode === 'build'
+          ? 'production'
+          : 'development',
+      ],
+      url: pathToFileURL(ensureSuffix('/', slash(root))),
+    })
+    return {
+      resolve: include.length
+        ? {
+            alias: await Promise.all(include.map(async dep => ({
+              find: dep,
+              replacement: fileURLToPath(await resolveAddonDep(dep)),
+            }))),
+          }
+        : undefined,
+      optimizeDeps: {
+        include,
+        exclude,
+      },
+    }
+  }
+
+  const direct = await findDepPkgJsonPath(packageName, options.userRoot)
+  const prefix = direct
+    ? packageName
+    : `@slidev/cli > ${packageName}`
+
+  return {
+    optimizeDeps: {
+      include: include.map(dep => `${prefix} > ${dep}`),
+      exclude,
+    },
+  }
+}
 
 export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
   const resolveClientDep = createResolve({
@@ -79,8 +124,6 @@ export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
     name: 'slidev:config',
     async config(config) {
       const includeDeps = INCLUDE_GLOBAL.filter((dep) => {
-        if ((dep === 'typescript' || dep === '@typescript/ata') && !options.data.features.monaco)
-          return false
         if ((dep === 'recordrtc' || dep === '@fix-webm-duration/fix') && options.utils.define.__SLIDEV_FEATURE_RECORD__ !== 'true')
           return false
         if (dep === 'pptxgenjs' && options.utils.define.__SLIDEV_FEATURE_BROWSER_EXPORTER__ !== 'true')
@@ -165,19 +208,10 @@ export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
                 if (chunkInfo.moduleIds.filter(i => isSlidevClient(i)).length > chunkInfo.moduleIds.length * 0.6)
                   return 'assets/slidev/[name]-[hash].js'
 
-                // Monaco Editor
-                if (chunkInfo.moduleIds.filter(i => i.match(RE_MONACO_EDITOR)).length > chunkInfo.moduleIds.length * 0.6)
-                  return 'assets/monaco/[name]-[hash].js'
-
                 return DEFAULT
               },
               codeSplitting: {
                 groups: [
-                  {
-                    name: 'monaco/bundled-types',
-                    test: id => id.startsWith('/@slidev-monaco-types/') || id.includes('/@slidev/monaco-types') || id.endsWith('?monaco-types&raw'),
-                    includeDependenciesRecursively: false,
-                  },
                   {
                     name: 'modules/unplugin-icons',
                     test: RE_UNPLUGIN_ICONS,
