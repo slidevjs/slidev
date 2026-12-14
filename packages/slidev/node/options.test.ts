@@ -69,16 +69,37 @@ describe('resolveOptions', () => {
     })
   })
 
-  it('applies standalone policy before generating build utilities', async () => {
-    mocks.load.mockResolvedValue({ headmatter: {}, slides: [] })
-    const options = await resolveOptions({ entry: '/project/slides.md', singleFile: true, base: './' }, 'build')
+  it('applies standalone policy and excludes export: false slides before generating build utilities', async () => {
+    mocks.load.mockResolvedValue({
+      headmatter: {},
+      slides: [
+        { index: 0, frontmatter: {}, title: 'Intro' },
+        {
+          index: 1,
+          frontmatter: { export: false },
+          title: 'Hidden',
+        },
+        { index: 2, frontmatter: {}, title: 'Outro' },
+      ],
+    })
+    const options = await resolveOptions({
+      entry: '/project/slides.md',
+      singleFile: true,
+      dark: true,
+      base: './',
+    }, 'build')
     expect(options.data.config).toMatchObject({
       routerMode: 'hash',
+      colorSchema: 'dark',
       pwa: false,
       download: false,
       preloadImages: false,
       wakeLock: false,
     })
+    expect(options.data.slides.map(s => [s.index, s.title])).toEqual([
+      [0, 'Intro'],
+      [1, 'Outro'],
+    ])
     expect(options.utils.define.__SLIDEV_HASH_ROUTE__).toBe('true')
     expect(options.utils.define.__SLIDEV_HAS_SERVER__).toBe('false')
     expect(options.utils.define.__SLIDEV_FEATURE_PWA__).toBe('false')

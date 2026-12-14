@@ -1,5 +1,6 @@
 import type { ResolvedSlidevOptions, ResolvedSlidevUtils, SlidevData, SlidevEntryOptions } from '@slidev/types'
 import { objectMap, uniq } from '@antfu/utils'
+import { mergeSlideExport, resolveSlideExport } from '@slidev/parser/core'
 import fg from 'fast-glob'
 import { createDebug } from 'obug'
 import path from 'pathe'
@@ -90,14 +91,31 @@ export async function resolveOptions(
   if (entryOptions.routerMode)
     config.routerMode = entryOptions.routerMode
 
+  let slides = loaded.slides
   if (entryOptions.singleFile) {
     config.routerMode = 'hash'
     config.download = false
     config.pwa = false
     config.preloadImages = false
     config.wakeLock = false
-    if (entryOptions.dark)
-      config.colorSchema = 'dark'
+    const dark = entryOptions.dark ?? config.export.dark
+    if (dark !== undefined) {
+      config.colorSchema = dark
+        ? 'dark'
+        : 'light'
+    }
+    const defaultsExport = (loaded.headmatter?.defaults as Record<string, unknown> | undefined)?.export
+    slides = loaded.slides
+      .filter((slide) => {
+        const resolved = resolveSlideExport(
+          mergeSlideExport(loaded.headmatter?.export, defaultsExport, slide.frontmatter?.export),
+          false,
+        )
+        return resolved.enabled && (!Array.isArray(resolved.clicks) || resolved.clicks.length > 0)
+      })
+      .map((slide, index) => (slide.index === index
+        ? slide
+        : { ...slide, index }))
   }
 
   debug({
@@ -116,6 +134,7 @@ export async function resolveOptions(
 
   const data: SlidevData = {
     ...loaded,
+    slides,
     config,
     themeMeta,
   }

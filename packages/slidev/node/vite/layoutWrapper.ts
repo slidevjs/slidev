@@ -26,7 +26,7 @@ export function createLayoutWrapperPlugin(
           return
         const index = +no - 1
         const layouts = await utils.getLayouts()
-        const rawLayoutName = data.slides[index]?.frontmatter?.layout ?? data.slides[0]?.frontmatter?.defaults?.layout
+        const rawLayoutName = data.slides[index]?.frontmatter?.layout ?? data.slides[0]?.frontmatter?.defaults?.layout ?? (data.headmatter?.defaults as Record<string, any> | undefined)?.layout
         let layoutName = rawLayoutName || (index === 0
           ? 'cover'
           : 'default')
