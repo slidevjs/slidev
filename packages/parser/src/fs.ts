@@ -7,7 +7,7 @@ import type {
   SourceSlideInfo,
 } from '@slidev/types'
 import { existsSync } from 'node:fs'
-import { readFile, writeFile } from 'node:fs/promises'
+import { glob, readFile, stat, writeFile } from 'node:fs/promises'
 import { slash, uniq } from '@antfu/utils'
 import { dirname, isAbsolute, relative, resolve } from 'pathe'
 import YAML from 'yaml'
@@ -29,6 +29,35 @@ const RE_FRONTMATTER_START = /^\uFEFF?---(?:[^-].*)?$/
 const RE_BLANK_LINE = /^\s*$/
 const RE_FRONTMATTER_END = /^---$/
 const RE_CRLF = /\r?\n/g
+const RE_GLOB = /[*?[{]/
+
+const naturalCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+
+async function expandSrcGlob(pattern: string, cwd: string, excludePath: string): Promise<string[]> {
+  const matches: string[] = []
+  for await (const entry of glob(pattern, { cwd, withFileTypes: true })) {
+    const matchPath = slash(resolve(entry.parentPath, entry.name))
+    if (matchPath === excludePath)
+      continue
+    if (entry.isFile()) {
+      matches.push(matchPath)
+    }
+    else if (entry.isSymbolicLink()) {
+      try {
+        if ((await stat(matchPath)).isFile())
+          matches.push(matchPath)
+      }
+      catch {
+        // Ignore broken symlinks
+      }
+    }
+  }
+  return uniq(matches).sort((a, b) => naturalCollator.compare(a, b) || (a < b
+    ? -1
+    : a > b
+      ? 1
+      : 0))
+}
 
 export * from './core'
 
@@ -166,11 +195,12 @@ export async function load(
       return
     if (slide.frontmatter.src) {
       const [rawPath, rangeRaw] = slide.frontmatter.src.split('#')
-      const path = slash(
-        rawPath.startsWith('/')
-          ? resolve(options.userRoot, rawPath.substring(1))
-          : resolve(dirname(slide.filepath), rawPath),
-      )
+      const baseDir = rawPath.startsWith('/')
+        ? options.userRoot
+        : dirname(slide.filepath)
+      const relPath = rawPath.startsWith('/')
+        ? rawPath.substring(1)
+        : rawPath
 
       frontmatterOverride = {
         ...slide.frontmatter,
@@ -178,34 +208,54 @@ export async function load(
       }
       delete frontmatterOverride.src
 
-      const ancestorPaths = new Set((importChain ?? []).map(s => s.filepath))
-      if (path === slide.filepath || ancestorPaths.has(path)) {
+      const isGlob = RE_GLOB.test(rawPath)
+      const paths = isGlob
+        ? await expandSrcGlob(relPath, baseDir, slide.filepath)
+        : [
+            slash(resolve(baseDir, relPath)),
+          ]
+
+      if (isGlob && paths.length === 0) {
         md.errors ??= []
         md.errors.push({
           row: slide.start,
-          message: `Circular import detected for "${slide.frontmatter.src}" (${path})`,
+          message: `Imported markdown glob matched no files: ${slash(resolve(baseDir, relPath))}`,
         })
         return
       }
 
-      if (options.allowedRoots && !isPathInsideRoots(path, options.allowedRoots)) {
-        md.errors ??= []
-        md.errors.push({
-          row: slide.start,
-          message: `Imported markdown escapes the project root: ${path}`,
-        })
-      }
-      else if (!existsSync(path)) {
-        md.errors ??= []
-        md.errors.push({
-          row: slide.start,
-          message: `Imported markdown file not found: ${path}`,
-        })
-      }
-      else {
-        await loadMarkdown(path, rangeRaw, frontmatterOverride, importChain
-          ? [...importChain, slide]
-          : [slide])
+      const ancestorPaths = new Set((importChain ?? []).map(s => s.filepath))
+      const nextImportChain = importChain
+        ? [...importChain, slide]
+        : [slide]
+
+      for (const path of paths) {
+        if (path === slide.filepath || ancestorPaths.has(path)) {
+          md.errors ??= []
+          md.errors.push({
+            row: slide.start,
+            message: `Circular import detected for "${slide.frontmatter.src}" (${path})`,
+          })
+          continue
+        }
+
+        if (options.allowedRoots && !isPathInsideRoots(path, options.allowedRoots)) {
+          md.errors ??= []
+          md.errors.push({
+            row: slide.start,
+            message: `Imported markdown escapes the project root: ${path}`,
+          })
+        }
+        else if (!isGlob && !existsSync(path)) {
+          md.errors ??= []
+          md.errors.push({
+            row: slide.start,
+            message: `Imported markdown file not found: ${path}`,
+          })
+        }
+        else {
+          await loadMarkdown(path, rangeRaw, frontmatterOverride, nextImportChain)
+        }
       }
     }
     else {

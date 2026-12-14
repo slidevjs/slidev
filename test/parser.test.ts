@@ -1,8 +1,10 @@
 import type { SlidevConfig, SlidevPreparserExtension } from '../packages/types/src'
-import { basename, relative, resolve } from 'node:path'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { basename, join, relative, resolve } from 'node:path'
 import { objectMap, slash } from '@antfu/utils'
 import fg from 'fast-glob'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { extractImagesUsage, parseSync } from '../packages/parser/src/core'
 import { getDefaultConfig, load, parse, prettify, resolveConfig, stringify } from '../packages/parser/src/fs'
 import { getExportClickSteps, resolveSlideExport } from '../packages/parser/src/utils'
@@ -1267,5 +1269,198 @@ Some content
     }, resolve(root, 'entry.md'))
     const errors = Object.values(data.markdownFiles).flatMap(md => md.errors ?? [])
     expect(errors.some(e => /escapes the project root/i.test(e.message))).toBe(true)
+  })
+})
+
+describe('glob src: imports', () => {
+  const tempDirs: string[] = []
+
+  async function createTempDeck(files: Record<string, string>, dirs: string[] = []) {
+    const dir = await mkdtemp(join(tmpdir(), 'slidev-glob-'))
+    tempDirs.push(dir)
+    for (const d of dirs)
+      await mkdir(join(dir, d), { recursive: true })
+    for (const [rel, content] of Object.entries(files)) {
+      const full = join(dir, rel)
+      await mkdir(resolve(full, '..'), { recursive: true })
+      await writeFile(full, content, 'utf-8')
+    }
+    return dir
+  }
+
+  afterEach(async () => {
+    await Promise.all(tempDirs.splice(0).map(dir => rm(dir, { recursive: true, force: true })))
+  })
+
+  it('expands glob patterns in natural numeric order', async () => {
+    const root = await createTempDeck({
+      'slides.md': '# Cover\n\n---\nsrc: pages/*.md\n---\n',
+      'pages/10-end.md': '# Ten\n',
+      'pages/2-intro.md': '# Two\n',
+      'pages/1-start.md': '# One\n',
+    })
+    const data = await load({
+      userRoot: root,
+      roots: [root],
+    }, join(root, 'slides.md'))
+    const errors = Object.values(data.markdownFiles).flatMap(md => md.errors ?? [])
+    expect(errors).toEqual([])
+    expect(data.slides.map(s => s.title)).toEqual(['Cover', 'One', 'Two', 'Ten'])
+  })
+
+  it('supports nested **/*.md globs and skips matched directories', async () => {
+    const root = await createTempDeck({
+      'slides.md': '---\nsrc: ./pages/**/*.md\n---\n',
+      'pages/10/b.md': '# Ten B\n',
+      'pages/2/a.md': '# Two A\n',
+      'pages/1-top.md': '# One Top\n',
+    }, ['pages/dir.md'])
+    const data = await load({
+      userRoot: root,
+      roots: [root],
+    }, join(root, 'slides.md'))
+    const errors = Object.values(data.markdownFiles).flatMap(md => md.errors ?? [])
+    expect(errors).toEqual([])
+    expect(data.slides.map(s => s.title)).toEqual(['One Top', 'Two A', 'Ten B'])
+  })
+
+  it('preserves #range suffix when expanding glob imports', async () => {
+    const root = await createTempDeck({
+      'slides.md': '# Entry\n\n---\nsrc: ./pages/*.md#2\n---\n',
+      'pages/1.md': '# One A\n\n---\n\n# One B\n',
+      'pages/2.md': '# Two A\n\n---\n\n# Two B\n',
+    })
+    const data = await load({
+      userRoot: root,
+      roots: [root],
+    }, join(root, 'slides.md'))
+    const errors = Object.values(data.markdownFiles).flatMap(md => md.errors ?? [])
+    expect(errors).toEqual([])
+    expect(data.slides.map(s => s.title)).toEqual(['Entry', 'One B', 'Two B'])
+  })
+
+  it('applies nested: true and frontmatter overrides to all glob-matched slides', async () => {
+    const root = await createTempDeck({
+      'slides.md': [
+        '# Chapter 1',
+        '',
+        '---',
+        'src: ./pages/*.md',
+        'nested: true',
+        'layout: center',
+        '---',
+        '',
+        '---',
+        '',
+        '# Chapter 2',
+      ].join('\n'),
+      'pages/1.md': '---\nclass: first\n---\n\n# Sub 1\n',
+      'pages/2.md': '# Sub 2\n',
+    })
+    const data = await load({
+      userRoot: root,
+      roots: [root],
+    }, join(root, 'slides.md'))
+    const errors = Object.values(data.markdownFiles).flatMap(md => md.errors ?? [])
+    expect(errors).toEqual([])
+    expect(data.slides.map(s => [s.title, s.gridCol, s.gridRow])).toEqual([
+      ['Chapter 1', 0, 0],
+      ['Sub 1', 0, 1],
+      ['Sub 2', 0, 2],
+      ['Chapter 2', 1, 0],
+    ])
+    expect(data.slides[1].frontmatter).toMatchObject({ nested: true, layout: 'center', class: 'first' })
+    expect(data.slides[2].frontmatter).toMatchObject({ nested: true, layout: 'center' })
+    expect(data.slides[1].frontmatter.src).toBeUndefined()
+  })
+
+  it('skips the importing file itself when matched by a broad pattern', async () => {
+    const root = await createTempDeck({
+      'slides.md': '# Entry\n\n---\nsrc: "*.md"\n---\n',
+      '1.md': '# First\n',
+      '2.md': '# Second\n',
+    })
+    const data = await load({
+      userRoot: root,
+      roots: [root],
+    }, join(root, 'slides.md'))
+    const errors = Object.values(data.markdownFiles).flatMap(md => md.errors ?? [])
+    expect(errors).toEqual([])
+    expect(data.slides.map(s => s.title)).toEqual(['Entry', 'First', 'Second'])
+  })
+
+  it('detects circular imports through glob expansion without overflowing', async () => {
+    const root = await createTempDeck({
+      'a.md': '# A\n\n---\nsrc: ./b.md\n---\n',
+      'b.md': '# B\n\n---\nsrc: "*.md"\n---\n',
+      'c.md': '# C\n',
+    })
+    const data = await load({
+      userRoot: root,
+      roots: [root],
+    }, join(root, 'a.md'))
+    const errors = Object.values(data.markdownFiles).flatMap(md => md.errors ?? [])
+    expect(errors.some(e => /circular/i.test(e.message))).toBe(true)
+    expect(data.slides.map(s => s.title)).toEqual(['A', 'B', 'C'])
+  })
+
+  it('rejects glob matches that escape allowedRoots', async () => {
+    const container = await createTempDeck({
+      'outside/secret.md': '# Secret\n',
+      'project/slides.md': '# Entry\n\n---\nsrc: ../outside/*.md\n---\n',
+    })
+    const root = join(container, 'project')
+    const data = await load({
+      userRoot: root,
+      roots: [root],
+      allowedRoots: [root],
+    }, join(root, 'slides.md'))
+    const errors = Object.values(data.markdownFiles).flatMap(md => md.errors ?? [])
+    expect(errors.some(e => /escapes the project root/i.test(e.message))).toBe(true)
+    expect(data.slides.map(s => s.title)).toEqual(['Entry'])
+  })
+
+  it('resolves leading / glob patterns against userRoot and supports brace/char globs', async () => {
+    const root = await createTempDeck({
+      'slides.md': '---\nsrc: ./sections/intro.md\n---\n',
+      'sections/intro.md': '# Intro\n\n---\nsrc: /pages/{2,10}.md\n---\n',
+      'pages/2.md': '# Two\n',
+      'pages/5.md': '# Five\n',
+      'pages/10.md': '# Ten\n',
+    })
+    const data = await load({
+      userRoot: root,
+      roots: [root],
+    }, join(root, 'slides.md'))
+    const errors = Object.values(data.markdownFiles).flatMap(md => md.errors ?? [])
+    expect(errors).toEqual([])
+    expect(data.slides.map(s => s.title)).toEqual(['Intro', 'Two', 'Ten'])
+  })
+
+  it('records an error when a glob matches zero files', async () => {
+    const root = await createTempDeck({
+      'slides.md': '# Entry\n\n---\nsrc: ./missing/*.md\n---\n',
+    })
+    const data = await load({
+      userRoot: root,
+      roots: [root],
+    }, join(root, 'slides.md'))
+    const errors = Object.values(data.markdownFiles).flatMap(md => md.errors ?? [])
+    expect(errors).toHaveLength(1)
+    expect(errors[0].message).toMatch(/glob matched no files/i)
+  })
+
+  it('records an error when a broad glob only matches the importing file itself', async () => {
+    const root = await createTempDeck({
+      'slides.md': '# Only\n\n---\nsrc: "*.md"\n---\n',
+    })
+    const data = await load({
+      userRoot: root,
+      roots: [root],
+    }, join(root, 'slides.md'))
+    const errors = Object.values(data.markdownFiles).flatMap(md => md.errors ?? [])
+    expect(errors).toHaveLength(1)
+    expect(errors[0].message).toMatch(/glob matched no files/i)
+    expect(data.slides.map(s => s.title)).toEqual(['Only'])
   })
 })
