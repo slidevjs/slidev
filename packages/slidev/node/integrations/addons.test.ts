@@ -305,6 +305,61 @@ describe('detectBuiltinAddons (mermaid, plantuml, katex)', () => {
       features: { katex: true },
     }))).toEqual([])
   })
+
+  it.each([
+    ['backtick twoslash fence', '```ts twoslash\nconst a = 1\n```'],
+    ['tilde twoslash fence', '~~~ts twoslash\nconst a = 1\n~~~'],
+    ['snippet twoslash import', '<<< @/snippets/a.ts ts twoslash'],
+  ])('activates twoslash when slides contain %s', (_, md) => {
+    const active = detectBuiltinAddons(makeContext({
+      slides: makeSlides(md),
+    }))
+    expect(active.map(a => a.id)).toEqual(['twoslash'])
+  })
+
+  it('activates twoslash for explicit headmatter and addons', () => {
+    expect(detectBuiltinAddons(makeContext({
+      headmatter: { twoslash: true },
+    })).map(a => a.id)).toEqual(['twoslash'])
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['twoslash'],
+      },
+    })).map(a => a.id)).toEqual(['twoslash'])
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['@slidev/addon-twoslash'],
+      },
+    })).map(a => a.id)).toEqual(['twoslash'])
+  })
+
+  it('respects twoslash: false and mode-scoped twoslash: "dev" / "build"', () => {
+    const slides = makeSlides('```ts twoslash\nconst a = 1\n```')
+    expect(detectBuiltinAddons(makeContext({
+      config: { twoslash: false },
+      slides,
+    }))).toEqual([])
+    expect(detectBuiltinAddons(makeContext({
+      config: { twoslash: 'dev' },
+      mode: 'build',
+      slides,
+    }))).toEqual([])
+    expect(detectBuiltinAddons(makeContext({
+      config: { twoslash: 'dev' },
+      mode: 'dev',
+      slides,
+    })).map(a => a.id)).toEqual(['twoslash'])
+    expect(detectBuiltinAddons(makeContext({
+      config: { twoslash: 'build' },
+      mode: 'dev',
+      slides,
+    }))).toEqual([])
+    expect(detectBuiltinAddons(makeContext({
+      config: { twoslash: 'build' },
+      mode: 'build',
+      slides,
+    })).map(a => a.id)).toEqual(['twoslash'])
+  })
 })
 
 describe('dynamic virtual setups & multi-extension loadSetups', () => {

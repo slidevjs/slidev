@@ -268,4 +268,31 @@ describe('mermaid theme precedence', () => {
     expect(mocks.renderedCalls[0]?.configAtRender?.theme).toBe('neutral')
     expect(mocks.renderedCalls[1]?.configAtRender?.theme).toBe('base')
   })
+
+  it('toggles data-slidev-export-pending on #mermaid-rendering-container during render', async () => {
+    const attrs = new Map<string, string>()
+    const transitions: string[] = []
+    vi.stubGlobal('document', {
+      getElementById: () => ({
+        id: 'mermaid-rendering-container',
+        setAttribute: (k: string, v: string) => {
+          attrs.set(k, v)
+          transitions.push(`set:${k}`)
+        },
+        removeAttribute: (k: string) => {
+          attrs.delete(k)
+          transitions.push(`remove:${k}`)
+        },
+      }),
+    })
+
+    const { renderMermaid } = await import('../client/mermaid')
+    await renderMermaid(lz.compressToBase64('graph TD\n  X --> Y'), {})
+
+    expect(transitions).toEqual([
+      'set:data-slidev-export-pending',
+      'remove:data-slidev-export-pending',
+    ])
+    expect(attrs.has('data-slidev-export-pending')).toBe(false)
+  })
 })

@@ -45,13 +45,15 @@ describe('auto-detected built-in addons integration', () => {
     }
   }
 
-  it('loads zero built-in addons when slides have no Monaco, Mermaid, PlantUML, or KaTeX usage', async () => {
+  it('loads zero built-in addons when slides have no Monaco, Mermaid, PlantUML, KaTeX, or TwoSlash usage', async () => {
     const { options, pluginNames } = await resolveDeck('---\ntheme: none\n---\n\n# Plain Slide\n\n```ts\nconst a = 1\n```\n')
 
     expect(options.builtinAddons).toEqual([])
     expect(options.addonRoots).toEqual([])
-    expect(pluginNames.filter(n => n.includes('monaco') || n.includes('mermaid'))).toEqual([])
+    expect(pluginNames.filter(n => n.includes('monaco') || n.includes('mermaid') || n.includes('twoslash'))).toEqual([])
     expect(options.utils.indexHtml).not.toContain('mermaid-rendering-container')
+    expect(options.utils.indexHtml).not.toContain('twoslash-container')
+    expect(options.utils.vueCustomElements?.size).toBe(0)
     expect(options.utils.hmrVirtualModules?.size).toBe(0)
     expect(options.utils.shikiBundledLangs).toEqual([])
   })
@@ -108,13 +110,30 @@ describe('auto-detected built-in addons integration', () => {
     expect(rendered).toContain('server="https://puml.example.com"')
   })
 
-  it('auto-activates @slidev/addon-katex for math syntax (including speaker notes) and suppresses it when katex: false', async () => {
+  it('auto-activates @slidev/addon-katex for math syntax (including speaker notes), registers MathML vueCustomElements, and suppresses it when katex: false', async () => {
     const active = await resolveDeck('---\ntheme: none\n---\n\nInline $x^2$ math\n\n<!--\nNote math $y^2$\n-->\n')
     expect(active.options.builtinAddons).toEqual(['katex'])
     expect(active.options.addonRoots.some(r => r.endsWith('addon-katex'))).toBe(true)
+    expect(active.options.utils.vueCustomElements?.has('math')).toBe(true)
+    expect(active.options.utils.vueCustomElements?.has('mrow')).toBe(true)
 
     const disabled = await resolveDeck('---\ntheme: none\nkatex: false\n---\n\nInline $x^2$ math\n')
     expect(disabled.options.builtinAddons).toEqual([])
     expect(disabled.options.addonRoots).toEqual([])
+    expect(disabled.options.utils.vueCustomElements?.size).toBe(0)
+  })
+
+  it('auto-activates @slidev/addon-twoslash, injects #twoslash-container, and suppresses it when twoslash: false', async () => {
+    const active = await resolveDeck('---\ntheme: none\n---\n\n```ts twoslash\nconst a = 1\n```\n')
+    expect(active.options.builtinAddons).toEqual(['twoslash'])
+    expect(active.options.addonRoots.some(r => r.endsWith('addon-twoslash'))).toBe(true)
+    expect(active.pluginNames).toContain('slidev:addon-twoslash-config')
+    expect(active.options.utils.indexHtml).toContain('id="twoslash-container"')
+
+    const disabled = await resolveDeck('---\ntheme: none\ntwoslash: false\n---\n\n```ts twoslash\nconst a = 1\n```\n')
+    expect(disabled.options.builtinAddons).toEqual([])
+    expect(disabled.options.addonRoots).toEqual([])
+    expect(disabled.pluginNames.filter(n => n.includes('twoslash'))).toEqual([])
+    expect(disabled.options.utils.indexHtml).not.toContain('id="twoslash-container"')
   })
 })
