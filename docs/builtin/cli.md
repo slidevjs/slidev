@@ -60,6 +60,21 @@ Options:
 - `--download` (`boolean`, default: `false`): allow the download of the slides as a PDF inside the SPA
 - `--theme`, `-t` (`string`): override theme
 - `--without-notes` (`boolean`, default: `false`): exclude speaker notes from the SPA
+- `--serve` (`boolean`, default: `false`): preview the built output after building
+
+## `slidev preview [entry]` {#preview}
+
+Preview the built SPA locally.
+
+- `[entry]` (`string`, default: `slides.md`): path to the slides markdown file.
+
+Options:
+
+- `--out` (`string`, default: `dist`): output directory.
+- `--base` (`string`): base URL (inferred from built `index.html` if omitted, defaulting to `/`).
+- `--port`, `-p` (`number`, default: `3030`): port number.
+- `--open`, `-o` (`boolean`, default: `false`): open in the browser.
+- `--remote` (`boolean`, default: `false`): listen on public host (`0.0.0.0`) and print network URLs.
 
 ## `slidev export [...entry]` {#export}
 
