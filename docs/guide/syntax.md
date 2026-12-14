@@ -38,7 +38,7 @@ Use UnoCSS classes and Vue components to style and enrich your slides:
 </div>
 ````
 
-To arrange slides into a 2D grid with nested vertical sub-slides, use `--- nested` (or `nested: true` in frontmatter):
+To arrange slides into a 2D grid with nested vertical sub-slides, set `nested: true` in slide frontmatter (or on a `src:` import):
 
 <LinkCard link="features/nested-slides" />
 

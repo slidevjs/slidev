@@ -7,7 +7,7 @@ relates:
   - features/vscode-extension
 tags: [syntax, navigation, overview]
 description: |
-  Organize slides into a 2D grid with nested vertical sub-slides using `--- nested` or `nested: true`.
+  Organize slides into a 2D grid with nested vertical sub-slides using `nested: true` frontmatter or `src:` imports.
 ---
 
 # Nested Slides (2D Grid)
@@ -16,20 +16,29 @@ Arrange slides into a two-dimensional grid where top-level topics advance horizo
 
 ## Syntax
 
-Use `--- nested` on its own line to place a slide in the next row of the current column. Leave a blank line before the slide content. A regular `---` separator starts a new column.
+Set `nested: true` in a slide's YAML frontmatter to place it in the next row of the current column. A regular slide without `nested: true` starts a new column.
 
 <!-- eslint-skip -->
 
-```md {5,11,17}
+```md
 # Preparing the lab
 
 Set up the tools and sample inputs.
 
---- nested
+---
+nested: true
+---
 
 # Check the environment
 
 Run the sample with a known input.
+
+---
+nested: true
+layout: center
+---
+
+# Expected output
 
 ---
 
@@ -37,35 +46,33 @@ Run the sample with a known input.
 
 Follow an input through the program.
 
---- nested
-
-# Trace the result
-```
-
-To configure frontmatter on a nested slide, place YAML directly after `--- nested` and close it with `---`:
-
-<!-- eslint-skip -->
-
-```md
---- nested
-title: More detail
-layout: center
----
-
-# Nested Slide
-```
-
-You can also mark a slide as nested in regular frontmatter with `nested: true`:
-
-```md
 ---
 nested: true
 ---
 
-# Nested Slide
+# Trace the result
 ```
 
-When combined with `src:` slide imports (`nested: true` or `--- nested`), every imported slide is nested into the current column.
+## File-Level Nesting with `src:`
+
+Combine `nested: true` with `src:` to nest an entire imported Markdown file under the current column:
+
+<!-- eslint-skip -->
+
+```md
+# Architecture Overview
+
+---
+src: ./deep-dive.md
+nested: true
+---
+
+---
+
+# Next Topic
+```
+
+Every slide loaded from `./deep-dive.md` stacks vertically beneath `# Architecture Overview`. Imported files without `nested: true` on the `src:` stub can also declare `nested: true` on their own inner slides.
 
 ## Navigation
 

@@ -87,7 +87,7 @@ hide: true
 
 ```yaml
 ---
-nested: true                # Place in the next row of the current column (shorthand: `--- nested`)
+nested: true                # Place in the next row of the current column (also works with `src:` to nest an entire imported file)
 ---
 ```
 

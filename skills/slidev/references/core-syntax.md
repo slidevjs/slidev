@@ -23,20 +23,21 @@ Content
 More content
 ```
 
-Use `--- nested` (or `nested: true` in frontmatter) to stack a nested slide vertically in the current column for a 2D slide grid:
+Set `nested: true` in slide frontmatter (or on a `src:` import) to stack nested slides vertically in the current column for a 2D slide grid:
 
 ```md
 # Topic 1
 
---- nested
+---
+nested: true
+---
 
 # Detail 1A
 
---- nested
-layout: center
 ---
-
-# Detail 1B
+src: ./deep-dive.md
+nested: true
+---
 
 ---
 
