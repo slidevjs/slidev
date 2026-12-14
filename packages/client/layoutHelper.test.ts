@@ -1,5 +1,27 @@
-import { describe, expect, it } from 'vitest'
-import { handleBackground, resolveImageOptions } from './layoutHelper'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { handleBackground, resolveAssetUrl, resolveImageOptions } from './layoutHelper'
+
+describe('resolveAssetUrl', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('resolves root-relative paths with the default / base', () => {
+    expect(resolveAssetUrl('/photo.png')).toBe('/photo.png')
+    expect(resolveAssetUrl('https://example.com/photo.png')).toBe('https://example.com/photo.png')
+    expect(resolveAssetUrl('//cdn.example.com/photo.png')).toBe('//cdn.example.com/photo.png')
+    expect(resolveAssetUrl('./photo.png')).toBe('./photo.png')
+  })
+
+  it('prefixes root-relative paths with a custom BASE_URL without double-prefixing', () => {
+    vi.stubEnv('BASE_URL', '/talk/')
+    expect(resolveAssetUrl('/photo.png')).toBe('/talk/photo.png')
+    expect(resolveAssetUrl('/talk/photo.png')).toBe('/talk/photo.png')
+    expect(resolveAssetUrl('/talks/photo.png')).toBe('/talk/talks/photo.png')
+    expect(resolveAssetUrl('https://example.com/photo.png')).toBe('https://example.com/photo.png')
+    expect(resolveAssetUrl('//cdn.example.com/photo.png')).toBe('//cdn.example.com/photo.png')
+  })
+})
 
 describe('handleBackground', () => {
   it('forces white text over an image by default', () => {
