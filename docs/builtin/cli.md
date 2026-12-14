@@ -60,6 +60,7 @@ Options:
 - `--download` (`boolean`, default: `false`): allow the download of the slides as a PDF inside the SPA
 - `--theme`, `-t` (`string`): override theme
 - `--without-notes` (`boolean`, default: `false`): exclude speaker notes from the SPA
+- `--index` / `--no-index` (`boolean`, default: `true`): generate a root `index.html` listing all decks when building multiple entries (existing `index.html` files are never overwritten)
 
 ## `slidev export [...entry]` {#export}
 

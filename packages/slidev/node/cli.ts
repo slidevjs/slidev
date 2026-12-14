@@ -1,6 +1,7 @@
 import type { ResolvedSlidevOptions, SlidevConfig, SlidevData } from '@slidev/types'
 import type { LogLevel, ViteDevServer } from 'vite'
 import type { Argv } from 'yargs'
+import type { DeckIndexEntry } from './commands/buildIndex'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import process from 'node:process'
@@ -426,18 +427,29 @@ cli.command(
       type: 'boolean',
       describe: 'enable the inspect plugin for debugging',
     })
+    .option('index', {
+      default: true,
+      type: 'boolean',
+      describe: 'generate an index.html listing all decks when building multiple entries',
+    })
     .strict()
     .help(),
   async (args) => {
-    const { entry, theme, base, download, out, inspect, 'without-notes': withoutNotes, 'router-mode': routerMode } = args
-    const [, { build }, { resolveOptions }] = await Promise.all([
+    const { entry, theme, base, download, out, inspect, index, 'without-notes': withoutNotes, 'router-mode': routerMode } = args
+    const [, { build }, { resolveDeckHref, writeIndexHtml }, { getSlideTitle }, { resolveOptions }] = await Promise.all([
       ensurePreparser(),
       import('./commands/build'),
+      import('./commands/buildIndex'),
+      import('./commands/shared'),
       import('./options'),
     ])
 
-    for (const entryFile of entry as unknown as string[]) {
-      const deckName = entry.length > 1
+    const entries = entry as unknown as string[]
+    const decks: DeckIndexEntry[] = []
+    let outRoot = ''
+
+    for (const entryFile of entries) {
+      const deckName = entries.length > 1
         ? path.basename(entryFile, '.md')
         : undefined
       const deckBase = deckName && base && base !== './'
@@ -456,6 +468,8 @@ cli.command(
         routerMode: routerMode as 'hash' | 'history' | 'memory' | undefined,
       }, 'build')
 
+      outRoot ||= options.userRoot
+
       await printInfo(options)
       await build(
         options,
@@ -469,7 +483,22 @@ cli.command(
         },
         { ...args, entry: entryFile },
       )
+
+      if (deckName && index) {
+        const slideTitle = getSlideTitle(options.data).trim()
+        const title = (!options.data.headmatter.title && slideTitle === 'Slidev')
+          ? deckName
+          : slideTitle || deckName
+        decks.push({
+          name: deckName,
+          title,
+          href: resolveDeckHref(deckName, deckBase),
+        })
+      }
     }
+
+    if (decks.length > 1)
+      await writeIndexHtml(path.resolve(outRoot, out), decks)
   },
 )
 

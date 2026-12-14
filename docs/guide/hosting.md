@@ -56,7 +56,7 @@ Or if your shell supports it, you can use a glob pattern:
 $ slidev build *.md
 ```
 
-In this case, each input file will generate a folder containing the build in the output directory.
+In this case, each input file will generate a folder containing the build in the output directory, along with a root `index.html` listing all decks (pass `--no-index` to opt out; an existing `index.html` is never overwritten).
 
 ### Examples {#examples}
 
