@@ -172,6 +172,7 @@ export const useAnnotations = defineService(() => {
 
       const { project, md } = projectInfo
       const isActive = project === activeProject
+      const hasGrid = project.data.slides.some(s => (s.gridRow ?? 0) > 0)
       const docText = doc.getText()
 
       function getTextContent(source: SourceSlideInfo) {
@@ -181,13 +182,16 @@ export const useAnnotations = defineService(() => {
         const posInfo = slides?.length
           ? mergeSlideNumbers(slides)
           : isActive ? '(hidden)' : ''
+        const gridInfo = hasGrid && slides.length === 1 && slides[0].gridCol != null && slides[0].gridRow != null
+          ? ` (${slides[0].gridCol + 1}.${slides[0].gridRow + 1})`
+          : ''
         const entryInfo = source.index === 0 && project.data.entry !== md
           ? ` (entry: ${toRelativePath(project.entry)})`
           : ''
         const activeInfo = source.index === 0 && !isActive
           ? ' (inactive)'
           : ''
-        return ` ${posInfo}${entryInfo}${activeInfo}`
+        return ` ${posInfo}${gridInfo}${entryInfo}${activeInfo}`
       }
 
       const firstLineRanges: DecorationOptions[] = []

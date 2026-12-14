@@ -62,6 +62,16 @@ export interface SlideInfo extends SlideInfoBase {
    */
   source: SourceSlideInfo
   noteHTML?: string
+  /**
+   * Column index in the 2D grid layout (0-indexed).
+   * A new column starts for each non-nested slide.
+   */
+  gridCol?: number
+  /**
+   * Row index within the column in the 2D grid layout (0-indexed).
+   * Increments for each consecutive nested slide within the same column.
+   */
+  gridRow?: number
 }
 
 /**
