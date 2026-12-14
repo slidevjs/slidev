@@ -17,6 +17,7 @@ export default function setupTransformers(roots: string[]): Promise<Transformers
       post: [],
       codeblocks: [],
       markdown: [],
+      shiki: [],
     }
     for (const r of [...returns].reverse()) {
       if (r.pre)
@@ -33,6 +34,8 @@ export default function setupTransformers(roots: string[]): Promise<Transformers
         result.codeblocks.push(...r.codeblocks)
       if (r.markdown)
         result.markdown!.push(...r.markdown)
+      if (r.shiki)
+        result.shiki!.push(...r.shiki)
     }
     return result
   })()

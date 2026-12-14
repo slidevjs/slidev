@@ -10,6 +10,31 @@
   --twoslash-matched-color: var(--slidev-theme-primary);
 }
 
+html.dark .shiki {
+  --twoslash-popup-bg: var(--shiki-dark-bg, inherit);
+}
+
+html:not(.dark) .shiki {
+  --twoslash-popup-bg: var(--shiki-light-bg, inherit);
+}
+
+.twoslash-meta-line.twoslash-popover-line {
+  margin-top: -10px;
+}
+
+#twoslash-container {
+  position: fixed;
+
+  .v-popper__wrapper:not(.no-slide-scale > *) {
+    zoom: var(--slidev-slide-scale);
+  }
+
+  .v-popper__popper:not(.no-slide-scale > *) {
+    translate: calc(10px * (1 - var(--slidev-slide-scale))) 0;
+    width: max-content;
+  }
+}
+
 .twoslash-popup-container {
   font-size: 13px;
 }

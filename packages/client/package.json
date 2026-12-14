@@ -36,7 +36,6 @@
     "@sapphi-red/web-noise-suppressor": "catalog:frontend",
     "@shikijs/engine-javascript": "catalog:frontend",
     "@shikijs/magic-move": "catalog:frontend",
-    "@shikijs/vitepress-twoslash": "catalog:prod",
     "@slidev/parser": "workspace:*",
     "@slidev/rough-notation": "catalog:frontend",
     "@slidev/types": "workspace:*",

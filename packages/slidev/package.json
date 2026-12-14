@@ -64,12 +64,11 @@
     "@modelcontextprotocol/server": "catalog:prod",
     "@shikijs/magic-move": "catalog:frontend",
     "@shikijs/markdown-it": "catalog:frontend",
-    "@shikijs/twoslash": "catalog:prod",
-    "@shikijs/vitepress-twoslash": "catalog:prod",
     "@slidev/addon-katex": "workspace:*",
     "@slidev/addon-mermaid": "workspace:*",
     "@slidev/addon-monaco": "workspace:*",
     "@slidev/addon-plantuml": "workspace:*",
+    "@slidev/addon-twoslash": "workspace:*",
     "@slidev/client": "workspace:*",
     "@slidev/parser": "workspace:*",
     "@slidev/types": "workspace:*",
@@ -98,7 +97,6 @@
     "open": "catalog:prod",
     "pathe": "catalog:prod",
     "pdf-lib": "catalog:prod",
-    "picomatch": "catalog:prod",
     "postcss-nested": "catalog:prod",
     "pptxgenjs": "catalog:prod",
     "prompts": "catalog:prod",
@@ -107,7 +105,6 @@
     "shiki": "catalog:frontend",
     "sirv": "catalog:prod",
     "source-map-js": "catalog:prod",
-    "typescript": "catalog:dev",
     "unhead": "catalog:frontend",
     "unocss": "catalog:prod",
     "unplugin-icons": "catalog:prod",
@@ -129,7 +126,6 @@
   },
   "devDependencies": {
     "@hedgedoc/markdown-it-plugins": "catalog:prod",
-    "@types/picomatch": "catalog:types",
     "jszip": "catalog:dev"
   }
 }

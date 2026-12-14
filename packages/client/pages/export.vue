@@ -320,7 +320,6 @@ if (import.meta.hot) {
         </div>
       </div>
     </div>
-    <div id="twoslash-container" />
     <ExportPdfTip v-model="showExportPdfTip" @print="doPrint" />
   </div>
 </template>

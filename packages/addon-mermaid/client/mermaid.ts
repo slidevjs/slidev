@@ -20,13 +20,22 @@ function makeId(length = 5) {
 const cache = new Map<string, string>()
 let containerElement: Element | undefined
 let renderQueue: Promise<unknown> = Promise.resolve()
+let pendingRenders = 0
 
 function renderWithMermaid(id: string, code: string, config: MermaidConfig) {
   // Serialize initialize + render because Mermaid stores config globally and
   // reads it asynchronously inside its internal render queue.
+  if (++pendingRenders === 1)
+    containerElement?.setAttribute?.('data-slidev-export-pending', '')
   const run = renderQueue.then(async () => {
-    mermaid.initialize(config)
-    return await mermaid.render(id, code, containerElement)
+    try {
+      mermaid.initialize(config)
+      return await mermaid.render(id, code, containerElement)
+    }
+    finally {
+      if (--pendingRenders === 0)
+        containerElement?.removeAttribute?.('data-slidev-export-pending')
+    }
   })
   renderQueue = run.catch(() => {})
   return run

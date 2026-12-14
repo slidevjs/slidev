@@ -1,4 +1,4 @@
-import type { CodeblockTransformer, MarkdownItPluginSetup, ResolvedSlidevOptions } from '@slidev/types'
+import type { CodeblockTransformer, MarkdownItPluginSetup, ResolvedSlidevOptions, ShikiTransformersHook } from '@slidev/types'
 import type MagicString from 'magic-string'
 import type MarkdownExit from 'markdown-exit'
 import MarkdownItComark from '@comark/markdown-it'
@@ -24,11 +24,12 @@ export async function useMarkdownItPlugins(
   markdownTransformMap: Map<string, MagicString>,
   codeblockTransformers: (CodeblockTransformer | false)[],
   markdownPlugins: (MarkdownItPluginSetup | false)[] = [],
+  shikiHooks: (ShikiTransformersHook | false)[] = [],
 ) {
   const { data: { config } } = options
 
   md.use(MarkdownItSnippet, options)
-  md.use(await MarkdownItShiki(options))
+  md.use(await MarkdownItShiki(options, shikiHooks))
   md.use(MarkdownItCodeblocks, options, codeblockTransformers)
 
   md.use(MarkdownItLink)

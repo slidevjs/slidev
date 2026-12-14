@@ -29,7 +29,6 @@ const INCLUDE_GLOBAL = [
 const EXCLUDE_GLOBAL = [
   '@antfu/utils',
   '@shikijs/magic-move/vue',
-  '@shikijs/vitepress-twoslash/client',
   '@slidev/client',
   '@slidev/client/constants',
   '@slidev/client/context',

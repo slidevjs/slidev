@@ -113,12 +113,22 @@ export interface ResolvedSlidevUtils {
   shikiOptions: MarkdownItShikiOptions & CodeOptionsThemes
   shikiLanguageNames?: string[]
   shikiThemeNames?: string[]
-  katexOptions: KatexOptions | null
+  /**
+   * @deprecated Handled internally by `@slidev/addon-katex`
+   */
+  katexOptions?: KatexOptions | null
   indexHtml: string
   define: Record<string, string>
   iconsResolvePath: string[]
-  isMonacoTypesIgnored: (pkg: string) => boolean
+  /**
+   * @deprecated Handled internally by `@slidev/addon-monaco`
+   */
+  isMonacoTypesIgnored?: (pkg: string) => boolean
   getLayouts: () => Promise<Record<string, string>>
+  /**
+   * Extra Vue custom element tag names registered by addons (e.g., MathML tags for KaTeX).
+   */
+  vueCustomElements?: Set<string>
   /**
    * Extra browser Shiki language extractors registered by addons for `/@slidev/shiki-bundled`.
    */

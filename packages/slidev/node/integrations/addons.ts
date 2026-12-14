@@ -8,6 +8,7 @@ import { createResolver, getRoots, resolveSourceFiles } from '../resolver'
 
 const RE_PLANTUML = /^[ \t]*(?:`{3,}|~{3,})plantuml\b|<PlantUml\b/m
 const RE_KATEX_TAG = /<KaTexBlockWrapper\b/
+const RE_TWOSLASH_BLOCK = /^[ \t]*(?:`{3}|~{3}|<<<)[^\n]*\btwoslash\b/m
 
 export interface BuiltinAddonContext {
   config: SlidevConfig
@@ -22,7 +23,11 @@ export interface BuiltinAddonContext {
 export interface BuiltinAddonDefinition {
   id: string
   packageName: string
-  shouldActivate: (ctx: BuiltinAddonContext & { isExplicit: boolean }) => boolean
+  /**
+   * User `setup/<name>.*` stems that activate this addon and trigger dev-server restart on change.
+   */
+  setupFiles?: string[]
+  shouldActivate: (ctx: BuiltinAddonContext & { isExplicit: boolean, hasUserSetup: boolean }) => boolean
 }
 
 function matchMode(setting: boolean | 'dev' | 'build' | undefined, mode: ResolvedSlidevOptions['mode']) {
@@ -52,29 +57,25 @@ export const BUILTIN_ADDONS: BuiltinAddonDefinition[] = [
   {
     id: 'monaco',
     packageName: '@slidev/addon-monaco',
-    shouldActivate({ config, headmatter, features, mode, setupRoots, isExplicit }) {
+    setupFiles: ['monaco', 'code-runners'],
+    shouldActivate({ config, headmatter, features, mode, isExplicit, hasUserSetup }) {
       if (!matchMode(config.monaco, mode))
         return false
       return Boolean(
         features.monaco
         || isExplicit
+        || hasUserSetup
         || headmatter.monaco !== undefined
-        || (headmatter.config as Record<string, unknown> | undefined)?.monaco !== undefined
-        || hasSetupFile(setupRoots, 'monaco')
-        || hasSetupFile(setupRoots, 'code-runners'),
+        || (headmatter.config as Record<string, unknown> | undefined)?.monaco !== undefined,
       )
     },
   },
   {
     id: 'mermaid',
     packageName: '@slidev/addon-mermaid',
-    shouldActivate({ features, setupRoots, isExplicit }) {
-      return Boolean(
-        features.mermaid
-        || isExplicit
-        || hasSetupFile(setupRoots, 'mermaid')
-        || hasSetupFile(setupRoots, 'mermaid-renderer'),
-      )
+    setupFiles: ['mermaid', 'mermaid-renderer'],
+    shouldActivate({ features, isExplicit, hasUserSetup }) {
+      return Boolean(features.mermaid || isExplicit || hasUserSetup)
     },
   },
   {
@@ -87,16 +88,31 @@ export const BUILTIN_ADDONS: BuiltinAddonDefinition[] = [
   {
     id: 'katex',
     packageName: '@slidev/addon-katex',
-    shouldActivate({ headmatter, features, setupRoots, slides, isExplicit }) {
+    setupFiles: ['katex'],
+    shouldActivate({ headmatter, features, slides, isExplicit, hasUserSetup }) {
       const katexConfig = headmatter.katex ?? (headmatter.config as Record<string, unknown> | undefined)?.katex
       if (katexConfig === false)
         return false
       return Boolean(
         features.katex
         || isExplicit
+        || hasUserSetup
         || katexConfig !== undefined
-        || hasSlideMatch(slides, RE_KATEX_TAG)
-        || hasSetupFile(setupRoots, 'katex'),
+        || hasSlideMatch(slides, RE_KATEX_TAG),
+      )
+    },
+  },
+  {
+    id: 'twoslash',
+    packageName: '@slidev/addon-twoslash',
+    shouldActivate({ config, headmatter, mode, slides, isExplicit }) {
+      if (!matchMode(config.twoslash, mode))
+        return false
+      return Boolean(
+        hasSlideMatch(slides, RE_TWOSLASH_BLOCK)
+        || isExplicit
+        || headmatter.twoslash !== undefined
+        || (headmatter.config as Record<string, unknown> | undefined)?.twoslash !== undefined,
       )
     },
   },
@@ -111,6 +127,7 @@ export function detectBuiltinAddons(ctx: BuiltinAddonContext): BuiltinAddonDefin
   return BUILTIN_ADDONS.filter(addon => addon.shouldActivate({
     ...ctx,
     isExplicit: explicitAddons.includes(addon.id) || explicitAddons.includes(addon.packageName),
+    hasUserSetup: Boolean(addon.setupFiles?.some(name => hasSetupFile(ctx.setupRoots, name))),
   }))
 }
 

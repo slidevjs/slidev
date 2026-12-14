@@ -1,7 +1,37 @@
 import type { KatexSetup, ResolvedSlidevOptions } from '@slidev/types'
 import type { KatexOptions } from 'katex'
-import { defineTransformersSetup } from '@slidev/types'
+import { defineTransformersSetup, defineVitePluginsSetup } from '@slidev/types'
 import MarkdownItKatex from './katex'
+
+export const KATEX_MATHML_ELEMENTS = [
+  'annotation',
+  'math',
+  'menclose',
+  'mfrac',
+  'mglyph',
+  'mi',
+  'mlabeledtr',
+  'mn',
+  'mo',
+  'mover',
+  'mpadded',
+  'mphantom',
+  'mroot',
+  'mrow',
+  'mspace',
+  'msqrt',
+  'mstyle',
+  'msub',
+  'msubsup',
+  'msup',
+  'mtable',
+  'mtd',
+  'mtext',
+  'mtr',
+  'munder',
+  'munderover',
+  'semantics',
+]
 
 const katexOptionsCache = new WeakMap<string[], Promise<KatexOptions>>()
 
@@ -29,5 +59,11 @@ export const setupTransformers = defineTransformersSetup(() => ({
     },
   ],
 }))
+
+export const setupVitePlugins = defineVitePluginsSetup((options) => {
+  for (const tag of KATEX_MATHML_ELEMENTS)
+    options.utils?.vueCustomElements?.add(tag)
+  return []
+})
 
 export { MarkdownItKatex }
