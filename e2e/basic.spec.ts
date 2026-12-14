@@ -464,4 +464,51 @@ test.describe('Basic', () => {
     await expect(target).toHaveCSS('opacity', '1')
     await expect(input).toHaveValue('preserved')
   })
+
+  test('exposes data-slidev-clicks across play, presenter, overview, and print modes', async ({ page }) => {
+    // Play mode: updates reactively on clicks forward and backward
+    await goPage(page, 9)
+    const page9 = page.locator('#slideshow .slidev-page-9')
+    await expect(page9).toHaveAttribute('data-slidev-clicks', '0')
+    await expect(page9).toHaveAttribute('data-slidev-clicks-total', '4')
+
+    await rightArrow(page)
+    await expect(page9).toHaveAttribute('data-slidev-clicks', '1')
+
+    await rightArrow(page)
+    await expect(page.locator('#slideshow .slidev-page-9[data-slidev-clicks="2"]')).toHaveCount(1)
+
+    await rightArrow(page, 2)
+    await expect(page9).toHaveAttribute('data-slidev-clicks', '4')
+
+    await page.keyboard.press('ArrowLeft')
+    await expect(page9).toHaveAttribute('data-slidev-clicks', '3')
+
+    await page.keyboard.press('ArrowLeft')
+    await expect(page9).toHaveAttribute('data-slidev-clicks', '2')
+
+    // Presenter mode: main slide and Next preview expose their respective click counts
+    await page.goto('/presenter/9')
+    const mainPage9 = page.locator('.grid-section.main #slideshow .slidev-page-9')
+    const nextPage9 = page.locator('.grid-section.next .slidev-page-9')
+    await expect(mainPage9).toHaveAttribute('data-slidev-clicks', '0')
+    await expect(nextPage9).toHaveAttribute('data-slidev-clicks', '1')
+
+    await rightArrow(page)
+    await expect(mainPage9).toHaveAttribute('data-slidev-clicks', '1')
+    await expect(nextPage9).toHaveAttribute('data-slidev-clicks', '2')
+
+    // Overview mode: CLICKS_MAX clamps to the slide's total clicks
+    await page.goto('/overview')
+    const overviewPage9 = page.locator('#slide-9 .slidev-page-9')
+    await expect(overviewPage9).toHaveAttribute('data-slidev-clicks', '4')
+    await expect(overviewPage9).toHaveAttribute('data-slidev-clicks-total', '4')
+
+    // Print/Export with clicks: each rendered step carries its click count
+    await page.goto('/export?print=clicks&range=9')
+    const printPages9 = page.locator('#export-content .print-slide-container .slidev-page-9')
+    await expect(printPages9).toHaveCount(5)
+    for (let i = 0; i <= 4; i++)
+      await expect(printPages9.nth(i)).toHaveAttribute('data-slidev-clicks', String(i))
+  })
 })
