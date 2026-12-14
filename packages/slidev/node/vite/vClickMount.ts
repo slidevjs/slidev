@@ -96,7 +96,7 @@ function createBind(name: string, exp: AstNode, loc: Loc): AstNode {
 /**
  * Modifiers of the directive that are not animation presets.
  */
-const NON_ANIMATION_MODIFIERS = ['mount', 'hide']
+const NON_ANIMATION_MODIFIERS = ['mount', 'hide', 'display-none']
 
 function wrapElement(el: AstNode): AstNode | undefined {
   if (el.type !== NODE_ELEMENT)

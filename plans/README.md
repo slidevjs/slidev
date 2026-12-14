@@ -28,7 +28,7 @@ high-confidence security + correctness, then larger refactors. You may cherry-pi
 | 006 | Replace `exec` shell-string with `execFile` (edit shortcut) | P2 | S | LOW | — | DONE (plan file removed) |
 | 007 | Guarantee Chromium teardown on export failure | P1 | S | LOW | — | DONE (plan file removed) |
 | 008 | Guard against circular `src:` slide imports | P1 | S | LOW | — | DONE (plan file removed) |
-| 009 | `parseRangeString` lower-bound / NaN validation | P2 | S | LOW | — | TODO |
+| 009 | `parseRangeString` lower-bound / NaN validation | P2 | S | LOW | — | DONE (plan file removed) |
 | 010 | Harden `getSlidePath` against unknown slide | P2 | S | LOW-MED | — | TODO |
 | 011 | 404 on out-of-range slide-patch request | P3 | S | LOW | — | DONE (plan file removed) |
 | 012 | Fix no-op HMR `utils` refresh (missing `await`) | P2 | S | LOW | — | TODO |
@@ -45,13 +45,9 @@ high-confidence security + correctness, then larger refactors. You may cherry-pi
 | 023 | Decompose god functions in `export.ts`/`cli.ts` | P3 | L | MED | 022 | TODO |
 | 024 | Incremental HMR parse cache | P3 | L | MED | — | TODO |
 | 025 | Guard `skills/`-vs-`docs/` drift in CI | P3 | S-M | LOW | — | TODO |
-| 026 | Standalone interactive HTML export | P2 | L | MED-HIGH | — | DONE (implemented; baseline workflow lint remains) |
 
 Status values: `TODO` | `IN PROGRESS` | `DONE` | `BLOCKED` (one-line reason) |
 `REJECTED` (one-line rationale).
-
-Plan [026](026-standalone-html-export.md) is a separately requested feature proposal,
-prepared on 2026-11-04 against Slidev v53.0.0, not part of the July audit above.
 
 ## Recommended first wave
 

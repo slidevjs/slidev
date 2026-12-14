@@ -1,8 +1,9 @@
+import type { SlideInfo } from '@slidev/types'
 import fs from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { exportSlides, resolveExportDarkMode } from './export'
+import { exportSlides, getSlideExportOption, resolveExportDarkMode, resolveExportPages } from './export'
 
 /**
  * `exportSlides` writes to `--output` through several writers, and they used
@@ -99,5 +100,61 @@ describe('resolveExportDarkMode', () => {
     ['dark', false, true],
   ] as const)('preserves existing override behavior for "%s"', (colorSchema, override, expected) => {
     expect(resolveExportDarkMode(override, colorSchema)).toBe(expected)
+  })
+})
+
+describe('resolveExportPages', () => {
+  const makeSlides = (frontmatters: Record<string, any>[]) =>
+    frontmatters.map((frontmatter, index) => ({
+      index,
+      frontmatter,
+      content: '',
+      title: `Slide ${index + 1}`,
+    }) as unknown as SlideInfo)
+
+  it('excludes slides with export: false even when withClicks is true', () => {
+    const slides = makeSlides([
+      {},
+      { export: false },
+      {
+        export: { clicks: true },
+      },
+      {
+        export: { clicks: [] },
+      },
+      { export: true },
+    ])
+    expect(resolveExportPages(slides.length, slides, undefined, false)).toEqual([1, 3, 5])
+    expect(resolveExportPages(slides.length, slides, undefined, true)).toEqual([1, 3, 5])
+    expect(resolveExportPages(slides.length, slides, '2-4', true)).toEqual([3])
+  })
+
+  it('respects headmatter and defaults precedence with per-slide overrides', () => {
+    const headmatter = { export: false }
+    const slides = makeSlides([
+      headmatter,
+      {},
+      { export: true },
+      {
+        export: {
+          clicks: [0, 2],
+        },
+      },
+    ])
+    expect(resolveExportPages(slides.length, slides, undefined, true, headmatter)).toEqual([3, 4])
+
+    const withClicksHeadmatter = {
+      export: { clicks: true },
+    }
+    const slides2 = makeSlides([
+      withClicksHeadmatter,
+      { export: false },
+      {
+        export: { clicks: false },
+      },
+    ])
+    expect(resolveExportPages(slides2.length, slides2, undefined, false, withClicksHeadmatter)).toEqual([1, 3])
+    expect(getSlideExportOption(slides2[1], withClicksHeadmatter)).toBe(false)
+    expect(getSlideExportOption(slides2[2], withClicksHeadmatter)).toEqual({ clicks: false })
   })
 })

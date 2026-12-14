@@ -16,6 +16,14 @@ export default defineMermaidSetup(() => {
 
 The return value should be the custom configs for [Mermaid](https://mermaid.js.org/). Refer to the [Mermaid documentation](https://mermaid.js.org/config/schema-docs/config.html) or the type definition for the full config list.
 
+Theme precedence is resolved in this order:
+
+1. Explicit per-diagram `theme` option (e.g. `{theme: 'neutral'}`)
+2. Explicit `theme` configured in `./setup/mermaid.ts`
+3. Automatic Slidev color-mode fallback (`'dark'` in dark mode, `'default'` in light mode)
+
+Omit `theme` in `./setup/mermaid.ts` if you want Slidev to switch between Mermaid's light and dark themes automatically.
+
 ## Custom theme/styles
 
 In case you want to create your custom Mermaid themes or styles, you can do this by defining `themeVariables` like in the following example:

@@ -14,6 +14,7 @@ export async function buildPresentation(
   viteConfig: InlineConfig = {},
 ) {
   const indexHtmlId = resolve(options.userRoot, 'index.html')
+  const indexHtmlRe = new RegExp(`^${indexHtmlId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`)
 
   let config: ResolvedConfig = undefined!
 
@@ -28,6 +29,7 @@ export async function buildPresentation(
           },
           resolveId: {
             order: 'pre',
+            filter: { id: indexHtmlRe },
             handler(id) {
               if (id === indexHtmlId)
                 return id
@@ -36,6 +38,7 @@ export async function buildPresentation(
           },
           load: {
             order: 'pre',
+            filter: { id: indexHtmlRe },
             handler(id) {
               if (id === indexHtmlId) {
                 return options.utils.indexHtml
@@ -46,7 +49,7 @@ export async function buildPresentation(
       ],
       build: {
         chunkSizeWarningLimit: 2000,
-        rollupOptions: {
+        rolldownOptions: {
           input: {
             index: indexHtmlId,
           },

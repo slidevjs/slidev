@@ -115,6 +115,7 @@ describe('v-click.mount template transform', () => {
     expect(code).toContain('at: 3')
     expect(compileToCode(`<div v-after.mount.hide.scale>A</div>`)).toMatch(/hide: "",\s+at: "\+0",\s+animation: "scale"/)
     expect(compileToCode(`<div v-click.mount.hide>A</div>`)).not.toContain('animation:')
+    expect(compileToCode(`<div v-click.mount.display-none>A</div>`)).not.toContain('animation:')
   })
 
   it('wraps the children of <template v-click.mount>', () => {

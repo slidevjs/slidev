@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SlideRoute } from '@slidev/types'
+import { resolveSlideExport } from '@slidev/parser/utils'
 import { recomputeAllPoppers } from 'floating-vue'
 import { computed, shallowRef, TransitionGroup, watchEffect } from 'vue'
 import { GlobalBottom, GlobalTop } from '#slidev/global-layers'
@@ -64,6 +65,15 @@ const loadedRoutes = computed(() => isPrintMode.value
   : slides.value.filter(r => r.meta?.__preloaded || r === currentSlideRoute.value),
 )
 
+function getClicksContext(route: SlideRoute) {
+  if (isPrintMode.value) {
+    const resolved = resolveSlideExport(route.meta.slide.frontmatter.export, isPrintWithClicks.value)
+    if (!resolved.enabled || resolved.clicks === false)
+      return createFixedClicks(route, CLICKS_MAX)
+  }
+  return getPrimaryClicks(route)
+}
+
 function onAfterLeave() {
   // After transition, we disable it so HMR won't trigger it again
   // We will turn it back on `nav.go` so the normal navigation would still work
@@ -93,7 +103,7 @@ function onAfterLeave() {
       <SlideWrapper
         v-show="route === currentSlideRoute"
         :class="{ 'slidev-page-active': route === currentSlideRoute }"
-        :clicks-context="isPrintMode && !isPrintWithClicks ? createFixedClicks(route, CLICKS_MAX) : getPrimaryClicks(route)"
+        :clicks-context="getClicksContext(route)"
         :route="route"
         :render-context="renderContext"
       />

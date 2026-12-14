@@ -1,14 +1,15 @@
 import type { MermaidConfig } from 'mermaid'
-import { createSingletonPromise } from '@antfu/utils'
+import { clearUndefined, createSingletonPromise } from '@antfu/utils'
 import setups from '#slidev/setups/mermaid'
 
 export default createSingletonPromise(async () => {
-  const setupReturn: MermaidConfig = {
-    theme: 'default',
-  }
+  const setupReturn: MermaidConfig = {}
 
-  for (const setup of setups)
-    Object.assign(setupReturn, await setup())
+  for (const setup of setups) {
+    const config = await setup()
+    if (config)
+      Object.assign(setupReturn, clearUndefined({ ...config }))
+  }
 
   return setupReturn
 })

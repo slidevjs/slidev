@@ -2,7 +2,7 @@ import type { FrontmatterStyle, SlidevDetectedFeatures, SlidevMarkdown, SlidevPr
 import { ensurePrefix } from '@antfu/utils'
 import YAML from 'yaml'
 
-const RE_FRONTMATTER = /^---.*\r?\n([\s\S]*?)---/
+const RE_FRONTMATTER = /^---.*\r?\n((?:[^\n]*\n)*?)---[^\S\n]*(?=\n|$)/
 const RE_YAML_CODEBLOCK = /^\s*```ya?ml([\s\S]*?)```/
 const RE_DOLLAR_INLINE = /\$.*?\$/
 const RE_DOLLAR_BLOCK = /\$\$/
@@ -11,9 +11,12 @@ const RE_TWEET_TAG = /<Tweet\b/
 const RE_BLUESKY_TAG = /<BlueSky\b/
 const RE_MERMAID_CODEBLOCK = /^```mermaid/m
 const RE_HEADING = /^(#+) (.*)$/m
-const RE_CODE_BLOCK = /^```[\s\S]+?^```/gm
+const RE_CODE_FENCE_START = /^([ \t]*)(`{3,}|~{3,})/
+const RE_PREFORMATTED_START = /^[ \t]*<pre(?:[\t >]|$)/i
+const RE_PREFORMATTED_END = /<\/pre\s*>/i
 const RE_LEADING_FENCE = /^\s*(?:`+|~+)/
 const RE_TILDE_FENCE = /^ {0,3}~~~/
+const RE_SHALLOW_FENCE_INDENT = /^ {0,3}(?=[`~])/
 const RE_CRLF = /\r?\n/g
 const RE_BOM = /^\uFEFF/
 
@@ -45,6 +48,58 @@ function advanceHtmlCommentState(line: string, inHtmlComment: boolean) {
   }
 
   return inHtmlComment
+}
+
+function isClosingFence(line: string, opening: string) {
+  const fence = opening.trimStart()
+  const shallow = RE_SHALLOW_FENCE_INDENT.test(opening)
+  // Openers indented further, as in nested lists, still need the same indentation
+  if (!shallow && !line.startsWith(opening))
+    return false
+  const rest = shallow
+    ? line.replace(RE_SHALLOW_FENCE_INDENT, '')
+    : line.slice(opening.length - fence.length)
+  // Only fence characters and trailing whitespace: a closing fence has no info string
+  const run = rest.trimEnd()
+  return run.length >= fence.length && run === fence[0].repeat(run.length)
+}
+
+/** Remove fenced code blocks and preformatted HTML before extracting slide metadata. */
+function stripCodeBlocks(content: string) {
+  const lines = content.split(RE_CRLF)
+  const result: string[] = []
+  let inPreformattedHtml = false
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+
+    if (inPreformattedHtml || RE_PREFORMATTED_START.test(line)) {
+      inPreformattedHtml = !RE_PREFORMATTED_END.test(line)
+      continue
+    }
+
+    const opening = line.match(RE_CODE_FENCE_START)
+    if (opening && (opening[2][0] !== '`' || !line.slice(opening[0].length).includes('`'))) {
+      const [opener, indent] = opening
+      let j = i + 1
+      for (; j < lines.length; j++) {
+        if (isClosingFence(lines[j], opener))
+          break
+      }
+      if (j < lines.length || RE_SHALLOW_FENCE_INDENT.test(opener)) {
+        i = j
+      }
+      else {
+        while (i + 1 < lines.length && (!lines[i + 1].trim() || lines[i + 1].startsWith(indent)))
+          i++
+      }
+      continue
+    }
+
+    result.push(line)
+  }
+
+  return result.join('\n')
 }
 
 export function stringify(data: SlidevMarkdown) {
@@ -133,8 +188,13 @@ export function extractImagesUsage(content: string, frontmatter: Record<string, 
 
   // Collect from frontmatter keys
   for (const key of ['image', 'backgroundImage', 'background']) {
-    const val = frontmatter[key]
-    if (typeof val === 'string' && val && !val.startsWith('data:')) {
+    const raw = frontmatter[key]
+    const val = typeof raw === 'string'
+      ? raw
+      : key === 'image' && typeof raw?.src === 'string'
+        ? raw.src
+        : undefined
+    if (val && !val.startsWith('data:')) {
       // For `background`, only include if it looks like an image URL
       if (key === 'background') {
         if (IMAGE_EXTENSIONS.test(val) || val.startsWith('/') || val.startsWith('http'))
@@ -147,7 +207,7 @@ export function extractImagesUsage(content: string, frontmatter: Record<string, 
   }
 
   // Strip code blocks to avoid false positives
-  const stripped = content.replace(RE_CODE_BLOCK, '')
+  const stripped = stripCodeBlocks(content)
 
   // Markdown images: ![alt](url), ![alt](url "title"), ![alt](<url>)
   for (const [, target] of stripped.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)) {
@@ -265,7 +325,7 @@ export function parseSlide(raw: string, options: SlidevParserOptions = {}): Omit
   }
   else {
     // `#` lines inside a fenced block are code comments, not the slide title
-    const match = content.replace(RE_CODE_BLOCK, '').match(RE_HEADING)
+    const match = stripCodeBlocks(content).match(RE_HEADING)
     title = match?.[2]?.trim()
     level = match?.[1]?.length
   }
@@ -377,7 +437,7 @@ export async function parse(
       const codeBlockLevel = line.match(RE_LEADING_FENCE)![0]
       let j = i + 1
       for (; j < lines.length; j++) {
-        if (lines[j].startsWith(codeBlockLevel))
+        if (isClosingFence(lines[j], codeBlockLevel))
           break
       }
       // Update i only when code block ends
@@ -459,7 +519,7 @@ export function parseSync(
       const codeBlockLevel = line.match(RE_LEADING_FENCE)![0]
       let j = i + 1
       for (; j < lines.length; j++) {
-        if (lines[j].startsWith(codeBlockLevel))
+        if (isClosingFence(lines[j], codeBlockLevel))
           break
       }
       // Update i only when code block ends

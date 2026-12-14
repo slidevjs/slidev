@@ -1,5 +1,5 @@
 <!--
-A simple wrapper for embeded YouTube videos
+A simple wrapper for embedded YouTube videos
 
 Usage:
 
