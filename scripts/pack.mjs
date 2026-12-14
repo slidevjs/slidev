@@ -13,6 +13,7 @@ const packages = {
   'addon-monaco': './packages/addon-monaco',
   'addon-plantuml': './packages/addon-plantuml',
   'addon-twoslash': './packages/addon-twoslash',
+  'export': './packages/export',
   'cli': './packages/slidev',
   'client': './packages/client',
   'create-app': './packages/create-app',

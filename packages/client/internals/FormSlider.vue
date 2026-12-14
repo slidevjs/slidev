@@ -13,7 +13,7 @@ const value = defineModel<number>('modelValue', {
 </script>
 
 <template>
-  <div relative h-22px w-60 flex-auto @dblclick="props.default !== undefined ? value = props.default : null">
+  <div relative h-22px class="min-w-24 w-32 sm:w-60 flex-auto" @dblclick="props.default !== undefined ? value = props.default : null">
     <input
       v-model.number="value" type="range" class="slider"
       v-bind="props"
@@ -27,8 +27,8 @@ const value = defineModel<number>('modelValue', {
       }"
     />
   </div>
-  <div relative h-22px>
-    <input v-model.number="value" type="number" v-bind="props" border="~ main rounded" m0 w-20 bg-gray:5 pl2 align-top text-sm>
+  <div relative h-22px shrink-0>
+    <input v-model.number="value" type="number" v-bind="props" border="~ main rounded" m0 class="w-16 sm:w-20" bg-gray:5 pl2 align-top text-sm>
     <span v-if="props.unit" pointer-events-none absolute right-1 top-0.5 text-xs op25>{{ props.unit }}</span>
   </div>
 </template>

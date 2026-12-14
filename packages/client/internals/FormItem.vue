@@ -19,8 +19,8 @@ function reset() {
 </script>
 
 <template>
-  <component :is="div ? 'div' : 'label'" flex="~ row gap-2 items-center" select-none>
-    <div w-30 h-8 flex="~ gap-1 items-center">
+  <component :is="div ? 'div' : 'label'" flex="~ row gap-2 items-center" select-none min-w-0>
+    <div class="w-24 sm:w-30 shrink-0" h-8 flex="~ gap-1 items-center">
       <div
         v-if="nested" i-ri-corner-down-right-line op40
         :style="typeof nested === 'number' ? { marginLeft: `${nested * 0.5 + 0.5}rem` } : { marginLeft: '0.25rem' }"

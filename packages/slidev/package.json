@@ -59,7 +59,6 @@
     "@iconify-json/carbon": "catalog:icons",
     "@iconify-json/ph": "catalog:icons",
     "@iconify-json/svg-spinners": "catalog:icons",
-    "@lillallol/outline-pdf": "catalog:prod",
     "@modelcontextprotocol/node": "catalog:prod",
     "@modelcontextprotocol/server": "catalog:prod",
     "@shikijs/magic-move": "catalog:frontend",
@@ -70,6 +69,7 @@
     "@slidev/addon-plantuml": "workspace:*",
     "@slidev/addon-twoslash": "workspace:*",
     "@slidev/client": "workspace:*",
+    "@slidev/export": "workspace:*",
     "@slidev/parser": "workspace:*",
     "@slidev/types": "workspace:*",
     "@unocss/extractor-mdc": "catalog:prod",
@@ -78,7 +78,6 @@
     "@vitejs/plugin-vue-jsx": "catalog:prod",
     "ansis": "catalog:prod",
     "chokidar": "catalog:prod",
-    "cli-progress": "catalog:prod",
     "connect": "catalog:prod",
     "fast-deep-equal": "catalog:prod",
     "fast-glob": "catalog:prod",
@@ -96,9 +95,7 @@
     "obug": "catalog:prod",
     "open": "catalog:prod",
     "pathe": "catalog:prod",
-    "pdf-lib": "catalog:prod",
     "postcss-nested": "catalog:prod",
-    "pptxgenjs": "catalog:prod",
     "prompts": "catalog:prod",
     "public-ip": "catalog:prod",
     "resolve-global": "catalog:prod",
@@ -125,7 +122,6 @@
     "zod": "catalog:prod"
   },
   "devDependencies": {
-    "@hedgedoc/markdown-it-plugins": "catalog:prod",
-    "jszip": "catalog:dev"
+    "@hedgedoc/markdown-it-plugins": "catalog:prod"
   }
 }

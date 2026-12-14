@@ -60,11 +60,10 @@ function setBrushColor(color: string) {
 <template>
   <Draggable
     v-if="drawingEnabled || drawingPinned"
-    class="flex flex-wrap text-xl p-2 gap-1 rounded-md bg-main shadow transition-opacity duration-200 z-nav  border border-main"
+    class="flex flex-wrap items-center max-w-[calc(100vw-1rem)] text-lg sm:text-xl p-1.5 sm:p-2 gap-0.5 sm:gap-1 rounded-md bg-main shadow transition-opacity duration-200 z-nav border border-main"
     :class="!drawingEnabled && drawingPinned ? 'opacity-40 hover:opacity-90' : ''"
     storage-key="slidev-drawing-pos"
-    :initial-x="10"
-    :initial-y="10"
+    :initial="{ x: 8, y: 8 }"
   >
     <IconButton title="Draw with stylus" :class="{ shallow: drawingMode !== 'stylus' }" @click="setDrawingMode('stylus')">
       <div class="i-carbon:pen" />

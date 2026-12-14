@@ -39,6 +39,16 @@ background: /image.png
 <Comp src="/image.png" />
 ```
 
+If you deploy your slides under a sub-path with `--base` (for example, `slidev build --base /talks/my-talk/`), use the `${BASE_URL}` placeholder in frontmatter so asset paths resolve with the configured base URL:
+
+```md
+---
+background: ${BASE_URL}/image.png
+---
+```
+
+Both `${BASE_URL}/image.png` and `${BASE_URL}image.png` normalize cleanly to `/talks/my-talk/image.png`.
+
 For more details, refer to [Vite's documentation](https://vitejs.dev/guide/assets.html).
 
 ## Positioning {#positioning}

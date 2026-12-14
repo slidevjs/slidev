@@ -1242,6 +1242,49 @@ importers:
         specifier: catalog:prod
         version: 2.4.2
 
+  packages/export:
+    dependencies:
+      '@antfu/utils':
+        specifier: catalog:frontend
+        version: 9.3.0
+      '@lillallol/outline-pdf':
+        specifier: catalog:prod
+        version: 4.0.0
+      '@slidev/parser':
+        specifier: workspace:*
+        version: link:../parser
+      '@slidev/types':
+        specifier: workspace:*
+        version: link:../types
+      ansis:
+        specifier: catalog:prod
+        version: 4.5.0
+      cli-progress:
+        specifier: catalog:prod
+        version: 3.12.0
+      mlly:
+        specifier: catalog:prod
+        version: 1.8.2
+      pathe:
+        specifier: catalog:prod
+        version: 2.0.3
+      pdf-lib:
+        specifier: catalog:prod
+        version: 1.17.1
+      playwright-chromium:
+        specifier: ^1.10.0
+        version: 1.66.0
+      pptxgenjs:
+        specifier: catalog:prod
+        version: 4.0.1
+      resolve-global:
+        specifier: catalog:prod
+        version: 2.0.0
+    devDependencies:
+      jszip:
+        specifier: catalog:dev
+        version: 3.10.2
+
   packages/parser:
     dependencies:
       '@antfu/utils':
@@ -1281,9 +1324,6 @@ importers:
       '@iconify-json/svg-spinners':
         specifier: catalog:icons
         version: 1.2.4
-      '@lillallol/outline-pdf':
-        specifier: catalog:prod
-        version: 4.0.0
       '@modelcontextprotocol/node':
         specifier: catalog:prod
         version: 2.1.2(@modelcontextprotocol/server@2.5.0)
@@ -1314,6 +1354,9 @@ importers:
       '@slidev/client':
         specifier: workspace:*
         version: link:../client
+      '@slidev/export':
+        specifier: workspace:*
+        version: link:../export
       '@slidev/parser':
         specifier: workspace:*
         version: link:../parser
@@ -1338,9 +1381,6 @@ importers:
       chokidar:
         specifier: catalog:prod
         version: 6.0.1
-      cli-progress:
-        specifier: catalog:prod
-        version: 3.12.0
       connect:
         specifier: catalog:prod
         version: 3.7.0(supports-color@5.5.0)
@@ -1392,18 +1432,12 @@ importers:
       pathe:
         specifier: catalog:prod
         version: 2.0.3
-      pdf-lib:
-        specifier: catalog:prod
-        version: 1.17.1
       playwright-chromium:
         specifier: ^1.10.0
         version: 1.66.0
       postcss-nested:
         specifier: catalog:prod
         version: 9.0.1(postcss@8.5.35)
-      pptxgenjs:
-        specifier: catalog:prod
-        version: 4.0.1
       prompts:
         specifier: catalog:prod
         version: 2.4.2
@@ -1483,9 +1517,6 @@ importers:
       '@hedgedoc/markdown-it-plugins':
         specifier: catalog:prod
         version: 2.1.4(patch_hash=49e14003b6caa0b7d164cbe71da573809d375babb2012c0a5ac943573e063c90)(markdown-it@14.3.2)
-      jszip:
-        specifier: catalog:dev
-        version: 3.10.2
 
   packages/types:
     dependencies:

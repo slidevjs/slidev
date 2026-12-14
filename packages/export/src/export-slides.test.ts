@@ -28,13 +28,6 @@ async function createMinimalPdfBytes(pageCount = 1) {
   return Buffer.from(await doc.save())
 }
 
-vi.mock('../resolver', () => ({
-  getRoots: async () => ({
-    userRoot: '/project',
-    userWorkspaceRoot: '/project',
-  }),
-}))
-
 vi.mock('mlly', () => ({
   resolve: async () => {
     throw new Error('force fallback to workspace playwright-chromium')
@@ -135,7 +128,7 @@ vi.mock('playwright-chromium', () => {
   }
 })
 
-const { exportSlides } = await import('./export')
+const { exportSlides } = await import('./index')
 
 const tempRoots: string[] = []
 

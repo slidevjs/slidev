@@ -5,7 +5,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import process from 'node:process'
 import * as readline from 'node:readline'
-import { blue, bold, cyan, cyanBright, dim, gray, green, underline, yellow } from 'ansis'
+import { blue, bold, cyan, cyanBright, dim, gray, green, red, underline, yellow } from 'ansis'
 import path from 'pathe'
 import yargs from 'yargs'
 import { version } from '../package.json'
@@ -445,18 +445,30 @@ cli.command(
       type: 'boolean',
       describe: 'enable the inspect plugin for debugging',
     })
+    .option('serve', {
+      default: false,
+      type: 'boolean',
+      describe: 'preview the built output after building',
+    })
     .strict()
     .help(),
   async (args) => {
-    const { entry, theme, base, download, out, inspect, 'without-notes': withoutNotes, 'router-mode': routerMode } = args
+    const { entry, theme, base, download, out, inspect, serve, 'without-notes': withoutNotes, 'router-mode': routerMode } = args
+    const entries = entry as unknown as string[]
+    if (serve && entries.length > 1) {
+      console.error(red('\n  "--serve" is not supported when building multiple entries.\n'))
+      process.exit(1)
+    }
+
     const [, { build }, { resolveOptions }] = await Promise.all([
       ensurePreparser(),
       import('./commands/build'),
       import('./options'),
     ])
 
-    for (const entryFile of entry as unknown as string[]) {
-      const deckName = entry.length > 1
+    let lastOutDir: string | undefined
+    for (const entryFile of entries) {
+      const deckName = entries.length > 1
         ? path.basename(entryFile, '.md')
         : undefined
       const deckBase = deckName && base && base !== './'
@@ -475,19 +487,82 @@ cli.command(
         routerMode: routerMode as 'hash' | 'history' | 'memory' | undefined,
       }, 'build')
 
+      const targetOutDir = deckName
+        ? path.join(out, deckName)
+        : out
+
       await printInfo(options)
       await build(
         options,
         {
           base: deckBase,
           build: {
-            outDir: deckName
-              ? path.join(out, deckName)
-              : out,
+            outDir: targetOutDir,
           },
         },
         { ...args, entry: entryFile },
       )
+      lastOutDir = path.resolve(options.userRoot, targetOutDir)
+    }
+
+    if (serve && lastOutDir) {
+      const { startPreview } = await import('./commands/preview')
+      await startPreview({
+        outDir: lastOutDir,
+        base,
+      })
+    }
+  },
+)
+
+cli.command(
+  'preview [entry]',
+  'Preview the built slides locally',
+  args => args
+    .positional('entry', {
+      default: 'slides.md',
+      type: 'string',
+      describe: 'path to the slides markdown entry',
+    })
+    .option('out', {
+      type: 'string',
+      default: 'dist',
+      describe: 'output dir',
+    })
+    .option('base', {
+      type: 'string',
+      describe: 'base URL. Example: /demo/',
+    })
+    .option('port', {
+      alias: 'p',
+      type: 'number',
+      describe: 'port',
+    })
+    .option('open', {
+      alias: 'o',
+      default: false,
+      type: 'boolean',
+      describe: 'open in browser',
+    })
+    .option('remote', {
+      default: false,
+      type: 'boolean',
+      describe: 'listen on public host (0.0.0.0)',
+    })
+    .strict()
+    .help(),
+  async ({ entry, out, base, port, open, remote }) => {
+    const { startPreview } = await import('./commands/preview')
+    const userRoot = path.dirname(path.resolve(entry))
+    const outDir = path.resolve(userRoot, out)
+    try {
+      await startPreview({ outDir, base, port, open, remote })
+    }
+    catch (err) {
+      console.error(red(`\n  ${err instanceof Error
+        ? err.message
+        : String(err)}\n`))
+      process.exit(1)
     }
   },
 )
@@ -611,7 +686,7 @@ cli.command(
       { resolveOptions },
     ] = await Promise.all([
       ensurePreparser(),
-      import('./commands/export'),
+      import('@slidev/export'),
       import('get-port-please'),
       import('./commands/serve'),
       import('./options'),
@@ -693,7 +768,7 @@ cli.command(
       { resolveOptions },
     ] = await Promise.all([
       ensurePreparser(),
-      import('./commands/export'),
+      import('@slidev/export'),
       import('get-port-please'),
       import('./commands/serve'),
       import('./options'),
@@ -723,6 +798,8 @@ cli.command(
             : `${path.basename(entryFile, '.md')}-export-notes`),
           timeout,
           wait,
+          userRoot: options.userRoot,
+          userWorkspaceRoot: options.userWorkspaceRoot,
         })
         console.log(`${green('  ✓ ')}${dim('exported to ')}${result}\n`)
       }

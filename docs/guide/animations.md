@@ -435,6 +435,19 @@ To specify animations for only certain slides or layouts:
 
 Learn more about [customizing styles](/custom/directory-structure#style). To target whichever slide is currently visible instead of a fixed slide number, you can use `.slidev-page-active` (see [Targeting the Active Slide](/custom/directory-structure#targeting-the-active-slide)).
 
+### Styling by Click Count {#styling-by-click-count}
+
+Each slide wrapper (`.slidev-page`) exposes the slide's current click count on the `data-slidev-clicks` attribute. You can use CSS attribute selectors to style or animate elements based on the active click step without replacing DOM nodes:
+
+```css
+.slidev-page[data-slidev-clicks='2'] .my-diagram .node-b {
+  opacity: 1;
+  transform: scale(1.1);
+}
+```
+
+If a slide has no `v-click` elements of its own, set [`clicks`](#total) in frontmatter so Slidev steps through the click counts before advancing to the next slide. `data-slidev-clicks` stays in sync across Play, Presenter (including the Next preview), Overview, and Print/Export click steps.
+
 ## Motion {#motion}
 
 Slidev has [@vueuse/motion](https://motion.vueuse.org/) built-in. You can use the `v-motion` directive to any elements to apply motion to them. For example

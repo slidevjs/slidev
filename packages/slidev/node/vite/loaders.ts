@@ -9,7 +9,7 @@ import YAML from 'yaml'
 import { createDataUtils } from '../options'
 import setupTransformers from '../setups/transformers'
 import markdownItLink from '../syntax/link'
-import { applyNotesAutoRuby, createMakeAbsoluteImportGlob, getBodyJson, updateFrontmatterPatch } from '../utils'
+import { applyNotesAutoRuby, createMakeAbsoluteImportGlob, getBodyJson, resolveFrontmatterBaseUrl, updateFrontmatterPatch } from '../utils'
 import { templates } from '../virtual'
 import { templateConfigs } from '../virtual/configs'
 import { resolveSetupTemplate } from '../virtual/setups'
@@ -51,6 +51,7 @@ export function createSlidesLoader(
   const hmrSlidesIndexes = new Set<number>()
   let server: ViteDevServer | undefined
   let skipHmr: { filePath: string, fileContent: string } | null = null
+  let base = options.base ?? '/'
   const makeAbsoluteImportGlob = createMakeAbsoluteImportGlob(options.userRoot)
 
   interface ResolvedSourceIds {
@@ -110,12 +111,17 @@ export function createSlidesLoader(
       }
       frontmatter.camera = merged
     }
-    return frontmatter
+    return resolveFrontmatterBaseUrl(frontmatter, base)
   }
 
   return {
     name: 'slidev:loader',
     enforce: 'pre',
+
+    configResolved(config) {
+      if (!options.base && config.base)
+        base = config.base
+    },
 
     configureServer(_server) {
       server = _server
@@ -378,8 +384,11 @@ export function createSlidesLoader(
             resolve: this.resolve.bind(this),
             makeAbsoluteImportGlob,
           }
+          const templateOptions = base === options.base
+            ? options
+            : { ...options, base }
           return {
-            code: await template.getContent.call(templateContext, options),
+            code: await template.getContent.call(templateContext, templateOptions),
             map: { mappings: '' },
           }
         }
@@ -418,7 +427,7 @@ export function createSlidesLoader(
               // The runtime image preloader reads `slide.images`, but `source` is
               // stripped just above — carry the extracted image URLs onto the client
               // slide so runtime preloading actually receives them.
-              images: slide.images ?? slide.source?.images,
+              images: resolveFrontmatterBaseUrl(slide.images ?? slide.source?.images, base),
               // remove raw content in build, optimize the bundle size
               ...(mode === 'build'
                 ? { raw: '', content: '', note: '' }

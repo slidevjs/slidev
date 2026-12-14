@@ -28,6 +28,7 @@ jobs:
           './packages/addon-mermaid' './packages/addon-monaco'
           './packages/addon-plantuml' './packages/addon-twoslash'
           './packages/create-app' './packages/client' './packages/create-theme'
-          './packages/parser' './packages/slidev' './packages/types' --pnpm
+          './packages/export' './packages/parser' './packages/slidev'
+          './packages/types' --pnpm
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
