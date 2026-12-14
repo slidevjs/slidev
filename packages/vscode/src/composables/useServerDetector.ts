@@ -1,4 +1,5 @@
 import type { SlidevProject } from '../projects'
+import { existsSync } from 'node:fs'
 import { createControlledPromise } from '@antfu/utils'
 import { getPort as getPortPlease } from 'get-port-please'
 import { computed, defineService, onScopeDispose, reactive, watch } from 'reactive-vscode'
@@ -54,7 +55,7 @@ export const useServerDetector = defineService(() => {
             .find(projectEntry => isSamePath(projectEntry, detectedEntry)) ?? detectedEntry
           state.entry = entry
           logger.info(`[Slidev] Detected Slidev server entry: ${detectedEntry} on port ${port}`)
-          if (scannedProjects.value) {
+          if (scannedProjects.value && existsSync(entry)) {
             askAddProject(entry, `A Slidev server is detected running on ${getServerUrl(config.host, port)}.`)
           }
         }
@@ -117,14 +118,18 @@ export const useServerDetector = defineService(() => {
       if (state.entry && isSamePath(state.entry, project.entry))
         return state
     }
-    // A server on another machine reports the entry path on that machine, which usually
-    // can't be matched to a local project, so fall back to matching it by port
+    // A server on another machine or inside a container/VM reports an entry path from
+    // that environment, which usually can't be matched to a local project, so fall back
+    // to matching it by port when it doesn't belong to another local project
     if (
       detected
-      && !isLocalHost(config.host)
       && !(detected.entry && [
         ...projects.keys(),
       ].some(entry => isSamePath(entry, detected.entry!)))
+      && (
+        !isLocalHost(config.host)
+        || (detected.ready && !!detected.entry && !existsSync(detected.entry))
+      )
     ) {
       return detected
     }
