@@ -6,7 +6,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import process from 'node:process'
 import * as readline from 'node:readline'
-import { blue, bold, cyan, cyanBright, dim, gray, green, underline, yellow } from 'ansis'
+import { blue, bold, cyan, cyanBright, dim, gray, green, red, underline, yellow } from 'ansis'
 import path from 'pathe'
 import yargs from 'yargs'
 import { version } from '../package.json'
@@ -432,10 +432,21 @@ cli.command(
       type: 'boolean',
       describe: 'generate an index.html listing all decks when building multiple entries',
     })
+    .option('serve', {
+      default: false,
+      type: 'boolean',
+      describe: 'preview the built output after building',
+    })
     .strict()
     .help(),
   async (args) => {
-    const { entry, theme, base, download, out, inspect, index, 'without-notes': withoutNotes, 'router-mode': routerMode } = args
+    const { entry, theme, base, download, out, inspect, index, serve, 'without-notes': withoutNotes, 'router-mode': routerMode } = args
+    const entries = entry as unknown as string[]
+    if (serve && entries.length > 1) {
+      console.error(red('\n  "--serve" is not supported when building multiple entries.\n'))
+      process.exit(1)
+    }
+
     const [, { build }, { resolveDeckHref, writeIndexHtml }, { getSlideTitle }, { resolveOptions }] = await Promise.all([
       ensurePreparser(),
       import('./commands/build'),
@@ -444,9 +455,9 @@ cli.command(
       import('./options'),
     ])
 
-    const entries = entry as unknown as string[]
     const decks: DeckIndexEntry[] = []
     let outRoot = ''
+    let lastOutDir: string | undefined
 
     for (const entryFile of entries) {
       const deckName = entries.length > 1
@@ -469,6 +480,9 @@ cli.command(
       }, 'build')
 
       outRoot ||= options.userRoot
+      const targetOutDir = deckName
+        ? path.join(out, deckName)
+        : out
 
       await printInfo(options)
       await build(
@@ -476,13 +490,12 @@ cli.command(
         {
           base: deckBase,
           build: {
-            outDir: deckName
-              ? path.join(out, deckName)
-              : out,
+            outDir: targetOutDir,
           },
         },
         { ...args, entry: entryFile },
       )
+      lastOutDir = path.resolve(options.userRoot, targetOutDir)
 
       if (deckName && index) {
         const slideTitle = getSlideTitle(options.data).trim()
@@ -499,6 +512,66 @@ cli.command(
 
     if (decks.length > 1)
       await writeIndexHtml(path.resolve(outRoot, out), decks)
+
+    if (serve && lastOutDir) {
+      const { startPreview } = await import('./commands/preview')
+      await startPreview({
+        outDir: lastOutDir,
+        base,
+      })
+    }
+  },
+)
+
+cli.command(
+  'preview [entry]',
+  'Preview the built slides locally',
+  args => args
+    .positional('entry', {
+      default: 'slides.md',
+      type: 'string',
+      describe: 'path to the slides markdown entry',
+    })
+    .option('out', {
+      type: 'string',
+      default: 'dist',
+      describe: 'output dir',
+    })
+    .option('base', {
+      type: 'string',
+      describe: 'base URL. Example: /demo/',
+    })
+    .option('port', {
+      alias: 'p',
+      type: 'number',
+      describe: 'port',
+    })
+    .option('open', {
+      alias: 'o',
+      default: false,
+      type: 'boolean',
+      describe: 'open in browser',
+    })
+    .option('remote', {
+      default: false,
+      type: 'boolean',
+      describe: 'listen on public host (0.0.0.0)',
+    })
+    .strict()
+    .help(),
+  async ({ entry, out, base, port, open, remote }) => {
+    const { startPreview } = await import('./commands/preview')
+    const userRoot = path.dirname(path.resolve(entry))
+    const outDir = path.resolve(userRoot, out)
+    try {
+      await startPreview({ outDir, base, port, open, remote })
+    }
+    catch (err) {
+      console.error(red(`\n  ${err instanceof Error
+        ? err.message
+        : String(err)}\n`))
+      process.exit(1)
+    }
   },
 )
 

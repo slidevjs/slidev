@@ -24,6 +24,20 @@ To deploy your slides under sub-routes, you need to pass the `--base` option. Th
 $ slidev build --base /talks/my-cool-talk/
 ```
 
+When referencing files from the [`public` folder](/custom/directory-structure#public) inside slide frontmatter or headmatter, use the `${BASE_URL}` placeholder so the path resolves against the configured `--base` URL:
+
+```md
+---
+background: ${BASE_URL}/cover.jpg
+image:
+  src: ${BASE_URL}/hero.png
+---
+```
+
+Both `${BASE_URL}/hero.png` and `${BASE_URL}hero.png` resolve to `/talks/my-cool-talk/hero.png` (or `/hero.png` with the default base `/`) without duplicate slashes. This works recursively across nested frontmatter objects, arrays, `defaults`, and headmatter options such as `themeConfig` and `favicon`.
+
+If you are authoring a custom layout or theme that reads asset paths from frontmatter, you can also use the `resolveAssetUrl` helper exported from `@slidev/client`. See [Writing Layouts](/guide/write-layout#resolving-asset-urls).
+
 Refer to [Vite's documentation](https://vitejs.dev/guide/build.html#public-base-path) for more details.
 
 ### Output directory {#output-directory}

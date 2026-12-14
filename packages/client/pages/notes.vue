@@ -37,7 +37,7 @@ function increaseFontSize() {
 }
 
 function decreaseFontSize() {
-  fontSize.value = fontSize.value - 1
+  fontSize.value = Math.max(12, fontSize.value - 1)
 }
 
 const clicksContext = computed(() => {
@@ -67,23 +67,25 @@ const clicksContext = computed(() => {
     <TimerBar />
     <div
       ref="scroller"
-      class="px-5 py-3 flex-auto h-full overflow-auto"
+      class="notes-scroller flex-auto h-full overflow-auto"
       :style="{ fontSize: `${fontSize}px` }"
     >
-      <NoteDisplay
-        :note="currentRoute?.meta.slide.note"
-        :note-html="currentRoute?.meta.slide.noteHTML"
-        :mode="__DEV__ ? notesMode : 'rendered'"
-        :placeholder="`No notes for Slide ${pageNo}.`"
-        :clicks-context="clicksContext"
-        :auto-scroll="true"
-      />
+      <div class="max-w-4xl mx-auto">
+        <NoteDisplay
+          :note="currentRoute?.meta.slide.note"
+          :note-html="currentRoute?.meta.slide.noteHTML"
+          :mode="__DEV__ ? notesMode : 'rendered'"
+          :placeholder="`No notes for Slide ${pageNo}.`"
+          :clicks-context="clicksContext"
+          :auto-scroll="true"
+        />
+      </div>
     </div>
     <div class="flex-none border-t border-main" px3 py2>
       <ClicksSlider :clicks-context="clicksContext" readonly />
     </div>
-    <div class="flex-none border-t border-main">
-      <div class="flex gap-1 items-center px-6 py-3">
+    <div class="flex-none border-t border-main pb-[env(safe-area-inset-bottom)]">
+      <div class="flex flex-wrap gap-0.5 sm:gap-1 items-center px-3 sm:px-6 py-2 sm:py-3">
         <IconButton :title="isFullscreen ? 'Close fullscreen' : 'Enter fullscreen'" @click="toggleFullscreen">
           <div v-if="isFullscreen" class="i-carbon:minimize" />
           <div v-else class="i-carbon:maximize" />
@@ -104,17 +106,23 @@ const clicksContext = computed(() => {
         <SegmentControl
           v-if="__DEV__"
           v-model="notesMode"
-          class="mr-2"
+          class="mr-1 sm:mr-2 shrink-0"
           :options="[
             { label: 'Rendered', value: 'rendered' },
             { label: 'Source', value: 'source' },
           ]"
         />
-        <div class="px2 my-auto">
-          <span class="text-lg">{{ pageNo }}</span>
+        <div class="px-1.5 sm:px-2 my-auto whitespace-nowrap shrink-0 tabular-nums">
+          <span class="text-base sm:text-lg">{{ pageNo }}</span>
           <span class="opacity-50 text-sm"> / {{ total }}</span>
         </div>
       </div>
     </div>
   </div>
 </template>
+
+<style scoped>
+.notes-scroller {
+  padding: clamp(0.75rem, 2.5vw, 1.5rem) clamp(1rem, 4vw, 2rem);
+}
+</style>

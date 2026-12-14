@@ -139,9 +139,8 @@ watch(activeElement, () => {
   <div
     id="slidev-goto-dialog"
     ref="container"
-    class="fixed right-5 transition-all"
-    w-90 max-w-90 min-w-90
-    :class="showGotoDialog ? 'top-5' : '-top-20 op0 pointer-events-none'"
+    class="fixed right-3 sm:right-5 transition-all w-[min(22.5rem,calc(100vw-1.5rem))]"
+    :class="showGotoDialog ? 'top-3 sm:top-5' : '-top-20 op0 pointer-events-none'"
   >
     <div
       class="bg-main transform"
@@ -155,7 +154,7 @@ watch(activeElement, () => {
         :value="text"
         type="text"
         :disabled="!showGotoDialog"
-        class="outline-none bg-transparent"
+        class="w-full outline-none bg-transparent"
         placeholder="Goto..."
         :class="{ 'text-red-400': !valid && text }"
         @keydown.enter="goTo"
@@ -202,6 +201,7 @@ watch(activeElement, () => {
   --uno: bg-main mt-1;
   overflow: auto;
   max-height: calc(100vh - 100px);
+  max-height: calc(100dvh - 100px);
 }
 
 .autocomplete {

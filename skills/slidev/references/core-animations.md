@@ -193,13 +193,22 @@ Define CSS classes:
 
 Use: `transition: my-transition`
 
-## CSS Classes
+## CSS Classes & Attributes
 
 Animation targets get these classes:
 - `.slidev-vclick-target` - Animated element
 - `.slidev-vclick-hidden` - Hidden state
 - `.slidev-vclick-current` - Current click target
 - `.slidev-vclick-prior` - Previously shown
+
+Each slide wrapper (`.slidev-page`) exposes the current click count via `data-slidev-clicks`, which can be targeted in CSS:
+
+```css
+.slidev-page[data-slidev-clicks='2'] .highlight {
+  opacity: 1;
+  transform: scale(1.1);
+}
+```
 
 ## Default Animation CSS
 

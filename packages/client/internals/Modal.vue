@@ -20,14 +20,14 @@ function onClick() {
 
 <template>
   <KeepAlive>
-    <div v-if="value" class="fixed top-0 bottom-0 left-0 right-0 grid z-modal">
+    <div v-if="value" class="slidev-modal-backdrop fixed inset-0 grid p-3 sm:p-4 z-modal">
       <div
         bg="black opacity-80"
-        class="absolute top-0 bottom-0 left-0 right-0 -z-1"
+        class="fixed inset-0 -z-1"
         @click="onClick()"
       />
       <div
-        class="m-auto rounded-md bg-main shadow"
+        class="slidev-modal-panel m-auto rounded-md bg-main shadow max-w-[calc(100vw-1.5rem)] overflow-y-auto"
         dark:border="~ main"
         :class="props.class"
       >
@@ -36,3 +36,15 @@ function onClick() {
     </div>
   </KeepAlive>
 </template>
+
+<style scoped>
+.slidev-modal-backdrop {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.slidev-modal-panel {
+  max-height: calc(100vh - 1.5rem);
+  max-height: calc(100dvh - 1.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+</style>

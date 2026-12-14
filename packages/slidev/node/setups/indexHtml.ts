@@ -10,7 +10,7 @@ import { createHead, transformHtmlTemplate } from 'unhead/server'
 import { version } from '../../package.json'
 import { getSlideTitle } from '../commands/shared'
 import { toAtFS } from '../resolver'
-import { generateCoollabsFontsUrl, generateGoogleFontsUrl } from '../utils'
+import { generateCoollabsFontsUrl, generateGoogleFontsUrl, normalizeBaseUrl, resolveFrontmatterBaseUrl } from '../utils'
 
 const RE_TRAILING_SLASH = /\/$/
 const RE_BODY_CONTENT = /<body>([\s\S]*?)<\/body>/i
@@ -35,19 +35,19 @@ function collectPreloadImages(data: Omit<ResolvedSlidevOptions, 'utils'>['data']
 
   const seen = new Set<string>()
   const links: ResolvableLink[] = []
-  const basePrefix = base
-    ? base.replace(RE_TRAILING_SLASH, '')
-    : ''
+  const normalizedBase = normalizeBaseUrl(base)
+  const basePrefix = normalizedBase.replace(RE_TRAILING_SLASH, '')
 
   for (const slide of data.slides) {
     const images = slide.images || slide.source?.images
     if (!images?.length)
       continue
-    for (const url of images) {
+    for (const rawUrl of images) {
+      const url = resolveFrontmatterBaseUrl(rawUrl, normalizedBase)
       if (seen.has(url))
         continue
       seen.add(url)
-      const href = url.startsWith('http') || url.startsWith('//')
+      const href = url.startsWith('http') || url.startsWith('//') || (normalizedBase !== '/' && url.startsWith(normalizedBase))
         ? url
         : `${basePrefix}${url.startsWith('/')
           ? url
@@ -110,7 +110,7 @@ export default async function setupIndexHtml({ mode, entry, clientRoot, userRoot
   }
 
   const { info, author, keywords } = data.headmatter
-  const seoMeta = (data.headmatter.seoMeta ?? {}) as SeoMeta
+  const seoMeta = resolveFrontmatterBaseUrl((data.headmatter.seoMeta ?? {}) as SeoMeta, base)
 
   const ogImage = seoMeta.ogImage === 'auto'
     ? './og-image.png'
@@ -133,7 +133,10 @@ export default async function setupIndexHtml({ mode, entry, clientRoot, userRoot
         title,
         link: [
           data.config.favicon
-            ? { rel: 'icon', href: data.config.favicon }
+            ? {
+                rel: 'icon',
+                href: resolveFrontmatterBaseUrl(data.config.favicon, base),
+              }
             : null,
           ...webFontsLink,
           ...collectPreloadImages(data, base),

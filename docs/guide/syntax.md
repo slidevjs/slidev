@@ -181,4 +181,6 @@ You can use scoped CSS to style your slides:
 
 ## Importing Slides {#importing-slides}
 
+You can import external Markdown files via `src:` in slide frontmatter, including glob patterns such as `src: ./pages/*.md` (sorted in natural numeric order):
+
 <LinkCard link="features/importing-slides" />
