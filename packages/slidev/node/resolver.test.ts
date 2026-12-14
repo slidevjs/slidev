@@ -76,6 +76,12 @@ const fsMocks = vi.hoisted(() => {
       }
       return Array.from(children).sort()
     }),
+    realpathSync: Object.assign(
+      vi.fn((path: string) => path),
+      {
+        native: vi.fn((path: string) => path),
+      },
+    ),
   }
 })
 

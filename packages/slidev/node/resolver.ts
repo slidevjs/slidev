@@ -1,6 +1,5 @@
 import type { RootsInfo } from '@slidev/types'
-import * as fs from 'node:fs'
-import { existsSync, lstatSync, readdirSync, readlinkSync } from 'node:fs'
+import { existsSync, lstatSync, readdirSync, readlinkSync, realpathSync } from 'node:fs'
 import { copyFile, readFile } from 'node:fs/promises'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -24,20 +23,14 @@ const RE_SAFE_PKG_NAME = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]
  */
 export function canonicalPath(filePath: string): string {
   try {
-    const resolved = fs.realpathSync?.native?.(filePath) ?? fs.realpathSync?.(filePath)
-    return resolved
-      ? slash(resolved)
-      : filePath
+    return slash(realpathSync.native(filePath))
   }
   catch {
     try {
-      const resolved = fs.realpathSync?.(filePath)
-      return resolved
-        ? slash(resolved)
-        : filePath
+      return slash(realpathSync(filePath))
     }
     catch {
-      return filePath
+      return slash(filePath)
     }
   }
 }
@@ -328,7 +321,7 @@ export async function resolveEntry(entryRaw: string) {
     else
       process.exit(0)
   }
-  return slash(canonicalPath(entry))
+  return canonicalPath(entry)
 }
 
 /**
@@ -478,7 +471,7 @@ export async function getRoots(entry?: string): Promise<RootsInfo> {
     return rootsInfo
   if (!entry)
     throw new Error('[slidev] Cannot find roots without entry')
-  const userRoot = dirname(slash(canonicalPath(entry)))
+  const userRoot = dirname(canonicalPath(entry))
   const canonicalInvocationNodeModules = invocationNodeModules
     ? canonicalPath(invocationNodeModules)
     : undefined
@@ -493,9 +486,9 @@ export async function getRoots(entry?: string): Promise<RootsInfo> {
         && slash(relative(userRoot, canonicalInvocationNodeModules)).startsWith('..'))
       || (await import('is-installed-globally')).default
   const clientRoot = await findPkgRoot('@slidev/client', cliRoot, true)
-  const closestPkgRoot = slash(canonicalPath(dirname(await findClosestPkgJsonPath(userRoot) || userRoot)))
+  const closestPkgRoot = canonicalPath(dirname(await findClosestPkgJsonPath(userRoot) || userRoot))
   const userPkgJson = await getUserPkgJson(closestPkgRoot)
-  const userWorkspaceRoot = slash(canonicalPath(await searchForWorkspaceRoot(closestPkgRoot)))
+  const userWorkspaceRoot = canonicalPath(await searchForWorkspaceRoot(closestPkgRoot))
   rootsInfo = {
     cliRoot,
     clientRoot,

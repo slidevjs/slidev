@@ -1,9 +1,9 @@
 import type { ResolvedSlidevOptions } from '@slidev/types'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'pathe'
-import { afterEach, describe, expect, it } from 'vitest'
-import { canonicalPath, getRoots, resolveEntry } from '../resolver'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { canonicalPath } from '../resolver'
 import { createComponentsPlugin } from './components'
 
 const tempDirs: string[] = []
@@ -30,27 +30,38 @@ describe('canonicalPath', () => {
     const canonical = canonicalPath(projectDir)
     expect(canonical).toBe(canonicalPath(canonical))
 
+    const aliasDir = join(base, 'alias-slide')
+    symlinkSync(projectDir, aliasDir, 'junction')
+    expect(canonicalPath(aliasDir)).toBe(canonical)
+
     const lowerPath = join(base, 'codingslide01')
     if (existsSync(lowerPath))
       expect(canonicalPath(lowerPath)).toBe(canonical)
 
     const missing = join(base, 'does-not-exist', 'slides.md')
     expect(canonicalPath(missing)).toBe(missing)
+    expect(canonicalPath('C:\\does-not-exist\\slides.md')).toBe('C:/does-not-exist/slides.md')
   })
 })
 
-describe('resolveEntry and getRoots with mixed-case directories', () => {
-  it('canonicalizes entry and userRoot when accessed with mismatched case', async () => {
+describe('resolveEntry and getRoots with non-canonical directories', () => {
+  it('canonicalizes entry and userRoot when accessed via symlink or mismatched case', async () => {
+    vi.resetModules()
+    const { getRoots, resolveEntry } = await import('../resolver')
+
     const base = makeTempDir('slidev-roots-')
     const projectDir = join(base, 'CodingSlide01')
     mkdirSync(projectDir)
     const entryFile = join(projectDir, 'slides.md')
     writeFileSync(entryFile, '# Hello\n')
 
+    const aliasDir = join(base, 'alias-slide')
+    symlinkSync(projectDir, aliasDir, 'junction')
+
     const lowerEntry = join(base, 'codingslide01', 'slides.md')
     const targetEntry = existsSync(lowerEntry)
       ? lowerEntry
-      : entryFile
+      : join(aliasDir, 'slides.md')
 
     const resolvedEntry = await resolveEntry(targetEntry)
     expect(resolvedEntry).toBe(canonicalPath(entryFile))
@@ -61,7 +72,7 @@ describe('resolveEntry and getRoots with mixed-case directories', () => {
 })
 
 describe('createComponentsPlugin', () => {
-  it('resolves builtin and user components even when roots have non-canonical casing', async () => {
+  it('resolves builtin and user components even when roots are non-canonical', async () => {
     const base = makeTempDir('slidev-components-')
     const projectDir = join(base, 'CodingSlide01')
     const clientDir = join(projectDir, 'client')
@@ -75,10 +86,13 @@ describe('createComponentsPlugin', () => {
     writeFileSync(join(userComponentsDir, 'Counter.vue'), '<template><span /></template>\n')
 
     const canonicalProject = canonicalPath(projectDir)
+    const aliasDir = join(base, 'alias-slide')
+    symlinkSync(projectDir, aliasDir, 'junction')
+
     const lowerProject = join(base, 'codingslide01')
     const inputProject = existsSync(lowerProject)
       ? lowerProject
-      : projectDir
+      : aliasDir
     const inputClient = join(inputProject, 'client')
 
     const plugin = createComponentsPlugin(
