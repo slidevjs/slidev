@@ -21,12 +21,12 @@ const color = computed(() => {
 
 <template>
   <div
-    class="group flex items-center justify-center pl-4 select-none"
+    class="group flex items-center justify-center pl-2 sm:pl-4 shrink-0 whitespace-nowrap select-none"
     :class="color"
   >
-    <div class="w-22px cursor-pointer">
+    <div class="w-22px cursor-pointer shrink-0">
       <div
-        class="group-hover:hidden text-2xl"
+        class="group-hover:hidden text-xl sm:text-2xl"
         :class="mode === 'countdown' ? 'i-carbon:timer' : 'i-carbon:time'"
       />
       <div class="group-not-hover:hidden flex flex-col items-center">
@@ -39,7 +39,7 @@ const color = computed(() => {
         </div>
       </div>
     </div>
-    <div class="text-3xl px-3 my-auto font-mono">
+    <div class="timer-digits px-1.5 sm:px-3 my-auto font-mono tabular-nums whitespace-nowrap">
       <template v-if="timer.h">
         <span>{{ timer.h }}</span>
         <span op50>:</span>
@@ -50,3 +50,9 @@ const color = computed(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.timer-digits {
+  font-size: clamp(1.125rem, 3vw, 1.875rem);
+}
+</style>
