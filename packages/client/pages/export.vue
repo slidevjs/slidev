@@ -3,7 +3,7 @@ import type { ScreenshotSession } from '../logic/screenshot'
 import { sleep } from '@antfu/utils'
 import { getExportClickSteps, parseRangeString, resolveSlideExport } from '@slidev/parser/utils'
 import { useHead } from '@unhead/vue'
-import { provideLocal, useElementSize, useStyleTag, watchDebounced } from '@vueuse/core'
+import { provideLocal, useDebounceFn, useElementSize, useStyleTag } from '@vueuse/core'
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDarkMode } from '../composables/useDarkMode'
@@ -57,6 +57,11 @@ function doPrint() {
   setTimeout(window.print, 100)
 }
 
+const updatePrintRange = useDebounceFn(() => {
+  printRange.value = parseRangeString(slides.value.length, rangesRaw.value)
+}, 300)
+watch([slides, rangesRaw], updatePrintRange, { flush: 'sync' })
+
 function shouldCaptureClick() {
   if (!printRange.value.includes(currentSlideNo.value))
     return false
@@ -75,6 +80,7 @@ async function capturePngs() {
     screenshotSession.value.dispose()
     screenshotSession.value = null
   }
+  updatePrintRange.flush()
   if (capturedImages.value)
     return capturedImages.value
   try {
@@ -207,12 +213,7 @@ watch(
     isPrintWithClicks,
   ],
   () => capturedImages.value = null,
-)
-
-watchDebounced(
-  [slides, rangesRaw],
-  () => printRange.value = parseRangeString(slides.value.length, rangesRaw.value),
-  { debounce: 300 },
+  { flush: 'sync' },
 )
 
 // clear captured images when HMR

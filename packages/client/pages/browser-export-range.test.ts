@@ -62,6 +62,7 @@ interface Frame { slideIndex: number, clickIndex: number, dataUrl: string }
 interface Slide { clicks?: number, clicksStart?: number, export?: unknown, measuredClicks?: number }
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.clearAllMocks()
   vi.unstubAllGlobals()
 })
@@ -94,7 +95,7 @@ async function exporter(range: number[], withClicks = false, deck: Slide[] = [
   })
   await router.push('/export')
   let nav!: ReturnType<typeof useNav>
-  let capturePngs!: () => Promise<Frame[]>
+  let page!: { capturePngs: () => Promise<Frame[]>, rangesRaw: string }
   vi.mocked(startScreenshotSession).mockResolvedValue({
     isActive: computed(() => true),
     screenshot: () => `${nav.currentSlideNo.value}:${nav.clicks.value}`,
@@ -104,8 +105,8 @@ async function exporter(range: number[], withClicks = false, deck: Slide[] = [
   // Exercise the page's setup, navigation and cache watchers without a DOM.
   const app = renderer.createApp({
     ...ExportPage,
-    render(_ctx: unknown, _cache: unknown, _props: unknown, setup: { capturePngs: typeof capturePngs }) {
-      capturePngs = setup.capturePngs
+    render(_ctx: unknown, _cache: unknown, _props: unknown, setup: typeof page) {
+      page = setup
       return null
     },
     created() {
@@ -128,7 +129,12 @@ async function exporter(range: number[], withClicks = false, deck: Slide[] = [
   })
   app.mount({})
   onTestFinished(() => app.unmount())
-  return { capturePngs, printRange: nav.printRange, isPrintWithClicks: nav.isPrintWithClicks }
+  return {
+    capturePngs: page.capturePngs,
+    setRange: (value: string) => { page.rangesRaw = value },
+    printRange: nav.printRange,
+    isPrintWithClicks: nav.isPrintWithClicks,
+  }
 }
 
 describe('browser export capture', () => {
@@ -164,6 +170,22 @@ describe('browser export capture', () => {
     isPrintWithClicks.value = true
     await nextTick()
     expect((await capturePngs()).map(f => f.dataUrl)).toEqual(['2:0', '2:1', '2:2'])
+  })
+
+  it('applies pending range input before reusing captured images', async () => {
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout'],
+    })
+    const { capturePngs, setRange } = await exporter([1, 2, 3])
+    expect((await capturePngs()).map(f => f.dataUrl)).toEqual(['1:0', '2:2', '3:0'])
+
+    setRange('2-3')
+    expect((await capturePngs()).map(f => f.dataUrl)).toEqual(['2:2', '3:0'])
+
+    // The pending debounce must not invalidate the fresh capture later.
+    await vi.advanceTimersByTimeAsync(300)
+    expect((await capturePngs()).map(f => f.dataUrl)).toEqual(['2:2', '3:0'])
+    expect(startScreenshotSession).toHaveBeenCalledTimes(2)
   })
 
   it('respects slide exclusions, explicit steps and nonzero starts', async () => {
