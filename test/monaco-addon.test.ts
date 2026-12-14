@@ -1,6 +1,7 @@
 import type { PluginOption } from 'vite'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
+import { plantUmlTransformer } from '@slidev/addon-plantuml'
 import { join } from 'pathe'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -20,7 +21,7 @@ function collectPluginNames(plugins: PluginOption[]): string[] {
   return names
 }
 
-describe('auto-detected @slidev/addon-monaco integration', () => {
+describe('auto-detected built-in addons integration', () => {
   const tempDirs: string[] = []
 
   afterEach(async () => {
@@ -32,7 +33,7 @@ describe('auto-detected @slidev/addon-monaco integration', () => {
     // `getRoots()` memoizes per module instance, so reload the node entrypoint per temp deck
     vi.resetModules()
     const { resolveOptions, ViteSlidevPlugin } = await import('../packages/slidev/node/index')
-    const dir = await mkdtemp(join(tmpdir(), 'slidev-monaco-addon-'))
+    const dir = await mkdtemp(join(tmpdir(), 'slidev-builtin-addons-'))
     tempDirs.push(dir)
     const entry = join(dir, 'slides.md')
     await writeFile(entry, markdown)
@@ -44,12 +45,13 @@ describe('auto-detected @slidev/addon-monaco integration', () => {
     }
   }
 
-  it('does not load @slidev/addon-monaco when slides have no Monaco usage', async () => {
+  it('loads zero built-in addons when slides have no Monaco, Mermaid, PlantUML, or KaTeX usage', async () => {
     const { options, pluginNames } = await resolveDeck('---\ntheme: none\n---\n\n# Plain Slide\n\n```ts\nconst a = 1\n```\n')
 
     expect(options.builtinAddons).toEqual([])
     expect(options.addonRoots).toEqual([])
-    expect(pluginNames.filter(n => n.includes('monaco'))).toEqual([])
+    expect(pluginNames.filter(n => n.includes('monaco') || n.includes('mermaid'))).toEqual([])
+    expect(options.utils.indexHtml).not.toContain('mermaid-rendering-container')
     expect(options.utils.hmrVirtualModules?.size).toBe(0)
     expect(options.utils.shikiBundledLangs).toEqual([])
   })
@@ -77,5 +79,42 @@ describe('auto-detected @slidev/addon-monaco integration', () => {
     expect(options.builtinAddons).toEqual([])
     expect(options.addonRoots).toEqual([])
     expect(pluginNames.filter(n => n.includes('monaco'))).toEqual([])
+  })
+
+  it('auto-activates @slidev/addon-mermaid and injects #mermaid-rendering-container via addon index.html', async () => {
+    const { options, pluginNames } = await resolveDeck('---\ntheme: none\n---\n\n```mermaid\ngraph TD\n  A --> B\n```\n')
+
+    expect(options.builtinAddons).toEqual(['mermaid'])
+    expect(options.addonRoots.some(r => r.endsWith('addon-mermaid'))).toBe(true)
+    expect(pluginNames).toContain('slidev:addon-mermaid-config')
+    expect(options.utils.indexHtml).toContain('id="mermaid-rendering-container"')
+  })
+
+  it('auto-activates @slidev/addon-plantuml when slides contain a plantuml block', async () => {
+    const { options } = await resolveDeck('---\ntheme: none\nplantUmlServer: https://puml.example.com\n---\n\n```plantuml\n@startuml\nAlice -> Bob\n@enduml\n```\n')
+
+    expect(options.builtinAddons).toEqual(['plantuml'])
+    expect(options.addonRoots.some(r => r.endsWith('addon-plantuml'))).toBe(true)
+
+    const rendered = await plantUmlTransformer({
+      info: 'plantuml {scale: 0.8}',
+      code: '@startuml\nAlice -> Bob\n@enduml\n',
+      fence: 3,
+      slide: null,
+      options,
+      renderHighlighted: () => '',
+    })
+    expect(rendered).toContain('<PlantUml v-bind="{scale: 0.8}" code="')
+    expect(rendered).toContain('server="https://puml.example.com"')
+  })
+
+  it('auto-activates @slidev/addon-katex for math syntax (including speaker notes) and suppresses it when katex: false', async () => {
+    const active = await resolveDeck('---\ntheme: none\n---\n\nInline $x^2$ math\n\n<!--\nNote math $y^2$\n-->\n')
+    expect(active.options.builtinAddons).toEqual(['katex'])
+    expect(active.options.addonRoots.some(r => r.endsWith('addon-katex'))).toBe(true)
+
+    const disabled = await resolveDeck('---\ntheme: none\nkatex: false\n---\n\nInline $x^2$ math\n')
+    expect(disabled.options.builtinAddons).toEqual([])
+    expect(disabled.options.addonRoots).toEqual([])
   })
 })

@@ -1,4 +1,4 @@
-import type { SlidevConfig, SlidevDetectedFeatures } from '@slidev/types'
+import type { SlideInfo, SlidevConfig, SlidevDetectedFeatures } from '@slidev/types'
 import type { BuiltinAddonContext } from './addons'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -18,6 +18,7 @@ function makeContext(overrides: {
   mode?: 'dev' | 'build' | 'export'
   setupRoots?: string[]
   userPkgJson?: Record<string, any>
+  slides?: SlideInfo[]
 } = {}): BuiltinAddonContext {
   return {
     config: {
@@ -36,7 +37,17 @@ function makeContext(overrides: {
     mode: overrides.mode ?? 'dev',
     setupRoots: overrides.setupRoots ?? [],
     userPkgJson: overrides.userPkgJson,
+    slides: overrides.slides,
   }
+}
+
+function makeSlides(raw: string): SlideInfo[] {
+  return [
+    {
+      content: raw,
+      source: { raw },
+    } as unknown as SlideInfo,
+  ]
 }
 
 describe('detectBuiltinAddons (monaco)', () => {
@@ -181,6 +192,118 @@ describe('detectBuiltinAddons (monaco)', () => {
       },
       mode: 'build',
     })).map(a => a.id)).toEqual(['monaco'])
+  })
+})
+
+describe('detectBuiltinAddons (mermaid, plantuml, katex)', () => {
+  const tempDirs: string[] = []
+
+  afterEach(async () => {
+    for (const dir of tempDirs.splice(0))
+      await rm(dir, { recursive: true, force: true })
+  })
+
+  it.each([
+    ['mermaid fence', '```mermaid\ngraph TD\n  A --> B\n```'],
+    ['indented mermaid fence', '  ```mermaid {scale: 0.5}\ngraph TD\n```'],
+    ['tilde mermaid fence', '~~~mermaid\ngraph TD\n~~~'],
+    ['<Mermaid> tag', '<Mermaid code-lz="abc" />'],
+  ])('activates mermaid when slides contain %s', (_, md) => {
+    const features = detectFeatures(md)
+    expect(features.mermaid).toBe(true)
+    const active = detectBuiltinAddons(makeContext({ features }))
+    expect(active.map(a => a.id)).toEqual(['mermaid'])
+  })
+
+  it.each([
+    'setup/mermaid.ts',
+    'setup/mermaid-renderer.ts',
+  ])('activates mermaid when user provides %s', async (relPath) => {
+    const dir = await mkdtemp(join(tmpdir(), 'slidev-addon-mermaid-'))
+    tempDirs.push(dir)
+    await mkdir(join(dir, 'setup'), { recursive: true })
+    await writeFile(join(dir, relPath), 'export default () => ({})\n')
+
+    expect(detectBuiltinAddons(makeContext({
+      setupRoots: [dir],
+    })).map(a => a.id)).toEqual(['mermaid'])
+  })
+
+  it('activates mermaid when explicitly listed in addons', () => {
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['mermaid'],
+      },
+    })).map(a => a.id)).toEqual(['mermaid'])
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['@slidev/addon-mermaid'],
+      },
+    })).map(a => a.id)).toEqual(['mermaid'])
+  })
+
+  it.each([
+    ['plantuml fence', '```plantuml\n@startuml\nA -> B\n@enduml\n```'],
+    ['indented plantuml fence', '  ```plantuml {scale: 0.5}\n@startuml\n```'],
+    ['<PlantUml> tag', '<PlantUml code="abc" server="https://example.com" />'],
+  ])('activates plantuml when slides contain %s', (_, md) => {
+    const active = detectBuiltinAddons(makeContext({
+      slides: makeSlides(md),
+    }))
+    expect(active.map(a => a.id)).toEqual(['plantuml'])
+  })
+
+  it('activates plantuml when explicitly listed in addons', () => {
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['plantuml'],
+      },
+    })).map(a => a.id)).toEqual(['plantuml'])
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['@slidev/addon-plantuml'],
+      },
+    })).map(a => a.id)).toEqual(['plantuml'])
+  })
+
+  it.each([
+    ['inline math', 'Inline $x^2$ math'],
+    ['block math', '$$\nx^2\n$$'],
+    ['speaker note math', '# Slide\n\n<!--\n$x^2$\n-->'],
+  ])('activates katex when slides contain %s', (_, md) => {
+    const features = detectFeatures(md)
+    expect(features.katex).toBe(true)
+    const active = detectBuiltinAddons(makeContext({ features }))
+    expect(active.map(a => a.id)).toEqual(['katex'])
+  })
+
+  it('activates katex for <KaTexBlockWrapper>, explicit headmatter, addons, and setup/katex.ts', async () => {
+    expect(detectBuiltinAddons(makeContext({
+      slides: makeSlides('<KaTexBlockWrapper />'),
+    })).map(a => a.id)).toEqual(['katex'])
+    expect(detectBuiltinAddons(makeContext({
+      headmatter: { katex: true },
+    })).map(a => a.id)).toEqual(['katex'])
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['katex'],
+      },
+    })).map(a => a.id)).toEqual(['katex'])
+
+    const dir = await mkdtemp(join(tmpdir(), 'slidev-addon-katex-'))
+    tempDirs.push(dir)
+    await mkdir(join(dir, 'setup'), { recursive: true })
+    await writeFile(join(dir, 'setup/katex.ts'), 'export default () => ({})\n')
+    expect(detectBuiltinAddons(makeContext({
+      setupRoots: [dir],
+    })).map(a => a.id)).toEqual(['katex'])
+  })
+
+  it('suppresses katex when headmatter sets katex: false', () => {
+    expect(detectBuiltinAddons(makeContext({
+      headmatter: { katex: false },
+      features: { katex: true },
+    }))).toEqual([])
   })
 })
 
