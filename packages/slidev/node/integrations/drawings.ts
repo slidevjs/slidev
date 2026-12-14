@@ -44,36 +44,43 @@ export async function loadDrawings(options: ResolvedSlidevOptions) {
     if (Number.isNaN(num))
       return
     const content = await fs.readFile(path, 'utf8')
-    const lines = content.split(/\n/g)
+    const lines = content.trim().split(/\r?\n/g)
     obj[num.toString()] = lines.slice(1, -1).join('\n')
   }))
 
   return obj
 }
 
-export async function writeDrawings(options: ResolvedSlidevOptions, drawing: Record<string, string>) {
+export async function writeDrawings(options: ResolvedSlidevOptions, drawing: Record<string, string | undefined>) {
   const dir = resolveDrawingsDir(options)
   if (!dir)
     return
+
+  const entries = Object.entries(drawing).filter(([key]) => {
+    if (!isSafeDrawingKey(dir, key)) {
+      console.warn(`[slidev] Ignoring drawing with unsafe key: ${key}`)
+      return false
+    }
+    return true
+  })
+
+  if (entries.some(([, value]) => value?.trim()))
+    await fs.mkdir(dir, { recursive: true })
 
   const width = options.data.config.canvasWidth
   const height = Math.round(width / options.data.config.aspectRatio)
   const SVG_HEAD = `<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">`
 
-  await fs.mkdir(dir, { recursive: true })
-
   return Promise.all(
-    Object.entries(drawing).map(async ([key, value]) => {
-      if (!value)
-        return
-
-      if (!isSafeDrawingKey(dir, key)) {
-        console.warn(`[slidev] Ignoring drawing with unsafe key: ${key}`)
+    entries.map(async ([key, value]) => {
+      const filePath = join(dir, `${key}.svg`)
+      if (!value?.trim()) {
+        await fs.rm(filePath, { force: true })
         return
       }
 
       const svg = `${SVG_HEAD}\n${value}\n</svg>`
-      await fs.writeFile(join(dir, `${key}.svg`), svg, 'utf-8')
+      await fs.writeFile(filePath, svg, 'utf-8')
     }),
   )
 }
