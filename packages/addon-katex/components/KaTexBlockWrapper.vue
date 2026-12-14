@@ -21,12 +21,11 @@ Learn more: https://sli.dev/guide/syntax.html#latex-line-highlighting
 
 <script setup lang="ts">
 import type { PropType } from 'vue'
+import { useSlideContext } from '@slidev/client'
+import { CLASS_VCLICK_HIDDEN, CLASS_VCLICK_TARGET, CLICKS_MAX } from '@slidev/client/constants.ts'
 import { parseRangeString } from '@slidev/parser/utils'
 import { computed, onMounted, onUnmounted, ref, watchEffect } from 'vue'
-import { CLASS_VCLICK_HIDDEN, CLASS_VCLICK_TARGET, CLICKS_MAX } from '../constants'
-import { useSlideContext } from '../context'
-import { makeId } from '../logic/utils'
-import { collectKatexEquationLines } from './katex-lines'
+import { collectKatexEquationLines } from '../client/katex-lines'
 
 const props = defineProps({
   ranges: {
@@ -46,6 +45,14 @@ const props = defineProps({
     default: '+1',
   },
 })
+
+function makeId(length = 5) {
+  const result = []
+  const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+  for (let i = 0; i < length; i++)
+    result.push(characters.charAt(Math.floor(Math.random() * characters.length)))
+  return result.join('')
+}
 
 const { $clicksContext: clicks } = useSlideContext()
 const el = ref<HTMLDivElement>()

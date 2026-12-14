@@ -2,6 +2,15 @@ import type { Awaitable } from '@antfu/utils'
 import type MagicString from 'magic-string-stack'
 import type { ResolvedSlidevOptions } from './options'
 import type { SlideInfo } from './types'
+import type { SlidevPluginOptions } from './vite'
+
+export type MarkdownItInstance = Parameters<NonNullable<NonNullable<SlidevPluginOptions['markdown']>['markdownSetup']>>[0]
+
+export type MarkdownItPluginSetup = (
+  md: MarkdownItInstance,
+  options: ResolvedSlidevOptions,
+  context: { target: 'slide' | 'note' },
+) => Awaitable<void>
 
 export interface MarkdownTransformContext {
   /**

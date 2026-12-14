@@ -9,7 +9,7 @@ import { getThemeMeta, resolveTheme } from './integrations/themes'
 import { parser } from './parser'
 import { getRoots, resolveEntry, toAtFS } from './resolver'
 import setupIndexHtml from './setups/indexHtml'
-import setupKatex from './setups/katex'
+import { loadSetups } from './setups/load'
 import setupShiki from './setups/shiki'
 import { createAddonDepsConfig } from './vite/extendConfig'
 
@@ -98,6 +98,7 @@ export async function resolveOptions(
     mode,
     setupRoots: bootstrapSetupRoots,
     userPkgJson: rootsInfo.userPkgJson,
+    slides: loaded.slides,
   })
   const addonRoots = uniq([
     ...builtinAddonRoots,
@@ -169,15 +170,14 @@ export async function createDataUtils(resolved: Omit<ResolvedSlidevOptions, 'uti
   let _layouts_cache: Promise<Record<string, string>> | null = null
 
   const setupRoots = resolved.setupRoots ?? resolved.roots
-  const [shikiUtils, katexOptions, indexHtml] = await Promise.all([
+  const [shikiUtils, indexHtml] = await Promise.all([
     setupShiki(setupRoots),
-    setupKatex(setupRoots),
     setupIndexHtml(resolved),
   ])
 
   return {
     ...shikiUtils,
-    katexOptions,
+    katexOptions: null,
     indexHtml,
     define: getDefine(resolved),
     iconsResolvePath: [resolved.clientRoot, ...resolved.roots].reverse(),
@@ -185,6 +185,7 @@ export async function createDataUtils(resolved: Omit<ResolvedSlidevOptions, 'uti
     shikiBundledLangs: [],
     hmrVirtualModules: new Set<string>(),
     createAddonDepsConfig: addonConfig => createAddonDepsConfig(resolved, addonConfig),
+    loadSetups: (filename, args) => loadSetups(setupRoots, filename, args),
     getLayouts: () => {
       const now = Date.now()
       if (_layouts_cache && now - _layouts_cache_time < 2000)

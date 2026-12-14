@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { collectKatexEquationLines } from './katex-lines'
+import { collectKatexEquationLines } from '../client/katex-lines'
 
 function fakeElement(options: {
   parent?: Element | null

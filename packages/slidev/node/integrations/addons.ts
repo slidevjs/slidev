@@ -1,4 +1,4 @@
-import type { ResolvedSlidevOptions, SlidevConfig, SlidevDetectedFeatures } from '@slidev/types'
+import type { ResolvedSlidevOptions, SlideInfo, SlidevConfig, SlidevDetectedFeatures } from '@slidev/types'
 import fs from 'node:fs/promises'
 import { uniq } from '@antfu/utils'
 import { resolve } from 'pathe'
@@ -6,9 +6,8 @@ import { satisfies } from 'verkit'
 import { version } from '../../package.json'
 import { createResolver, getRoots, resolveSourceFiles } from '../resolver'
 
-export const OFFICIAL_ADDONS: Record<string, string> = {
-  monaco: '@slidev/addon-monaco',
-}
+const RE_PLANTUML = /^[ \t]*(?:`{3,}|~{3,})plantuml\b|<PlantUml\b/m
+const RE_KATEX_TAG = /<KaTexBlockWrapper\b/
 
 export interface BuiltinAddonContext {
   config: SlidevConfig
@@ -17,12 +16,13 @@ export interface BuiltinAddonContext {
   mode: ResolvedSlidevOptions['mode']
   setupRoots: string[]
   userPkgJson?: Record<string, any>
+  slides?: SlideInfo[]
 }
 
 export interface BuiltinAddonDefinition {
   id: string
   packageName: string
-  shouldActivate: (ctx: BuiltinAddonContext & { explicitAddons: string[] }) => boolean
+  shouldActivate: (ctx: BuiltinAddonContext & { isExplicit: boolean }) => boolean
 }
 
 function matchMode(setting: boolean | 'dev' | 'build' | undefined, mode: ResolvedSlidevOptions['mode']) {
@@ -31,6 +31,10 @@ function matchMode(setting: boolean | 'dev' | 'build' | undefined, mode: Resolve
 
 function hasSetupFile(roots: string[], name: string) {
   return resolveSourceFiles(roots, `setup/${name}`).length > 0
+}
+
+function hasSlideMatch(slides: SlideInfo[] | undefined, re: RegExp) {
+  return !!slides?.some(s => re.test(s.source?.raw ?? s.content ?? ''))
 }
 
 function collectExplicitAddons(config: SlidevConfig, userPkgJson?: Record<string, any>) {
@@ -48,28 +52,66 @@ export const BUILTIN_ADDONS: BuiltinAddonDefinition[] = [
   {
     id: 'monaco',
     packageName: '@slidev/addon-monaco',
-    shouldActivate({ config, headmatter, features, mode, setupRoots, explicitAddons }) {
+    shouldActivate({ config, headmatter, features, mode, setupRoots, isExplicit }) {
       if (!matchMode(config.monaco, mode))
         return false
-      if (features.monaco)
-        return true
-      if (headmatter.monaco !== undefined || (headmatter.config as Record<string, unknown> | undefined)?.monaco !== undefined)
-        return true
-      if (explicitAddons.includes('monaco') || explicitAddons.includes('@slidev/addon-monaco'))
-        return true
-      if (hasSetupFile(setupRoots, 'monaco') || hasSetupFile(setupRoots, 'code-runners'))
-        return true
-      return false
+      return Boolean(
+        features.monaco
+        || isExplicit
+        || headmatter.monaco !== undefined
+        || (headmatter.config as Record<string, unknown> | undefined)?.monaco !== undefined
+        || hasSetupFile(setupRoots, 'monaco')
+        || hasSetupFile(setupRoots, 'code-runners'),
+      )
+    },
+  },
+  {
+    id: 'mermaid',
+    packageName: '@slidev/addon-mermaid',
+    shouldActivate({ features, setupRoots, isExplicit }) {
+      return Boolean(
+        features.mermaid
+        || isExplicit
+        || hasSetupFile(setupRoots, 'mermaid')
+        || hasSetupFile(setupRoots, 'mermaid-renderer'),
+      )
+    },
+  },
+  {
+    id: 'plantuml',
+    packageName: '@slidev/addon-plantuml',
+    shouldActivate({ slides, isExplicit }) {
+      return isExplicit || hasSlideMatch(slides, RE_PLANTUML)
+    },
+  },
+  {
+    id: 'katex',
+    packageName: '@slidev/addon-katex',
+    shouldActivate({ headmatter, features, setupRoots, slides, isExplicit }) {
+      const katexConfig = headmatter.katex ?? (headmatter.config as Record<string, unknown> | undefined)?.katex
+      if (katexConfig === false)
+        return false
+      return Boolean(
+        features.katex
+        || isExplicit
+        || katexConfig !== undefined
+        || hasSlideMatch(slides, RE_KATEX_TAG)
+        || hasSetupFile(setupRoots, 'katex'),
+      )
     },
   },
 ]
 
+export const OFFICIAL_ADDONS: Record<string, string> = Object.fromEntries(
+  BUILTIN_ADDONS.map(a => [a.id, a.packageName]),
+)
+
 export function detectBuiltinAddons(ctx: BuiltinAddonContext): BuiltinAddonDefinition[] {
-  const enriched = {
+  const explicitAddons = collectExplicitAddons(ctx.config, ctx.userPkgJson)
+  return BUILTIN_ADDONS.filter(addon => addon.shouldActivate({
     ...ctx,
-    explicitAddons: collectExplicitAddons(ctx.config, ctx.userPkgJson),
-  }
-  return BUILTIN_ADDONS.filter(addon => addon.shouldActivate(enriched))
+    isExplicit: explicitAddons.includes(addon.id) || explicitAddons.includes(addon.packageName),
+  }))
 }
 
 export async function resolveAddons(addonsInConfig: string[]) {

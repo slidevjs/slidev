@@ -12,9 +12,21 @@ for rendering output.
 import type { KatexOptions } from 'katex'
 import type { MarkdownExit, RuleBlock, Token } from 'markdown-exit'
 import katex from 'katex'
-import { escapeVueInCode, normalizeRangeStr } from './utils'
 
 const RE_KATEX_BLOCK_INFO = /^\{(\s*(?:all|none|hide|\*|\d+(?:-\d*)?)(?:\s*[,;|]\s*(?:all|none|hide|\*|\d+(?:-\d*)?))*\s*)\}(?:\s*(\{[^}]*\}))?$/
+
+function normalizeRangeStr(rangeStr = '') {
+  return !rangeStr.trim()
+    ? []
+    : rangeStr.trim().split(/\|/g).map(i => i.trim())
+}
+
+/**
+ * Escape `{{` in code block to prevent Vue interpret it, #99, #1316
+ */
+function escapeVueInCode(md: string) {
+  return md.replace(/\{\{/g, '&lbrace;&lbrace;')
+}
 
 // Test if potential opening or closing delimiter
 // Assumes that there is a "$" at state.src[pos]

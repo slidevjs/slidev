@@ -38,9 +38,6 @@ vi.mock('./resolver', () => ({
 vi.mock('./setups/indexHtml', () => ({
   default: vi.fn().mockResolvedValue(''),
 }))
-vi.mock('./setups/katex', () => ({
-  default: vi.fn().mockResolvedValue({}),
-}))
 vi.mock('./setups/shiki', () => ({
   default: vi.fn().mockResolvedValue({}),
 }))

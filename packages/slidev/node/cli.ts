@@ -217,10 +217,11 @@ cli.command(
               mode: 'dev',
               setupRoots: options.setupRoots ?? options.roots,
               userPkgJson: options.userPkgJson,
+              slides: newData.slides,
             }).map(a => a.id)
             const prevBuiltinAddons = options.builtinAddons ?? []
 
-            if ((newData.features.katex && !oldData.features.katex) || newBuiltinAddons.some(id => !prevBuiltinAddons.includes(id))) {
+            if (newBuiltinAddons.some(id => !prevBuiltinAddons.includes(id))) {
               console.log(yellow('\n  restarting on feature change\n'))
               restartServer()
               return false

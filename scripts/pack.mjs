@@ -8,7 +8,10 @@ const PKG_ROOT = resolve(WORKSPACE_ROOT, argv._[0])
 const packages = {
   'types': './packages/types',
   'parser': './packages/parser',
+  'addon-katex': './packages/addon-katex',
+  'addon-mermaid': './packages/addon-mermaid',
   'addon-monaco': './packages/addon-monaco',
+  'addon-plantuml': './packages/addon-plantuml',
   'cli': './packages/slidev',
   'client': './packages/client',
   'create-app': './packages/create-app',

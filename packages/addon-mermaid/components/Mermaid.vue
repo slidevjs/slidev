@@ -13,10 +13,10 @@ pie
 -->
 
 <script setup lang="ts">
+import { useDarkMode } from '@slidev/client'
 import { getCurrentInstance, ref, watch, watchEffect } from 'vue'
-import ShadowRoot from '../internals/ShadowRoot.vue'
-import { isDark } from '../logic/dark'
-import { renderMermaid } from '../modules/mermaid'
+import { renderMermaid } from '../client/mermaid'
+import ShadowRoot from '../client/ShadowRoot.vue'
 
 const props = defineProps<{
   codeLz: string
@@ -24,6 +24,7 @@ const props = defineProps<{
   theme?: string
 }>()
 
+const { isDark } = useDarkMode()
 const vm = getCurrentInstance()
 const el = ref<ShadowRoot>()
 const error = ref<string | null>(null)

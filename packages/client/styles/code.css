@@ -139,10 +139,3 @@ html:not(.dark) .shiki span {
 .slidev-layout :not(pre) > code:before {
   margin-right: -0.08em;
 }
-
-/* Revert CSS reset for KaTex */
-.katex,
-.katex :after,
-.katex :before {
-  border-color: currentColor;
-}

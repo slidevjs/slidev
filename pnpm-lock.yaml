@@ -963,6 +963,50 @@ importers:
         specifier: workspace:*
         version: link:../../../packages/types
 
+  packages/addon-katex:
+    dependencies:
+      '@slidev/parser':
+        specifier: workspace:*
+        version: link:../parser
+      '@slidev/types':
+        specifier: workspace:*
+        version: link:../types
+      katex:
+        specifier: catalog:frontend
+        version: 0.19.1
+      vue:
+        specifier: catalog:frontend
+        version: 3.5.47(typescript@6.0.3)
+    devDependencies:
+      '@types/katex':
+        specifier: catalog:types
+        version: 0.16.8
+      markdown-exit:
+        specifier: ^2.1.3
+        version: 2.1.3
+
+  packages/addon-mermaid:
+    dependencies:
+      '@antfu/utils':
+        specifier: catalog:frontend
+        version: 9.3.0
+      '@slidev/types':
+        specifier: workspace:*
+        version: link:../types
+      lz-string:
+        specifier: catalog:frontend
+        version: 1.5.0
+      mermaid:
+        specifier: catalog:frontend
+        version: 12.4.1
+      vue:
+        specifier: catalog:frontend
+        version: 3.5.47(typescript@6.0.3)
+    devDependencies:
+      vite:
+        specifier: catalog:prod
+        version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1)
+
   packages/addon-monaco:
     dependencies:
       '@antfu/utils':
@@ -1011,6 +1055,22 @@ importers:
       vite:
         specifier: catalog:prod
         version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1)
+
+  packages/addon-plantuml:
+    dependencies:
+      '@slidev/types':
+        specifier: workspace:*
+        version: link:../types
+      plantuml-encoder:
+        specifier: catalog:frontend
+        version: 1.4.0
+      vue:
+        specifier: catalog:frontend
+        version: 3.5.47(typescript@6.0.3)
+    devDependencies:
+      '@types/plantuml-encoder':
+        specifier: catalog:types
+        version: 1.4.2
 
   packages/client:
     dependencies:
@@ -1089,18 +1149,12 @@ importers:
       fuse.js:
         specifier: catalog:frontend
         version: 7.5.0
-      katex:
-        specifier: catalog:frontend
-        version: 0.19.1
       lz-string:
         specifier: catalog:frontend
         version: 1.5.0
       markdown-it-github-alerts:
         specifier: catalog:prod
         version: 1.0.1(markdown-it@15.0.3)
-      mermaid:
-        specifier: catalog:frontend
-        version: 12.4.1
       nanotar:
         specifier: catalog:frontend
         version: 0.3.0
@@ -1226,9 +1280,18 @@ importers:
       '@shikijs/vitepress-twoslash':
         specifier: catalog:prod
         version: 4.6.1(@nuxt/kit@3.21.11)(supports-color@5.5.0)(typescript@6.0.3)
+      '@slidev/addon-katex':
+        specifier: workspace:*
+        version: link:../addon-katex
+      '@slidev/addon-mermaid':
+        specifier: workspace:*
+        version: link:../addon-mermaid
       '@slidev/addon-monaco':
         specifier: workspace:*
         version: link:../addon-monaco
+      '@slidev/addon-plantuml':
+        specifier: workspace:*
+        version: link:../addon-plantuml
       '@slidev/client':
         specifier: workspace:*
         version: link:../client
@@ -1280,9 +1343,6 @@ importers:
       jiti:
         specifier: catalog:prod
         version: 2.7.0
-      katex:
-        specifier: catalog:frontend
-        version: 0.19.1
       lz-string:
         specifier: catalog:frontend
         version: 1.5.0
@@ -1319,9 +1379,6 @@ importers:
       picomatch:
         specifier: catalog:prod
         version: 4.0.7
-      plantuml-encoder:
-        specifier: catalog:frontend
-        version: 1.4.0
       playwright-chromium:
         specifier: ^1.10.0
         version: 1.66.0
@@ -1416,9 +1473,6 @@ importers:
       '@types/picomatch':
         specifier: catalog:types
         version: 4.0.3
-      '@types/plantuml-encoder':
-        specifier: catalog:types
-        version: 1.4.2
       jszip:
         specifier: catalog:dev
         version: 3.10.2

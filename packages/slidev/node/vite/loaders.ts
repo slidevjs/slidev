@@ -7,7 +7,7 @@ import equal from 'fast-deep-equal'
 import MarkdownExit from 'markdown-exit'
 import YAML from 'yaml'
 import { createDataUtils } from '../options'
-import MarkdownItKatex from '../syntax/katex'
+import setupTransformers from '../setups/transformers'
 import markdownItLink from '../syntax/link'
 import { applyNotesAutoRuby, createMakeAbsoluteImportGlob, getBodyJson, updateFrontmatterPatch } from '../utils'
 import { templates } from '../virtual'
@@ -28,13 +28,25 @@ export function createSlidesLoader(
 ): Plugin {
   const { data, mode, utils, withoutNotes } = options
 
-  const notesMd = MarkdownExit({
-    html: true,
-    highlight: createNoteHighlight(utils.shiki, utils.shikiOptions),
-  })
-  notesMd.use(markdownItLink)
-  if (data.features.katex)
-    notesMd.use(MarkdownItKatex, utils.katexOptions)
+  let notesMdPromise: Promise<MarkdownExit> | undefined
+  function getNotesMd() {
+    if (!notesMdPromise) {
+      notesMdPromise = (async () => {
+        const md = MarkdownExit({
+          html: true,
+          highlight: createNoteHighlight(utils.shiki, utils.shikiOptions),
+        })
+        md.use(markdownItLink)
+        const extras = await setupTransformers(options.setupRoots ?? options.roots ?? [])
+        for (const plugin of extras.markdown ?? []) {
+          if (plugin)
+            await plugin(md, options, { target: 'note' })
+        }
+        return md
+      })()
+    }
+    return notesMdPromise
+  }
 
   const hmrSlidesIndexes = new Set<number>()
   let server: ViteDevServer | undefined
@@ -477,6 +489,7 @@ export function createSlidesLoader(
         return `<span class="slidev-note-click-mark" data-clicks="${clickCount}"></span>`
       })
 
+    const notesMd = await getNotesMd()
     return notesMd.renderAsync(applyNotesAutoRuby(md, notesAutoRuby))
   }
 

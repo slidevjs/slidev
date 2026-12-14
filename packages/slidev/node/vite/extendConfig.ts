@@ -47,7 +47,6 @@ const EXCLUDE_GLOBAL = [
   'drauu',
   'floating-vue',
   'fuse.js',
-  'mermaid',
   'shiki',
   'shiki/core',
   'vue-demi',

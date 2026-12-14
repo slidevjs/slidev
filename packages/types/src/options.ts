@@ -131,6 +131,13 @@ export interface ResolvedSlidevUtils {
    * Build Vite `optimizeDeps` and global-install `resolve.alias` config for an addon's dependencies.
    */
   createAddonDepsConfig?: (config: AddonDepsConfigOptions) => Promise<UserConfig>
+  /**
+   * Load Node-side `setup/<filename>.{mjs,js,mts,ts}` hooks across `setupRoots`.
+   */
+  loadSetups?: <F extends (...args: any) => any>(
+    filename: string,
+    args: Parameters<F>,
+  ) => Promise<Awaited<ReturnType<F>>[]>
 }
 
 export interface SlidevServerOptions {

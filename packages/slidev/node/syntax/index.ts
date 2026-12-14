@@ -1,4 +1,4 @@
-import type { CodeblockTransformer, ResolvedSlidevOptions } from '@slidev/types'
+import type { CodeblockTransformer, MarkdownItPluginSetup, ResolvedSlidevOptions } from '@slidev/types'
 import type MagicString from 'magic-string'
 import type MarkdownExit from 'markdown-exit'
 import MarkdownItComark from '@comark/markdown-it'
@@ -9,7 +9,6 @@ import MarkdownItGitHubAlerts from 'markdown-it-github-alerts'
 import { MarkdownItCodeblocks } from './codeblock'
 import MarkdownItVDrag from './drag'
 import MarkdownItEscapeInlineCode from './escape-code'
-import MarkdownItKatex from './katex'
 import MarkdownItLink from './link'
 import MarkdownItStyleScoped from './scoped'
 import MarkdownItShiki from './shiki'
@@ -24,8 +23,9 @@ export async function useMarkdownItPlugins(
   options: ResolvedSlidevOptions,
   markdownTransformMap: Map<string, MagicString>,
   codeblockTransformers: (CodeblockTransformer | false)[],
+  markdownPlugins: (MarkdownItPluginSetup | false)[] = [],
 ) {
-  const { data: { features, config }, utils: { katexOptions } } = options
+  const { data: { config } } = options
 
   md.use(MarkdownItSnippet, options)
   md.use(await MarkdownItShiki(options))
@@ -35,8 +35,10 @@ export async function useMarkdownItPlugins(
   md.use(MarkdownItEscapeInlineCode)
   md.use(MarkdownItFootnote)
   md.use(MarkdownItTaskList, { enabled: true, lineNumber: true, label: true })
-  if (features.katex)
-    md.use(MarkdownItKatex, katexOptions)
+  for (const plugin of markdownPlugins) {
+    if (plugin)
+      await plugin(md, options, { target: 'slide' })
+  }
   md.use(MarkdownItVDrag, markdownTransformMap)
   md.use(MarkdownItSlotSugar)
   if (config.comark || config.mdc) {

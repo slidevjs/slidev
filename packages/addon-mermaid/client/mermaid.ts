@@ -3,11 +3,19 @@ import { clearUndefined } from '@antfu/utils'
 import lz from 'lz-string'
 import mermaid from 'mermaid/dist/mermaid.esm.mjs'
 import mermaidRenderers from '#slidev/setups/mermaid-renderer'
-import { makeId } from '../logic/utils'
-import setupMermaid from '../setup/mermaid'
+import setupMermaid from './setup-mermaid'
 
 mermaid.startOnLoad = false
 mermaid.initialize({ startOnLoad: false })
+
+function makeId(length = 5) {
+  const result = []
+  const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+  const charactersLength = characters.length
+  for (let i = 0; i < length; i++)
+    result.push(characters.charAt(Math.floor(Math.random() * charactersLength)))
+  return result.join('')
+}
 
 const cache = new Map<string, string>()
 let containerElement: Element | undefined

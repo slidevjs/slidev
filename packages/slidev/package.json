@@ -66,7 +66,10 @@
     "@shikijs/markdown-it": "catalog:frontend",
     "@shikijs/twoslash": "catalog:prod",
     "@shikijs/vitepress-twoslash": "catalog:prod",
+    "@slidev/addon-katex": "workspace:*",
+    "@slidev/addon-mermaid": "workspace:*",
     "@slidev/addon-monaco": "workspace:*",
+    "@slidev/addon-plantuml": "workspace:*",
     "@slidev/client": "workspace:*",
     "@slidev/parser": "workspace:*",
     "@slidev/types": "workspace:*",
@@ -84,7 +87,6 @@
     "global-directory": "catalog:prod",
     "is-installed-globally": "catalog:prod",
     "jiti": "catalog:prod",
-    "katex": "catalog:frontend",
     "lz-string": "catalog:frontend",
     "magic-string": "catalog:prod",
     "magic-string-stack": "catalog:prod",
@@ -97,7 +99,6 @@
     "pathe": "catalog:prod",
     "pdf-lib": "catalog:prod",
     "picomatch": "catalog:prod",
-    "plantuml-encoder": "catalog:frontend",
     "postcss-nested": "catalog:prod",
     "pptxgenjs": "catalog:prod",
     "prompts": "catalog:prod",
@@ -129,7 +130,6 @@
   "devDependencies": {
     "@hedgedoc/markdown-it-plugins": "catalog:prod",
     "@types/picomatch": "catalog:types",
-    "@types/plantuml-encoder": "catalog:types",
     "jszip": "catalog:dev"
   }
 }

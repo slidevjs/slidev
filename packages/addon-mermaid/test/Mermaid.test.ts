@@ -58,10 +58,10 @@ vi.mock('#slidev/setups/mermaid-renderer', () => ({
   },
 }))
 
-vi.mock('../logic/dark', () => ({
-  get isDark() {
-    return mocks.isDark
-  },
+vi.mock('@slidev/client', () => ({
+  useDarkMode: () => ({
+    isDark: mocks.isDark,
+  }),
 }))
 
 async function flushAsyncRender() {
@@ -95,7 +95,7 @@ describe('mermaid theme precedence', () => {
   })
 
   async function mountMermaid(props: Record<string, any> = {}) {
-    const Mermaid = (await import('./Mermaid.vue')).default
+    const Mermaid = (await import('../components/Mermaid.vue')).default
     const MermaidHost = {
       ...Mermaid,
       // Vitest compiles .vue in SSR mode (ssrRender without client render); provide a noop render
@@ -254,7 +254,7 @@ describe('mermaid theme precedence', () => {
       () => ({ theme: 'base' }),
     ]
 
-    const { renderMermaid } = await import('../modules/mermaid')
+    const { renderMermaid } = await import('../client/mermaid')
     const codeA = lz.compressToBase64('graph TD\n  A --> B')
     const codeB = lz.compressToBase64('graph TD\n  C --> D')
 
