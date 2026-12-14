@@ -2,8 +2,25 @@ import type { SlideInfo } from '@slidev/types'
 import fs from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
-import { exportSlides, getSlideExportOption, resolveExportDarkMode, resolveExportPages } from './export'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('mlly', () => ({
+  resolve: async () => {
+    throw new Error('playwright unavailable in unit test')
+  },
+}))
+
+vi.mock('resolve-global', () => ({
+  resolveGlobal: () => {
+    throw new Error('playwright unavailable in unit test')
+  },
+}))
+
+vi.mock('playwright-chromium', () => {
+  throw new Error('playwright unavailable in unit test')
+})
+
+const { exportSlides, getSlideExportOption, resolveExportDarkMode, resolveExportPages } = await import('./index')
 
 /**
  * `exportSlides` writes to `--output` through several writers, and they used
@@ -13,15 +30,14 @@ import { exportSlides, getSlideExportOption, resolveExportDarkMode, resolveExpor
  * with ENOENT while one-piece PDF wrote the same path happily.
  *
  * A real export needs a browser and a dev server, neither of which belongs in
- * a unit test, and it never gets that far here: `importPlaywright` asks
- * `getRoots` for the user root, which throws without an entry, so every call
- * below rejects before anything renders. That is enough, because the
- * directory is created first. The matcher pins each rejection to that known
- * failure, so an error from the `mkdir` itself fails the test instead of
- * satisfying it.
+ * a unit test, and it never gets that far here: Playwright resolution is mocked
+ * to fail, so every call below rejects before anything renders. That is enough,
+ * because the directory is created first. The matcher pins each rejection to
+ * that known failure, so an error from the `mkdir` itself fails the test
+ * instead of satisfying it.
  */
 
-const NO_ENTRY = /Cannot find roots/
+const NO_PLAYWRIGHT = /powered by Playwright/
 
 const tempRoots: string[] = []
 
@@ -53,21 +69,21 @@ describe('exportSlides creates the output directory', () => {
   ] as const)('creates a missing directory for %s', async (format, filename) => {
     const output = join(await tempRoot(), 'dist', filename)
 
-    await expect(exportInto(output, format)).rejects.toThrow(NO_ENTRY)
+    await expect(exportInto(output, format)).rejects.toThrow(NO_PLAYWRIGHT)
     await expect(fs.stat(dirname(output))).resolves.toBeTruthy()
   })
 
   it('creates nested directories', async () => {
     const output = join(await tempRoot(), 'a', 'b', 'c', 'slides.pptx')
 
-    await expect(exportInto(output, 'pptx')).rejects.toThrow(NO_ENTRY)
+    await expect(exportInto(output, 'pptx')).rejects.toThrow(NO_PLAYWRIGHT)
     await expect(fs.stat(dirname(output))).resolves.toBeTruthy()
   })
 
   it('accepts an output with no directory part', async () => {
     // Resolves to the working directory, which exists, so the rejection has
-    // to come from the missing entry rather than from the `mkdir`.
-    await expect(exportInto('slides.pptx', 'pptx')).rejects.toThrow(NO_ENTRY)
+    // to come from the missing Playwright rather than from the `mkdir`.
+    await expect(exportInto('slides.pptx', 'pptx')).rejects.toThrow(NO_PLAYWRIGHT)
   })
 })
 

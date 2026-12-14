@@ -309,7 +309,7 @@ describe('walker self-containedness', () => {
  * anyway: workspace packages resolve through their built `dist`.
  */
 function bundledWalker(): string {
-  const dist = join(dirname(fileURLToPath(import.meta.url)), '../../../dist')
+  const dist = join(dirname(fileURLToPath(import.meta.url)), '../../dist')
   const file = fs.readdirSync(dist).find(name => /^pptx-.+\.mjs$/.test(name))
   if (!file)
     throw new Error(`no built pptx bundle in ${dist}; run \`pnpm build\` first`)

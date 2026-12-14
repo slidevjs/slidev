@@ -8,6 +8,7 @@ const PKG_ROOT = resolve(WORKSPACE_ROOT, argv._[0])
 const packages = {
   'types': './packages/types',
   'parser': './packages/parser',
+  'export': './packages/export',
   'cli': './packages/slidev',
   'client': './packages/client',
   'create-app': './packages/create-app',
