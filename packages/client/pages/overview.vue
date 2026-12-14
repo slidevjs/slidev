@@ -6,7 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { createFixedClicks } from '../composables/useClicks'
 import { useNav } from '../composables/useNav'
 import { CLICKS_MAX } from '../constants'
-import { pathPrefix, slideAspect, slidesTitle } from '../env'
+import { pathPrefix, slideAspect, slidesTitle, slideWidth } from '../env'
 import ClicksSlider from '../internals/ClicksSlider.vue'
 import DrawingPreview from '../internals/DrawingPreview.vue'
 import IconButton from '../internals/IconButton.vue'
@@ -307,10 +307,16 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="h-screen w-screen of-hidden flex">
+  <div
+    class="overview-page h-screen w-screen of-hidden flex"
+    :style="{
+      '--overview-slide-aspect': String(slideAspect),
+      '--overview-slide-width': String(slideWidth),
+    }"
+  >
     <nav
       v-if="!isEmbedded"
-      class="grid grid-rows-[auto_max-content] border-r border-main select-none max-h-full h-full"
+      class="overview-sidebar grid grid-rows-[auto_max-content] border-r border-main select-none max-h-full h-full"
     >
       <div class="relative">
         <div class="absolute left-0 top-0 bottom-0 w-200 flex flex-col flex-auto items-end group p-6px md:p-10px gap-1 max-h-full of-x-visible of-y-auto" style="direction:rtl">
@@ -358,7 +364,7 @@ onUnmounted(() => {
     </nav>
     <main
       ref="scroller"
-      class="flex-1 h-full of-auto"
+      class="overview-main flex-1 h-full of-auto"
       :style="`grid-template-columns: repeat(auto-fit,minmax(${cardWidth}px,1fr))`"
       @scroll="onOverviewScroll"
     >
@@ -371,14 +377,14 @@ onUnmounted(() => {
       >
         <div
           v-if="!isEmbeddedPreviewMode"
-          class="select-none text-right my5 flex flex-col justify-between items-end"
+          class="overview-slide-meta select-none text-right my5 flex flex-col justify-between items-end"
           :class="isPreviewMode ? 'w-9' : 'w-13'"
           :style="{ height: `${overviewSlideHeight}px` }"
         >
-          <div class="self-center text-3xl op20 mb2 text-center mr--14px tabular-nums" :style="{ width: `${slideNoDigits}ch` }">
+          <div class="overview-slide-number self-center text-3xl op20 mb2 text-center mr--14px tabular-nums" :style="{ width: `${slideNoDigits}ch` }">
             {{ idx + 1 }}
           </div>
-          <div class="flex flex-col gap-1 mx-1 items-end">
+          <div class="overview-slide-actions flex flex-col gap-1 mx-1 items-end">
             <IconButton
               class="overview-slide-action mr--4 op0"
               :class="isPreviewMode ? 'text-lg' : ''"
@@ -399,7 +405,7 @@ onUnmounted(() => {
           </div>
         </div>
         <div
-          class="flex flex-col"
+          class="overview-slide-preview-column flex flex-col"
           :class="isEmbeddedPreviewMode ? 'my1 gap-0' : 'my5 gap-2'"
           :style="{ width: `${overviewCardWidth}px` }"
         >
@@ -421,7 +427,7 @@ onUnmounted(() => {
               resettable
               compact
               attached
-              class="ml-auto w-88 min-w-[70%] max-w-[calc(100%-3rem)]"
+              class="overview-clicks-slider ml-auto w-88 min-w-[70%] max-w-[calc(100%-3rem)]"
               @dblclick="toggleRoute(route)"
               @activate="activeSlide = route"
               @reset="activeSlide = undefined"
@@ -429,7 +435,7 @@ onUnmounted(() => {
           </div>
           <div
             :ref="el => slidePreviews.set(idx, el as any)"
-            class="border rounded border-main overflow-hidden bg-main h-max"
+            class="overview-slide-preview border rounded border-main overflow-hidden bg-main h-max"
             :class="[isEmbeddedPreviewMode && getSlideClicks(route) ? 'rounded-tr-0' : '', isEmbeddedPreviewMode ? '' : 'select-none']"
             @dblclick="!isEmbeddedPreviewMode && openSlideInNewTab(getSlidePath(route, false))"
           >
@@ -451,7 +457,7 @@ onUnmounted(() => {
             :active="activeSlide === route"
             :clicks-context="getClicksContext(route)"
             resettable
-            class="ml-1 w-[calc(100%-0.25rem)]"
+            class="overview-clicks-slider ml-1 w-[calc(100%-0.25rem)]"
             :class="isPreviewMode ? '' : 'mt-2'"
             @dblclick="toggleRoute(route)"
             @activate="activeSlide = route"
@@ -461,7 +467,7 @@ onUnmounted(() => {
         <NoteEditable
           v-if="!isPreviewMode"
           :no="route.no"
-          class="relative z-1 max-w-250 w-250 text-lg rounded p3"
+          class="overview-slide-notes relative z-1 max-w-250 w-250 text-lg rounded p3"
           :auto-height="true"
           :highlight="activeSlide === route"
           :editing="edittingNote === route.no"
@@ -472,7 +478,7 @@ onUnmounted(() => {
         />
         <div
           v-if="!isPreviewMode && wordCounts[idx] > 0"
-          class="select-none absolute bottom-0 right-0 bg-main rounded-tl p2 op35 text-xs"
+          class="overview-slide-word-count select-none absolute bottom-0 right-0 bg-main rounded-tl p2 op35 text-xs"
         >
           {{ wordCounts[idx] }} words
         </div>
@@ -480,7 +486,7 @@ onUnmounted(() => {
     </main>
     <div
       v-if="!isEmbedded"
-      class="absolute z-2 top-0 right-0 px3 py1.5 border-b border-l rounded-lb bg-main/80 backdrop-blur border-main select-none"
+      class="overview-summary absolute z-2 top-0 right-0 px3 py1.5 border-b border-l rounded-lb bg-main/80 backdrop-blur border-main select-none"
     >
       <div class="text-xs op50">
         {{ slides.length }} slides ·
@@ -498,5 +504,103 @@ onUnmounted(() => {
 
 .overview-slide-action:hover {
   opacity: 0.8;
+}
+
+@media print {
+  .overview-page {
+    --overview-print-thumb-width: 190;
+    display: block;
+    width: auto;
+    height: auto;
+    overflow: visible;
+  }
+
+  .overview-sidebar,
+  .overview-slide-actions,
+  .overview-clicks-slider,
+  .overview-slide-word-count,
+  .overview-summary {
+    display: none;
+  }
+
+  .overview-main {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .overview-slide-block {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    min-height: 0;
+    padding: 0.75rem 0;
+    overflow: visible;
+    break-inside: avoid;
+  }
+
+  .overview-slide-block:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .overview-slide-meta {
+    flex: 0 0 auto;
+    width: auto;
+    height: auto !important;
+    margin: 0;
+    padding-top: 0.125rem;
+  }
+
+  .overview-slide-number {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.4;
+    opacity: 0.6;
+    text-align: right;
+  }
+
+  .overview-slide-preview-column {
+    flex: 0 0 auto;
+    width: calc(var(--overview-print-thumb-width) * 1px) !important;
+    margin: 0;
+    break-inside: avoid;
+  }
+
+  .overview-page .overview-slide-preview :deep(.slidev-slide-container) {
+    width: calc(var(--overview-print-thumb-width) * 1px) !important;
+    height: calc(var(--overview-print-thumb-width) * 1px / var(--overview-slide-aspect)) !important;
+  }
+
+  .overview-page .overview-slide-preview :deep(.slidev-slide-content) {
+    left: 0;
+    top: 0;
+    transform-origin: top left;
+    transform: scale(calc(var(--overview-print-thumb-width) / var(--overview-slide-width)));
+  }
+
+  .overview-page .overview-slide-notes {
+    flex: 1 1 0%;
+    min-width: 0;
+    width: auto;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    overflow: visible;
+  }
+}
+</style>
+
+<style>
+@media print {
+  html:has(.overview-page),
+  html:has(.overview-page) body,
+  html:has(.overview-page) #app {
+    width: auto;
+    height: auto;
+    overflow: visible;
+  }
 }
 </style>
