@@ -18,6 +18,38 @@ import MarkdownItSnippet from './snippet'
 
 const RE_TASK_LIST_MARKER = /^ *\[[\sx]\] /i
 
+function extractInlineRule(md: MarkdownExit, name: string) {
+  const before = md.inline.ruler.getRules('')
+  md.inline.ruler.disable(name)
+  const after = new Set(md.inline.ruler.getRules(''))
+  md.inline.ruler.enable(name)
+  return before.find(rule => !after.has(rule))
+}
+
+function isDefinedFootnoteRefAt(state: { src: string, posMax: number, env?: any }, pos: number) {
+  const refs = state.env?.footnotes?.refs
+  if (!refs)
+    return false
+  const { src, posMax } = state
+  if (pos + 3 > posMax || src.charCodeAt(pos) !== 0x5B || src.charCodeAt(pos + 1) !== 0x5E)
+    return false
+  let end = pos + 2
+  for (; end < posMax; end++) {
+    const ch = src.charCodeAt(end)
+    if (ch === 0x20 || ch === 0x0A)
+      return false
+    if (ch === 0x5D)
+      break
+  }
+  if (end === pos + 2 || end >= posMax)
+    return false
+  // Explicit Comark inline props `{...}` (excluding Vue `{{...}}`) keep `[^note]{.custom}` as a Comark span.
+  if (src.charCodeAt(end + 1) === 0x7B && src.charCodeAt(end + 2) !== 0x7B)
+    return false
+  const label = src.slice(pos + 2, end)
+  return typeof refs[`:${label}`] !== 'undefined'
+}
+
 export async function useMarkdownItPlugins(
   md: MarkdownExit,
   options: ResolvedSlidevOptions,
@@ -39,7 +71,46 @@ export async function useMarkdownItPlugins(
   md.use(MarkdownItVDrag, markdownTransformMap)
   md.use(MarkdownItSlotSugar)
   if (config.comark || config.mdc) {
+    const preComarkInlineRules = md.inline.ruler.getRules('')
+    const footnoteRefRule = extractInlineRule(md, 'footnote_ref')
+    const footnoteRefIdx = footnoteRefRule
+      ? preComarkInlineRules.indexOf(footnoteRefRule)
+      : -1
+    const prevFootnoteAnchor = footnoteRefIdx > 0
+      ? preComarkInlineRules[footnoteRefIdx - 1]
+      : undefined
+    const nextFootnoteAnchor = footnoteRefIdx >= 0
+      ? preComarkInlineRules[footnoteRefIdx + 1]
+      : undefined
+
     md.use(MarkdownItComark)
+    const mdcInlineSpanRule = extractInlineRule(md, 'mdc_inline_span')
+
+    const isFootnoteRefActive = () => {
+      if (!footnoteRefRule)
+        return false
+      const activeRules = md.inline.ruler.getRules('')
+      if (activeRules.includes(footnoteRefRule))
+        return true
+      // Preserve downstream `md.inline.ruler.at('footnote_ref', customFn)` replacements between neighbor rules.
+      if (prevFootnoteAnchor && nextFootnoteAnchor) {
+        const prevIdx = activeRules.indexOf(prevFootnoteAnchor)
+        const nextIdx = activeRules.indexOf(nextFootnoteAnchor)
+        if (prevIdx !== -1 && nextIdx === prevIdx + 2)
+          return true
+      }
+      return false
+    }
+
+    // Keep `footnote_ref` after `link` so `[^note](url)` and `[^note][ref]` stay links,
+    // while yielding defined `[^note]` references from `mdc_inline_span` down to `footnote_ref`.
+    if (mdcInlineSpanRule && footnoteRefRule) {
+      md.inline.ruler.at('mdc_inline_span', (state, silent) => {
+        if (isFootnoteRefActive() && isDefinedFootnoteRefAt(state, state.pos))
+          return false
+        return mdcInlineSpanRule(state, silent)
+      })
+    }
     const taskListTokenLists = new WeakSet<object>()
     md.core.ruler.before('inline', 'slidev_task_list_mdc_guard', (state) => {
       const { tokens } = state

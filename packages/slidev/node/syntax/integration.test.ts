@@ -218,3 +218,177 @@ This is [x] here.
   expect(result).toContain('<p>This is <span>x</span> here.</p>')
   expect(result).toContain('<p><span>x</span> leading prose</p>')
 })
+
+async function renderWithSyntax(markdown: string, config: Record<string, any>, setup?: (md: MarkdownExit) => void) {
+  const md = MarkdownExit({ html: true })
+  const map = new Map<string, MagicString>()
+
+  await useMarkdownItPlugins(md, {
+    userRoot: path.join(__dirname, '../../../../test/fixtures/'),
+    data: {
+      watchFiles: {},
+      slides: [
+        {
+          index: 0,
+          source: {
+            filepath: path.join(__dirname, '../../../../test/fixtures/test.md'),
+          },
+        },
+      ],
+      config,
+      features: {},
+    },
+    utils: {
+      shiki,
+      shikiOptions: { theme: 'nord' },
+      katexOptions: {},
+    },
+  } as any, map, [])
+
+  setup?.(md)
+  return md.renderAsync(markdown)
+}
+
+it('preserves Markdown footnotes when comark or mdc is enabled (#2524)', async () => {
+  for (const config of [
+    { comark: true },
+    { mdc: true },
+    {},
+  ]) {
+    const exactRepro = await renderWithSyntax(`
+Test[^note]
+
+[^note]: Some test
+`, config)
+
+    expect(exactRepro).toContain('<sup class="footnote-ref"><a href="#fn1" id="fnref1">[1]</a></sup>')
+    expect(exactRepro).toContain('<section class="footnotes">')
+    expect(exactRepro).toContain('<li id="fn1" class="footnote-item"><p>Some test <a href="#fnref1" class="footnote-backref">')
+    expect(exactRepro).not.toContain('<span>^note</span>')
+  }
+
+  const combined = await renderWithSyntax(`
+First[^shared], second[^shared], third[^other], inline^[inline footnote], *italic[^shared]*.
+
+Hello [World]{.custom} and [^unknown]{.custom} and [ref][1].
+
+[^shared]: Shared footnote
+
+[^other]: Second footnote
+
+[1]: https://example.com
+`, { comark: true })
+
+  // Multiple references & multiple definitions
+  expect(combined).toContain('<sup class="footnote-ref"><a href="#fn1" id="fnref1">[1]</a></sup>')
+  expect(combined).toContain('<sup class="footnote-ref"><a href="#fn1" id="fnref1:1">[1:1]</a></sup>')
+  expect(combined).toContain('<em>italic<sup class="footnote-ref"><a href="#fn1" id="fnref1:2">[1:2]</a></sup></em>')
+  expect(combined).toContain('<sup class="footnote-ref"><a href="#fn2" id="fnref2">[2]</a></sup>')
+  expect(combined).toContain('<sup class="footnote-ref"><a href="#fn3" id="fnref3">[3]</a></sup>')
+  expect(combined).toContain('<li id="fn1" class="footnote-item"><p>Shared footnote <a href="#fnref1" class="footnote-backref">')
+  expect(combined).toContain('<a href="#fnref1:1" class="footnote-backref">')
+  expect(combined).toContain('<a href="#fnref1:2" class="footnote-backref">')
+  expect(combined).toContain('<li id="fn2" class="footnote-item"><p>Second footnote <a href="#fnref2" class="footnote-backref">')
+  expect(combined).toContain('<li id="fn3" class="footnote-item"><p>inline footnote <a href="#fnref3" class="footnote-backref">')
+
+  // Comark spans, undefined footnote-like spans, and Markdown reference links
+  expect(combined).toContain('<span class="custom">World</span>')
+  expect(combined).toContain('<span class="custom">^unknown</span>')
+  expect(combined).toContain('<a href="https://example.com" target="_blank">ref</a>')
+})
+
+it('preserves ambiguous Markdown links, punctuation, parenthesized prose, and Comark spans with defined footnotes (#2524)', async () => {
+  const mdLinkAndSpan = `
+Explicit link [^note](https://example.com) and reference link [^note][ref].
+
+Punctuation[^note], next[^note]! Spaced prose[^note] (see appendix) and attached prose[^note](see appendix).
+
+Mustache[^note]{{ val }} and defined span [^note]{.custom}.
+
+[^note]: Some test
+
+[ref]: https://ref.example
+`
+
+  const withoutComark = await renderWithSyntax(mdLinkAndSpan, {})
+  const withComark = await renderWithSyntax(mdLinkAndSpan, { comark: true })
+
+  // Valid Markdown links with defined footnote labels match non-Comark CommonMark behavior
+  for (const rendered of [withoutComark, withComark]) {
+    expect(rendered).toContain('<a href="https://example.com" target="_blank">^note</a>')
+    expect(rendered).toContain('<a href="https://ref.example" target="_blank">^note</a>')
+    expect(rendered).toContain('Punctuation<sup class="footnote-ref"><a href="#fn1" id="fnref1">[1]</a></sup>, next<sup class="footnote-ref"><a href="#fn1" id="fnref1:1">[1:1]</a></sup>!')
+    expect(rendered).toContain('Spaced prose<sup class="footnote-ref"><a href="#fn1" id="fnref1:2">[1:2]</a></sup> (see appendix)')
+    expect(rendered).toContain('attached prose<sup class="footnote-ref"><a href="#fn1" id="fnref1:3">[1:3]</a></sup>(see appendix).')
+    expect(rendered).toContain('Mustache<sup class="footnote-ref"><a href="#fn1" id="fnref1:4">[1:4]</a></sup>{{ val }}')
+    expect(rendered).toContain('<li id="fn1" class="footnote-item"><p>Some test ')
+  }
+
+  // Explicit `{.custom}` Comark span syntax preserves the styled span even when `[^note]` is defined
+  expect(withComark).toContain('defined span <span class="custom">^note</span>.')
+  expect(withComark).not.toContain('id="fnref1:5"')
+  expect(withoutComark).toContain('defined span <sup class="footnote-ref"><a href="#fn1" id="fnref1:5">[1:5]</a></sup>{.custom}.')
+})
+
+it('allows downstream markdown setup to disable, enableOnly, or replace footnote_ref without duplicate rules', async () => {
+  const disabledResult = await renderWithSyntax(`
+Test[^note]
+
+[^note]: Some test
+`, { comark: true }, (md) => {
+    md.disable('footnote_ref')
+  })
+
+  expect(disabledResult).not.toContain('class="footnote-ref"')
+  expect(disabledResult).toContain('<span>^note</span>')
+
+  const reenabledResult = await renderWithSyntax(`
+Test[^note]
+
+[^note]: Some test
+`, { comark: true }, (md) => {
+    md.disable('footnote_ref')
+    md.enable('footnote_ref')
+  })
+
+  expect(reenabledResult).toContain('<sup class="footnote-ref"><a href="#fn1" id="fnref1">[1]</a></sup>')
+
+  const enableOnlyWithoutFootnote = await renderWithSyntax(`
+Test[^note]
+
+[^note]: Some test
+`, { comark: true }, (md) => {
+    md.inline.ruler.enableOnly(['mdc_inline_span', 'text'])
+  })
+
+  expect(enableOnlyWithoutFootnote).not.toContain('class="footnote-ref"')
+  expect(enableOnlyWithoutFootnote).toContain('<span>^note</span>')
+
+  const enableOnlyWithFootnote = await renderWithSyntax(`
+Test[^note]
+
+[^note]: Some test
+`, { comark: true }, (md) => {
+    md.inline.ruler.enableOnly(['footnote_ref', 'mdc_inline_span', 'text'])
+  })
+
+  expect(enableOnlyWithFootnote).toContain('<sup class="footnote-ref"><a href="#fn1" id="fnref1">[1]</a></sup>')
+
+  const replacedResult = await renderWithSyntax(`
+Test[^note]
+
+[^note]: Some test
+`, { comark: true }, (md) => {
+    md.inline.ruler.at('footnote_ref', (state, silent) => {
+      if (state.src.slice(state.pos, state.pos + 7) !== '[^note]')
+        return false
+      if (!silent)
+        state.pending += '[REPLACED]'
+      state.pos += 7
+      return true
+    })
+  })
+
+  expect(replacedResult).toContain('Test[REPLACED]')
+  expect(replacedResult).not.toContain('<span>^note</span>')
+})
