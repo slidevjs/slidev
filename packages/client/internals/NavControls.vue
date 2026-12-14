@@ -62,7 +62,7 @@ function onMouseLeave() {
 }
 
 const barStyle = computed(() => props.persist
-  ? 'text-$slidev-controls-foreground bg-transparent'
+  ? 'text-$slidev-controls-foreground bg-transparent pb-[max(0.25rem,env(safe-area-inset-bottom))]'
   : 'rounded-md bg-main shadow-xl border border-main')
 
 const RecordingControls = shallowRef<any>()
@@ -71,9 +71,9 @@ if (__SLIDEV_FEATURE_RECORD__)
 </script>
 
 <template>
-  <nav ref="root" class="flex flex-col">
+  <nav ref="root" class="flex flex-col max-w-full">
     <div
-      class="flex flex-wrap-reverse text-xl gap-0.5 p-1 lg:p-2"
+      class="flex flex-wrap-reverse items-center text-lg sm:text-xl gap-0 sm:gap-0.5 p-1 lg:p-2"
       :class="barStyle"
       @mouseleave="onMouseLeave"
     >
@@ -115,12 +115,12 @@ if (__SLIDEV_FEATURE_RECORD__)
         <div v-else class="i-carbon-sun" />
       </IconButton>
 
-      <VerticalDivider />
+      <VerticalDivider class="lt-sm:hidden" />
 
       <template v-if="!isEmbedded">
         <template v-if="!isPresenter && !md && RecordingControls">
           <RecordingControls />
-          <VerticalDivider />
+          <VerticalDivider class="lt-sm:hidden" />
         </template>
 
         <IconButton
@@ -155,7 +155,7 @@ if (__SLIDEV_FEATURE_RECORD__)
           />
         </IconButton>
 
-        <VerticalDivider />
+        <VerticalDivider class="lt-sm:hidden" />
 
         <IconButton v-if="isPresenter" title="Play Mode" @click="exitPresenter">
           <div class="i-carbon:presentation-file" />
@@ -194,7 +194,7 @@ if (__SLIDEV_FEATURE_RECORD__)
       </IconButton>
 
       <template v-if="!isEmbedded">
-        <VerticalDivider />
+        <VerticalDivider class="lt-sm:hidden" />
 
         <IconButton v-if="isPresenter" title="Toggle Presenter Layout" class="aspect-ratio-initial flex items-center" @click="togglePresenterLayout">
           <div class="i-carbon:template" />
@@ -216,9 +216,9 @@ if (__SLIDEV_FEATURE_RECORD__)
         </MenuButton>
       </template>
 
-      <VerticalDivider v-if="!isEmbedded" />
+      <VerticalDivider v-if="!isEmbedded" class="lt-sm:hidden" />
 
-      <div class="px2 my-auto">
+      <div class="px-1.5 sm:px-2 my-auto whitespace-nowrap">
         <span class="text-lg">{{ currentSlideNo }}</span>
         <span class="opacity-50 text-sm"> / {{ total }}</span>
         <span
