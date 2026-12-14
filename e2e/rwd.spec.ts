@@ -109,6 +109,7 @@ test.describe('Responsive Web Design (RWD)', () => {
 
       // RecordingDialog fits inside viewport with Cancel/Start reachable
       await page.setViewportSize({ width: 1280, height: 720 })
+      await expect(nav.locator('..')).toHaveCSS('pointer-events', 'none')
       const desktopNav = await revealNavControls(page)
       await desktopNav.getByTitle('Record video').click()
       await expect(page.locator('.recording-dialog')).toBeVisible()
