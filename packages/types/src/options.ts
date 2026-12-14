@@ -108,6 +108,26 @@ export interface ResolvedSlidevOptions extends RootsInfo, SlidevEntryOptions {
   utils: ResolvedSlidevUtils
 }
 
+export type OptionalDepStatus = 'pending' | 'installing' | 'installed' | 'error'
+
+export interface OptionalDepRequest {
+  id: string
+  packageName: string
+  purpose: string
+  command: string
+  status: OptionalDepStatus
+  error?: string
+}
+
+export interface OptionalDepsManager {
+  register: (packageName: string, purpose: string) => Promise<OptionalDepRequest>
+  list: () => OptionalDepRequest[]
+  has: (packageName: string) => boolean
+  install: (packageName: string) => Promise<OptionalDepRequest>
+  onChange: (listener: (items: OptionalDepRequest[]) => void) => () => void
+  setOnInstalled: (handler: ((packageName: string) => void) | undefined) => void
+}
+
 export interface ResolvedSlidevUtils {
   shiki: ShorthandsBundle<string, string>
   shikiOptions: MarkdownItShikiOptions & CodeOptionsThemes
@@ -148,6 +168,20 @@ export interface ResolvedSlidevUtils {
     filename: string,
     args: Parameters<F>,
   ) => Promise<Awaited<ReturnType<F>>[]>
+  /**
+   * Import an optional peer dependency from the user's project, workspace, global, or CLI roots.
+   */
+  importOptionalDependency?: <T = any>(name: string) => Promise<T | undefined>
+  /**
+   * Request installation of a missing optional dependency.
+   * In `dev` mode this registers the package for the in-app browser prompt and returns `false`;
+   * in `build`/`export` mode it prompts in the CLI and returns `true` after installing.
+   */
+  requestOptionalDependency?: (pkgName: string, purpose: string) => Promise<boolean>
+  /**
+   * Server-side registry of missing optional dependencies (allowlist for dev-mode browser installs).
+   */
+  optionalDeps?: OptionalDepsManager
 }
 
 export interface SlidevServerOptions {
@@ -155,4 +189,8 @@ export interface SlidevServerOptions {
    * @returns `false` if server should be restarted
    */
   loadData?: (loadedSource: Record<string, string>) => Promise<SlidevData | false>
+  /**
+   * Called when an optional dependency is installed in dev mode and the server should restart.
+   */
+  onRestart?: () => void
 }

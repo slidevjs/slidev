@@ -1,5 +1,6 @@
 import type { ResolvedSlidevOptions, SlidevPluginOptions, SlidevServerOptions } from '@slidev/types'
 import type { PluginOption } from 'vite'
+import { createOptionalDepsPlugin } from '../integrations/optionalDeps'
 import setupVitePlugins from '../setups/vite-plugins'
 import { createVueCompilerFlagsPlugin } from './compilerFlagsVue'
 import { createComponentsPlugin } from './components'
@@ -13,7 +14,6 @@ import { createLayoutWrapperPlugin } from './layoutWrapper'
 import { createSlidesLoader } from './loaders'
 import { createMarkdownPlugin } from './markdown'
 import { createMcpPlugin } from './mcp'
-import { createPWAPlugin } from './pwa'
 import { createRemoteAssetsPlugin } from './remoteAssets'
 import { createServerRefPlugin } from './serverRef'
 import { createStaticCopyPlugin } from './staticCopy'
@@ -43,7 +43,7 @@ export function ViteSlidevPlugin(
     createUnocssPlugin(options, pluginOptions),
     createStaticCopyPlugin(options, pluginOptions),
     createInspectPlugin(options, pluginOptions),
-    createPWAPlugin(options),
+    createOptionalDepsPlugin(options, serverOptions),
 
     setupVitePlugins(options),
   ])

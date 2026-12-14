@@ -1072,6 +1072,25 @@ importers:
         specifier: catalog:types
         version: 1.4.2
 
+  packages/addon-pwa:
+    dependencies:
+      '@slidev/types':
+        specifier: workspace:*
+        version: link:../types
+      vite-plugin-pwa:
+        specifier: ^1.0.0 || ^2.0.0
+        version: 2.0.0(supports-color@5.5.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))(workbox-build@7.3.0(supports-color@5.5.0))(workbox-window@7.4.1)
+    devDependencies:
+      tsdown:
+        specifier: catalog:dev
+        version: 0.23.10(@volar/typescript@2.4.33(typescript@6.0.3))(@vue/language-core@3.4.1)(tsx@4.23.16)(typescript@6.0.3)(vue-tsc@3.4.1(typescript@6.0.3))
+      vite:
+        specifier: catalog:prod
+        version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1)
+      vue:
+        specifier: catalog:frontend
+        version: 3.5.47(typescript@6.0.3)
+
   packages/addon-twoslash:
     dependencies:
       '@shikijs/twoslash':
@@ -1348,6 +1367,9 @@ importers:
       '@slidev/addon-plantuml':
         specifier: workspace:*
         version: link:../addon-plantuml
+      '@slidev/addon-pwa':
+        specifier: workspace:*
+        version: link:../addon-pwa
       '@slidev/addon-twoslash':
         specifier: workspace:*
         version: link:../addon-twoslash

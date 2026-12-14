@@ -18,14 +18,6 @@ html {
   background: transparent;
 }
 
-#mermaid-rendering-container {
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
-  visibility: hidden;
-  pointer-events: none;
-}
-
 .slidev-icon-btn {
   aspect-ratio: 1;
   user-select: none;

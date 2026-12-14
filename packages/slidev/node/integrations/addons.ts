@@ -116,6 +116,15 @@ export const BUILTIN_ADDONS: BuiltinAddonDefinition[] = [
       )
     },
   },
+  {
+    id: 'pwa',
+    packageName: '@slidev/addon-pwa',
+    shouldActivate({ config, mode, isExplicit }) {
+      if (config.pwa === false)
+        return false
+      return Boolean(matchMode(config.pwa, mode) || isExplicit)
+    },
+  },
 ]
 
 export const OFFICIAL_ADDONS: Record<string, string> = Object.fromEntries(

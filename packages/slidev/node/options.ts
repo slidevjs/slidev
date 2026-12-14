@@ -1,12 +1,14 @@
 import type { ResolvedSlidevOptions, ResolvedSlidevUtils, SlidevData, SlidevEntryOptions } from '@slidev/types'
 import { objectMap, uniq } from '@antfu/utils'
+import { yellow } from 'ansis'
 import fg from 'fast-glob'
 import { createDebug } from 'obug'
 import path from 'pathe'
 import { resolveAddons, resolveBuiltinAddons } from './integrations/addons'
+import { createOptionalDepsManager } from './integrations/optionalDeps'
 import { getThemeMeta, resolveTheme } from './integrations/themes'
 import { parser } from './parser'
-import { getRoots, resolveEntry, toAtFS } from './resolver'
+import { getRoots, importOptionalDependency, promptForOptionalInstallation, resolveEntry, toAtFS } from './resolver'
 import setupIndexHtml from './setups/indexHtml'
 import { loadSetups } from './setups/load'
 import setupShiki from './setups/shiki'
@@ -171,6 +173,10 @@ export async function createDataUtils(resolved: Omit<ResolvedSlidevOptions, 'uti
     setupIndexHtml(resolved),
   ])
 
+  const optionalDeps = createOptionalDepsManager({
+    cwd: resolved.userProjectRoot ?? resolved.userRoot,
+  })
+
   return {
     ...shikiUtils,
     indexHtml,
@@ -181,6 +187,19 @@ export async function createDataUtils(resolved: Omit<ResolvedSlidevOptions, 'uti
     hmrVirtualModules: new Set<string>(),
     createAddonDepsConfig: addonConfig => createAddonDepsConfig(resolved, addonConfig),
     loadSetups: (filename, args) => loadSetups(setupRoots, filename, args),
+    importOptionalDependency,
+    optionalDeps,
+    requestOptionalDependency: async (pkgName, purpose) => {
+      if (resolved.mode === 'dev') {
+        const req = await optionalDeps.register(pkgName, purpose)
+        console.warn(yellow(`\n  [slidev] ${purpose} requires "${pkgName}". Run \`${req.command}\` or click Install in the browser.\n`))
+        return false
+      }
+      await promptForOptionalInstallation(pkgName, purpose, {
+        cwd: resolved.userProjectRoot ?? resolved.userRoot,
+      })
+      return true
+    },
     getLayouts: () => {
       const now = Date.now()
       if (_layouts_cache && now - _layouts_cache_time < 2000)
@@ -226,7 +245,6 @@ function getDefine(options: Omit<ResolvedSlidevOptions, 'utils'>): Record<string
       __SLIDEV_FEATURE_PRINT__: options.mode === 'export' || (options.mode === 'build' && [true, 'true', 'auto'].includes(options.data.config.download)),
       __SLIDEV_FEATURE_BROWSER_EXPORTER__: matchMode(options.data.config.browserExporter),
       __SLIDEV_FEATURE_WAKE_LOCK__: matchMode(options.data.config.wakeLock),
-      __SLIDEV_FEATURE_PWA__: matchMode(options.data.config.pwa),
       __SLIDEV_HAS_SERVER__: options.mode !== 'build',
     },
     (v, k) => [

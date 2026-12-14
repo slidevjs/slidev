@@ -24,6 +24,7 @@ async function ensurePreparser() {
 const CONFIG_RESTART_FIELDS: (keyof SlidevConfig)[] = [
   'addons',
   'monaco',
+  'pwa',
   'twoslash',
   'routerMode',
   'fonts',
@@ -185,6 +186,7 @@ cli.command(
           base,
         },
         {
+          onRestart: () => restartServer(),
           async loadData(loadedSource) {
             const { data: oldData, entry } = options
             const loaded = await parser.load(options, entry, loadedSource, 'dev')

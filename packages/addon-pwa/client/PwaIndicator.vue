@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { pwaCaching, pwaReady } from '../setup/pwa'
+import { pwaCaching, pwaReady } from './pwa'
 </script>
 
 <template>

@@ -15,6 +15,8 @@
       "@slidev/addon-monaco/*": ["./packages/addon-monaco/*"],
       "@slidev/addon-plantuml": ["./packages/addon-plantuml/node/index.ts"],
       "@slidev/addon-plantuml/*": ["./packages/addon-plantuml/*"],
+      "@slidev/addon-pwa": ["./packages/addon-pwa/node/index.ts"],
+      "@slidev/addon-pwa/*": ["./packages/addon-pwa/*"],
       "@slidev/addon-twoslash": ["./packages/addon-twoslash/node/index.ts"],
       "@slidev/addon-twoslash/*": ["./packages/addon-twoslash/*"],
       "@slidev/client": ["./packages/client/index.ts"],

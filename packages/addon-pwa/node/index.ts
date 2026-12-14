@@ -1,6 +1,6 @@
 import type { ResolvedSlidevOptions } from '@slidev/types'
 import type { Plugin, PluginOption } from 'vite'
-import { importOptionalDependency, promptForOptionalInstallation } from '../resolver'
+import { defineVitePluginsSetup } from '@slidev/types'
 
 type VitePWAFn = (options: Record<string, any>) => PluginOption
 
@@ -11,16 +11,9 @@ const RE_VIRTUAL_PWA_ID = /^virtual:pwa-register$/
 const RE_RESOLVED_PWA_ID = /^\0virtual:pwa-register$/
 
 export async function createPWAPlugin(options: ResolvedSlidevOptions): Promise<PluginOption> {
-  const matchMode = (mode: string | boolean) => mode === true || mode === options.mode
-  const enabled = matchMode(options.data.config.pwa)
-
-  // PWA off (the default): `vite-plugin-pwa` is an optional peer dependency, so
-  // don't require it at all. A tiny stub keeps the client's guarded
-  // `import('virtual:pwa-register')` resolvable so no PWA install is needed.
-  if (!enabled)
-    return createPWARegisterStubPlugin()
-
-  const VitePWA = await resolveVitePWA()
+  const VitePWA = await resolveVitePWA(options)
+  if (!VitePWA)
+    return createDevPWARegisterStubPlugin()
 
   const base = options.base ?? '/'
   const title = options.data.config.title || 'Slidev'
@@ -50,20 +43,30 @@ export async function createPWAPlugin(options: ResolvedSlidevOptions): Promise<P
   })
 }
 
+async function importVitePWA(options: ResolvedSlidevOptions): Promise<VitePWAFn | undefined> {
+  const mod = options.utils?.importOptionalDependency
+    ? await options.utils.importOptionalDependency<{ VitePWA?: VitePWAFn, default?: { VitePWA?: VitePWAFn } }>(PWA_PACKAGE)
+    : await import(PWA_PACKAGE).catch(() => undefined)
+  return mod?.VitePWA ?? mod?.default?.VitePWA
+}
+
 /**
- * Resolve `vite-plugin-pwa`'s `VitePWA` factory, prompting the user to install
- * the optional peer dependency when the `pwa` option is enabled but the package
- * is missing.
+ * Resolve `vite-plugin-pwa`'s `VitePWA` factory.
+ * When missing:
+ * - In `dev` mode, registers `vite-plugin-pwa` for the in-app browser install prompt
+ *   and returns `undefined` so the dev server stays alive to display the prompt.
+ * - In `build`/`export` mode, prompts via the CLI and re-imports after install.
  */
-async function resolveVitePWA(): Promise<VitePWAFn> {
-  let mod = await importOptionalDependency<{ VitePWA?: VitePWAFn, default?: { VitePWA?: VitePWAFn } }>(PWA_PACKAGE)
+async function resolveVitePWA(options: ResolvedSlidevOptions): Promise<VitePWAFn | undefined> {
+  let VitePWA = await importVitePWA(options)
+  if (VitePWA)
+    return VitePWA
 
-  if (!mod?.VitePWA && !mod?.default?.VitePWA) {
-    await promptForOptionalInstallation(PWA_PACKAGE, 'The "pwa" option')
-    mod = await importOptionalDependency(PWA_PACKAGE)
-  }
+  const installed = await options.utils?.requestOptionalDependency?.(PWA_PACKAGE, 'The "pwa" option')
+  if (installed === false && options.mode === 'dev')
+    return undefined
 
-  const VitePWA = mod?.VitePWA ?? mod?.default?.VitePWA
+  VitePWA = await importVitePWA(options)
   if (!VitePWA)
     throw new Error(`[slidev] Failed to load "${PWA_PACKAGE}", which is required by the "pwa" option.`)
 
@@ -71,14 +74,13 @@ async function resolveVitePWA(): Promise<VitePWAFn> {
 }
 
 /**
- * When PWA is disabled, resolve `virtual:pwa-register` to a no-op module. The
- * client only imports it behind the `__SLIDEV_FEATURE_PWA__` guard (stripped
- * from the build when off), but the guarded dynamic import must still resolve
- * during dev — without pulling in the optional `vite-plugin-pwa` dependency.
+ * Dev-only fallback used solely while `vite-plugin-pwa` is awaiting installation
+ * via the browser OptionalDepPrompt, so `@slidev/addon-pwa/setup/main.ts` still
+ * resolves without crashing the page.
  */
-function createPWARegisterStubPlugin(): Plugin {
+export function createDevPWARegisterStubPlugin(): Plugin {
   return {
-    name: 'slidev:pwa-register-stub',
+    name: 'slidev:pwa-dev-missing-stub',
     resolveId: {
       filter: { id: RE_VIRTUAL_PWA_ID },
       handler(id) {
@@ -91,8 +93,12 @@ function createPWARegisterStubPlugin(): Plugin {
       filter: { id: RE_RESOLVED_PWA_ID },
       handler(id) {
         if (id === RESOLVED_PWA_ID)
-          return 'export function registerSW() { return () => Promise.resolve() }'
+          return 'export const __SLIDEV_PWA_STUB__ = true\nexport function registerSW() { return () => Promise.resolve() }\n'
       },
     },
   }
 }
+
+export const setupVitePlugins = defineVitePluginsSetup(async options => [
+  await createPWAPlugin(options),
+])

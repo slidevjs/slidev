@@ -4,14 +4,13 @@ export const pwaCaching = ref(false)
 export const pwaReady = ref(false)
 
 export async function setupPWA() {
-  if (!__SLIDEV_FEATURE_PWA__)
+  const mod = await import('virtual:pwa-register')
+  if (mod.__SLIDEV_PWA_STUB__)
     return
-
-  const { registerSW } = await import('virtual:pwa-register')
 
   pwaCaching.value = true
 
-  registerSW({
+  mod.registerSW({
     immediate: true,
     onOfflineReady() {
       pwaCaching.value = false

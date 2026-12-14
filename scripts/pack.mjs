@@ -12,6 +12,7 @@ const packages = {
   'addon-mermaid': './packages/addon-mermaid',
   'addon-monaco': './packages/addon-monaco',
   'addon-plantuml': './packages/addon-plantuml',
+  'addon-pwa': './packages/addon-pwa',
   'addon-twoslash': './packages/addon-twoslash',
   'export': './packages/export',
   'cli': './packages/slidev',
