@@ -2,6 +2,7 @@ import type { ResolvedSlidevOptions, SlidevPluginOptions } from '@slidev/types'
 import { join } from 'pathe'
 import IconsResolver from 'unplugin-icons/resolver'
 import Components from 'unplugin-vue-components/vite'
+import { canonicalPath } from '../resolver'
 
 const RE_VUE_EXT = /\.vue$/
 const RE_VUE_QUERY_VUE = /\.vue\?vue/
@@ -17,8 +18,8 @@ export function createComponentsPlugin(
     extensions: ['vue', 'md', 'js', 'ts', 'jsx', 'tsx'],
 
     dirs: [
-      join(clientRoot, 'builtin'),
-      ...roots.map(i => join(i, 'components')),
+      join(canonicalPath(clientRoot), 'builtin'),
+      ...roots.map(i => join(canonicalPath(i), 'components')),
     ],
     globsExclude: [],
 

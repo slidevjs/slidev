@@ -1,4 +1,5 @@
 import type { RootsInfo } from '@slidev/types'
+import * as fs from 'node:fs'
 import { existsSync, lstatSync, readdirSync, readlinkSync } from 'node:fs'
 import { copyFile, readFile } from 'node:fs/promises'
 import process from 'node:process'
@@ -16,7 +17,32 @@ import { findClosestPkgJsonPath, findDepPkgJsonPath } from 'vitefu'
 const RE_PATH_SEPARATOR = /[/\\]/
 const RE_SAFE_PKG_NAME = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/
 
-const cliRoot = fileURLToPath(new URL('..', import.meta.url))
+/**
+ * Resolve a path to its canonical filesystem representation (following symlinks
+ * and normalizing drive/directory casing on case-insensitive filesystems) so
+ * Slidev roots match Vite's resolved `config.root` and plugin glob patterns.
+ */
+export function canonicalPath(filePath: string): string {
+  try {
+    const resolved = fs.realpathSync?.native?.(filePath) ?? fs.realpathSync?.(filePath)
+    return resolved
+      ? slash(resolved)
+      : filePath
+  }
+  catch {
+    try {
+      const resolved = fs.realpathSync?.(filePath)
+      return resolved
+        ? slash(resolved)
+        : filePath
+    }
+    catch {
+      return filePath
+    }
+  }
+}
+
+const cliRoot = canonicalPath(fileURLToPath(new URL('..', import.meta.url)))
 
 /**
  * Detect the `node_modules/` directory the running slidev binary was
@@ -253,6 +279,8 @@ export async function findPkgRoot(dep: string, parent: string, ensure = false) {
   if (ensure && !path)
     throw new Error(`Failed to resolve package "${dep}"`)
   return path
+    ? canonicalPath(path)
+    : undefined
 }
 
 export async function findGlobalPkgRoot(name: string, ensure: true): Promise<string>
@@ -300,7 +328,7 @@ export async function resolveEntry(entryRaw: string) {
     else
       process.exit(0)
   }
-  return slash(entry)
+  return slash(canonicalPath(entry))
 }
 
 /**
@@ -337,18 +365,22 @@ export function createResolver(type: 'theme' | 'addon', officials: Record<string
       return ['', null]
 
     // local path
-    if (name[0] === '/')
-      return [name, name]
+    if (name[0] === '/') {
+      return [
+        name,
+        canonicalPath(name),
+      ]
+    }
     if (name.startsWith('@/')) {
       return [
         name,
-        resolve(userRoot, name.slice(2)),
+        canonicalPath(resolve(userRoot, name.slice(2))),
       ]
     }
     if (name[0] === '.' || (name[0] !== '@' && name.includes('/'))) {
       return [
         name,
-        resolve(dirname(importer), name),
+        canonicalPath(resolve(dirname(importer), name)),
       ]
     }
 
@@ -446,7 +478,10 @@ export async function getRoots(entry?: string): Promise<RootsInfo> {
     return rootsInfo
   if (!entry)
     throw new Error('[slidev] Cannot find roots without entry')
-  const userRoot = dirname(entry)
+  const userRoot = dirname(slash(canonicalPath(entry)))
+  const canonicalInvocationNodeModules = invocationNodeModules
+    ? canonicalPath(invocationNodeModules)
+    : undefined
   isInstalledGlobally.value
     = slash(relative(userRoot, process.argv[1])).includes('/.pnpm/')
       // pnpm v11 isolated globals don't expose a `.pnpm/` segment in argv[1]
@@ -454,13 +489,13 @@ export async function getRoots(entry?: string): Promise<RootsInfo> {
       // and yarn). The cli's bin is symlinked into an install-group
       // `node_modules/` that's outside the user's workspace, so use that as
       // the global-mode signal.
-      || (invocationNodeModules != null
-        && slash(relative(userRoot, invocationNodeModules)).startsWith('..'))
+      || (canonicalInvocationNodeModules != null
+        && slash(relative(userRoot, canonicalInvocationNodeModules)).startsWith('..'))
       || (await import('is-installed-globally')).default
   const clientRoot = await findPkgRoot('@slidev/client', cliRoot, true)
-  const closestPkgRoot = dirname(await findClosestPkgJsonPath(userRoot) || userRoot)
+  const closestPkgRoot = slash(canonicalPath(dirname(await findClosestPkgJsonPath(userRoot) || userRoot)))
   const userPkgJson = await getUserPkgJson(closestPkgRoot)
-  const userWorkspaceRoot = await searchForWorkspaceRoot(closestPkgRoot)
+  const userWorkspaceRoot = slash(canonicalPath(await searchForWorkspaceRoot(closestPkgRoot)))
   rootsInfo = {
     cliRoot,
     clientRoot,
