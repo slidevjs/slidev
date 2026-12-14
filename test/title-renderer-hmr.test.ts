@@ -38,6 +38,7 @@ interface HmrCapture {
   fullReloads: string[]
   errors: string[]
   completed: number
+  includedDone: boolean
   slideUpdates: number
   moduleSnapshots: Array<Array<{ id: string | null, isSelfAccepting: boolean | undefined }>>
 }
@@ -48,12 +49,13 @@ function titleRendererInvalidated(capture: HmrCapture) {
   )
 }
 
-async function createReproServer(entry: string, beforeLoad?: (source: string) => Promise<void>) {
+async function createReproServer(entry: string, afterParse?: (source: string) => Promise<void>) {
   const options = await resolveOptions({ entry, theme: 'none' }, 'dev')
   const capture: HmrCapture = {
     fullReloads: [],
     errors: [],
     completed: 0,
+    includedDone: false,
     slideUpdates: 0,
     moduleSnapshots: [],
   }
@@ -69,6 +71,8 @@ async function createReproServer(entry: string, beforeLoad?: (source: string) =>
             handler(ctx) {
               if (this.environment.name === 'client' && ctx.type === 'update' && ctx.file.endsWith('.md'))
                 capture.completed++
+              if (this.environment.name === 'client' && ctx.type === 'update' && ctx.file.endsWith('/included.md'))
+                capture.includedDone = true
               if (!ctx.modules.length)
                 return
               capture.moduleSnapshots.push(
@@ -101,8 +105,8 @@ async function createReproServer(entry: string, beforeLoad?: (source: string) =>
     },
     {
       async loadData(loadedSource) {
-        await beforeLoad?.(Object.values(loadedSource)[0])
         const loaded = await parser.load(options, options.entry, loadedSource, 'dev')
+        await afterParse?.(Object.values(loadedSource)[0])
         return {
           ...loaded,
           themeMeta: options.data.themeMeta,
@@ -133,9 +137,9 @@ describe('title-renderer and served HTML HMR (#2784, #2957)', () => {
 
   afterAll(() => rm(dir, { recursive: true, force: true }))
 
-  async function startServer(beforeLoad?: (source: string) => Promise<void>) {
+  async function startServer(afterParse?: (source: string) => Promise<void>) {
     await writeFile(entry, ENTRY_MD)
-    const { server, capture } = await createReproServer(entry, beforeLoad)
+    const { server, capture } = await createReproServer(entry, afterParse)
     cleanups.push(() => server.close())
     await waitFor(() => Object.entries(server.watcher.getWatched()).some(([root, files]) =>
       join(root, 'slides.md') === entry && files.includes('slides.md'),
@@ -143,8 +147,8 @@ describe('title-renderer and served HTML HMR (#2784, #2957)', () => {
     return { server, capture }
   }
 
-  async function serveDeck(beforeLoad?: (source: string) => Promise<void>) {
-    const { server, capture } = await startServer(beforeLoad)
+  async function serveDeck(afterParse?: (source: string) => Promise<void>) {
+    const { server, capture } = await startServer(afterParse)
     const http = createHttpServer(server.middlewares).listen(0, '127.0.0.1')
     await once(http, 'listening')
     cleanups.push(() => http[Symbol.asyncDispose]())
@@ -240,8 +244,7 @@ describe('title-renderer and served HTML HMR (#2784, #2957)', () => {
       }
     })
     await save(ENTRY_MD.replace('\n# Second\n\nMore', 'src: ./included.md\n---'))
-    await waitFor(() => capture.completed === 1)
-    expect((await slide(2)).title).toBe('Before')
+    await vi.waitFor(async () => expect((await slide(2)).title).toBe('Before'), { timeout: 5_000 })
     await server.environments.client.moduleGraph.ensureEntryFromUrl(`${entry.replaceAll('\\', '/')}__slidev_1.md`)
 
     await writeFile(included, '# After')
@@ -252,13 +255,14 @@ describe('title-renderer and served HTML HMR (#2784, #2957)', () => {
         body: JSON.stringify({ content: '# Hello\n\nMoved', skipHmr: true }),
       })
       expect(response.ok).toBe(true)
-      await waitFor(() => capture.completed === 2)
+      await vi.waitFor(async () => expect((await slide(2)).title).toBe('After'), { timeout: 5_000 })
     }
     finally {
       release.resolve()
     }
-    await waitFor(() => capture.completed === 3)
+    await waitFor(() => capture.includedDone)
     expect((await slide(2)).title).toBe('After')
+    expect((await slide()).content).toContain('Moved')
   }, 20_000)
 
   it('does not full-reload on a body-only slides.md edit when title-renderer is in the module graph', async () => {
