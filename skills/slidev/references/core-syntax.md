@@ -23,6 +23,26 @@ Content
 More content
 ```
 
+Use `--- nested` (or `nested: true` in frontmatter) to stack a nested slide vertically in the current column for a 2D slide grid:
+
+```md
+# Topic 1
+
+--- nested
+
+# Detail 1A
+
+--- nested
+layout: center
+---
+
+# Detail 1B
+
+---
+
+# Topic 2
+```
+
 ## Headmatter (Deck Config)
 
 First frontmatter block configures the entire deck:

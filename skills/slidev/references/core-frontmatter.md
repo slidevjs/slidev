@@ -83,6 +83,14 @@ hide: true
 ---
 ```
 
+## Nested Slides (2D Grid)
+
+```yaml
+---
+nested: true                # Place in the next row of the current column (shorthand: `--- nested`)
+---
+```
+
 ## Table of Contents
 
 ```yaml
