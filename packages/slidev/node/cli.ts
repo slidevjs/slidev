@@ -667,7 +667,7 @@ cli.command(
       { resolveOptions },
     ] = await Promise.all([
       ensurePreparser(),
-      import('./commands/export'),
+      import('@slidev/export'),
       import('get-port-please'),
       import('./commands/serve'),
       import('./options'),
@@ -749,7 +749,7 @@ cli.command(
       { resolveOptions },
     ] = await Promise.all([
       ensurePreparser(),
-      import('./commands/export'),
+      import('@slidev/export'),
       import('get-port-please'),
       import('./commands/serve'),
       import('./options'),
@@ -779,6 +779,8 @@ cli.command(
             : `${path.basename(entryFile, '.md')}-export-notes`),
           timeout,
           wait,
+          userRoot: options.userRoot,
+          userWorkspaceRoot: options.userWorkspaceRoot,
         })
         console.log(`${green('  ✓ ')}${dim('exported to ')}${result}\n`)
       }
