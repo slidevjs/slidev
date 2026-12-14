@@ -11,7 +11,8 @@ import { resolve } from 'mlly'
 import path, { dirname, relative } from 'pathe'
 import * as pdfLib from 'pdf-lib'
 import { PDFDocument } from 'pdf-lib'
-import { getRoots } from '../resolver'
+
+export type { ExportArgs }
 
 export interface ExportOptions {
   total: number
@@ -39,6 +40,8 @@ export interface ExportOptions {
   perSlide?: boolean
   scale?: number
   omitBackground?: boolean
+  userRoot?: string
+  userWorkspaceRoot?: string
 }
 
 export function resolveExportDarkMode(dark: boolean | undefined, colorSchema: SlidevConfig['colorSchema']) {
@@ -112,6 +115,8 @@ export interface ExportNotesOptions {
   output?: string
   timeout?: number
   wait?: number
+  userRoot?: string
+  userWorkspaceRoot?: string
 }
 
 function createSlidevProgress(indeterminate = false) {
@@ -169,8 +174,10 @@ export async function exportNotes({
   output = 'notes',
   timeout = 30000,
   wait = 0,
+  userRoot,
+  userWorkspaceRoot,
 }: ExportNotesOptions): Promise<string> {
-  const { chromium } = await importPlaywright()
+  const { chromium } = await importPlaywright({ userRoot, userWorkspaceRoot })
   const browser = await chromium.launch()
   const context = await browser.newContext()
   const page = await context.newPage()
@@ -232,6 +239,8 @@ export async function exportSlides({
   scale = 1,
   waitUntil,
   omitBackground = false,
+  userRoot,
+  userWorkspaceRoot,
 }: ExportOptions) {
   const pages: number[] = resolveExportPages(total, slides, range, withClicks, headmatter)
 
@@ -241,7 +250,7 @@ export async function exportSlides({
   // only the parent: its `--output` is a directory that `genPagePng` creates.
   await fs.mkdir(dirname(path.resolve(output)), { recursive: true })
 
-  const { chromium } = await importPlaywright()
+  const { chromium } = await importPlaywright({ userRoot, userWorkspaceRoot })
   const browser = await chromium.launch({
     executablePath,
   })
@@ -758,11 +767,16 @@ export function getExportOptions(args: ExportArgs, options: ResolvedSlidevOption
     perSlide: perSlide || false,
     scale: scale || 2,
     omitBackground: omitBackground ?? false,
+    userRoot: options.userRoot,
+    userWorkspaceRoot: options.userWorkspaceRoot,
   }
 }
 
-async function importPlaywright(): Promise<typeof import('playwright-chromium')> {
-  const { userRoot, userWorkspaceRoot } = await getRoots()
+async function importPlaywright(
+  roots?: { userRoot?: string, userWorkspaceRoot?: string },
+): Promise<typeof import('playwright-chromium')> {
+  const userRoot = roots?.userRoot || process.cwd()
+  const userWorkspaceRoot = roots?.userWorkspaceRoot
 
   // 1. resolve from user root
   try {
@@ -771,7 +785,7 @@ async function importPlaywright(): Promise<typeof import('playwright-chromium')>
   catch { }
 
   // 2. resolve from user workspace root
-  if (userWorkspaceRoot !== userRoot) {
+  if (userWorkspaceRoot && userWorkspaceRoot !== userRoot) {
     try {
       return await import(await resolve('playwright-chromium', { url: userWorkspaceRoot }))
     }
@@ -786,7 +800,7 @@ async function importPlaywright(): Promise<typeof import('playwright-chromium')>
   }
   catch { }
 
-  // 4. resolve from current @slidev/cli installation
+  // 4. resolve from current @slidev/export installation
   try {
     return await import('playwright-chromium')
   }
