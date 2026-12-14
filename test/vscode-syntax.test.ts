@@ -15,7 +15,7 @@ function readJson(relativePath: string) {
 }
 
 describe('vS Code Slidev syntax support for nested slides', () => {
-  it('tokenizes --- nested separators and YAML frontmatter in TextMate grammar', async () => {
+  it('tokenizes nested: true frontmatter as standard YAML in TextMate grammar', async () => {
     const slidevGrammar = readJson('../packages/vscode/syntaxes/slidev.tmLanguage.json')
     const injectGrammar = {
       ...readJson('../packages/vscode/syntaxes/markdown.json'),
@@ -37,24 +37,12 @@ describe('vS Code Slidev syntax support for nested slides', () => {
     const lines = [
       '# Column 1',
       '',
-      '--- nested',
-      '',
-      '# Nested 1A',
-      '',
-      '--- nested',
-      'title: Detail',
+      '---',
+      'nested: true',
       'layout: center',
       '---',
       '',
-      '# Nested 1B',
-      '',
-      '---',
-      'nested: true',
-      '---',
-      '',
-      '--- other',
-      '',
-      '# Column 2',
+      '# Nested 1A',
     ]
 
     let ruleStack: any = null
@@ -67,43 +55,17 @@ describe('vS Code Slidev syntax support for nested slides', () => {
       }))
     })
 
-    // Line 3: `--- nested` without frontmatter
     expect(tokenized[2]).toContainEqual(expect.objectContaining({
       text: '---',
       scopes: expect.arrayContaining(['punctuation.definition.frontmatter.slidev']),
     }))
-    expect(tokenized[2]).toContainEqual(expect.objectContaining({
-      text: 'nested',
-      scopes: expect.arrayContaining(['keyword.other.nested.slidev']),
-    }))
-    // Line 5: `# Nested 1A` exits frontmatter and highlights as markdown heading
-    expect(tokenized[4]).toContainEqual(expect.objectContaining({
-      text: '#',
-      scopes: expect.arrayContaining(['markup.heading.markdown']),
-    }))
-
-    // Line 7-10: `--- nested` with YAML frontmatter
-    expect(tokenized[6]).toContainEqual(expect.objectContaining({
-      text: 'nested',
-      scopes: expect.arrayContaining(['keyword.other.nested.slidev']),
-    }))
-    expect(tokenized[7].some(t => t.scopes.includes('entity.name.tag.yaml'))).toBe(true)
-    expect(tokenized[8].some(t => t.scopes.includes('entity.name.tag.yaml'))).toBe(true)
-    expect(tokenized[11]).toContainEqual(expect.objectContaining({
-      text: '#',
-      scopes: expect.arrayContaining(['markup.heading.markdown']),
-    }))
-
-    // Line 15: `nested: true` inside regular frontmatter
-    expect(tokenized[14].some(t => t.scopes.includes('entity.name.tag.yaml'))).toBe(true)
-    expect(tokenized[14]).toContainEqual(expect.objectContaining({
+    expect(tokenized[3].some(t => t.scopes.includes('entity.name.tag.yaml'))).toBe(true)
+    expect(tokenized[3]).toContainEqual(expect.objectContaining({
       text: 'true',
       scopes: expect.arrayContaining(['constant.language.boolean.yaml']),
     }))
-
-    // Line 18: `--- other` does not receive the nested keyword scope
-    expect(tokenized[17].some(t => t.scopes.includes('keyword.other.nested.slidev'))).toBe(false)
-    expect(tokenized[19]).toContainEqual(expect.objectContaining({
+    expect(tokenized[4].some(t => t.scopes.includes('entity.name.tag.yaml'))).toBe(true)
+    expect(tokenized[7]).toContainEqual(expect.objectContaining({
       text: '#',
       scopes: expect.arrayContaining(['markup.heading.markdown']),
     }))
@@ -111,19 +73,16 @@ describe('vS Code Slidev syntax support for nested slides', () => {
     highlighter.dispose()
   })
 
-  it('maps YAML frontmatter and markdown content offsets under --- nested in Volar virtual codes', () => {
+  it('maps nested: true YAML frontmatter and markdown content offsets in Volar virtual codes', () => {
     const source = [
       '# Topic',
       '',
-      '--- nested',
-      '',
-      '# Detail',
-      '',
-      '--- nested',
+      '---',
+      'nested: true',
       'layout: center',
       '---',
       '',
-      '# More detail',
+      '# Detail',
     ].join('\n')
 
     const virtualCode = slidevLanguagePlugin.createVirtualCode!(
@@ -142,7 +101,7 @@ describe('vS Code Slidev syntax support for nested slides', () => {
     expect(yamlBlock).toBeDefined()
     const yamlStart = yamlBlock!.mappings[0].sourceOffsets[0]
     const yamlLen = yamlBlock!.mappings[0].lengths[0]
-    expect(source.slice(yamlStart, yamlStart + yamlLen)).toBe('layout: center\n')
+    expect(source.slice(yamlStart, yamlStart + yamlLen)).toBe('nested: true\nlayout: center\n')
 
     const contents = embedded
       .filter(c => c.languageId === 'markdown')
@@ -151,7 +110,7 @@ describe('vS Code Slidev syntax support for nested slides', () => {
         const len = c.mappings[0].lengths[0]
         return source.slice(start, start + len)
       })
-    expect(contents).toEqual(['# Topic', '# Detail', '# More detail'])
+    expect(contents).toEqual(['# Topic', '# Detail'])
   })
 
   it('includes nested property in frontmatter schema and omits it from top-level headmatter schema', () => {

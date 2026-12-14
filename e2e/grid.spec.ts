@@ -71,6 +71,9 @@ test.describe('2D grid slide navigation and overview', () => {
     test.setTimeout(120_000)
     tempDir = mkdtempSync(join(tmpdir(), 'slidev-grid-e2e-'))
 
+    writeFileSync(join(tempDir, 'topic2-detail.md'), `# Detail 2A
+`)
+
     writeFileSync(join(tempDir, 'slides.md'), `---
 theme: none
 title: Grid Deck
@@ -84,7 +87,9 @@ title: Grid Deck
 Notes for Topic 1
 -->
 
---- nested
+---
+nested: true
+---
 
 # Detail 1A
 
@@ -92,7 +97,8 @@ Notes for Topic 1
 Notes for Detail 1A
 -->
 
---- nested
+---
+nested: true
 layout: center
 ---
 
@@ -107,10 +113,9 @@ Notes for Topic 2
 -->
 
 ---
+src: ./topic2-detail.md
 nested: true
 ---
-
-# Detail 2A
 
 ---
 

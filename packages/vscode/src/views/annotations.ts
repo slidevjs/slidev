@@ -207,8 +207,8 @@ export const useAnnotations = defineService(() => {
         const start = new Position(line.lineNumber, 0)
         const startDividerRange = new Range(start, new Position(line.lineNumber, line.text.length))
 
-        // If a markdown has no headmatter or leading divider, we should set `isWholeLine` to `false` for the first line
-        const isSpecialCase = slide.index === 0 && slide.start === 0 && !slide.frontmatterStyle
+        // If a markdown has no headmatter, we should set `isWholeLine` to `false` for the first line
+        const isSpecialCase = slide.index === 0 && !slide.frontmatterStyle
         const ranges = isSpecialCase ? firstLineRanges : dividerRanges
         ranges.push({
           range: startDividerRange,
