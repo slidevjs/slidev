@@ -62,6 +62,7 @@ Options:
 - `--theme`, `-t` (`string`): override theme
 - `--without-notes` (`boolean`, default: `false`): exclude speaker notes from the SPA
 - `--router-mode` (`'hash' | 'history' | 'memory'`): override `routerMode` in the built output
+- `--index` / `--no-index` (`boolean`, default: `true`): generate a root `index.html` listing all decks when building multiple entries (existing `index.html` files are never overwritten; see <LinkInline link="features/multi-entry-build" />)
 - `--serve` (`boolean`, default: `false`): preview the built output after building (single-entry builds only)
 
 ## `slidev preview [entry]` {#preview}

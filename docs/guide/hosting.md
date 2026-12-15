@@ -86,7 +86,7 @@ Or if your shell supports it, you can use a glob pattern:
 $ slidev build *.md
 ```
 
-In this case, each input file will generate a folder containing the build in the output directory.
+In this case, each input file will generate a folder containing the build in the output directory, along with a root `index.html` listing all decks (pass `--no-index` to opt out; an existing `index.html` is never overwritten). See <LinkInline link="features/multi-entry-build" /> for more details.
 
 ### Examples {#examples}
 
@@ -98,6 +98,7 @@ Here are a few examples of the exported SPA:
 
 ### Options {#options}
 
+<LinkCard link="features/multi-entry-build" />
 <LinkCard link="features/build-with-pdf" />
 <LinkCard link="features/bundle-remote-assets" />
 

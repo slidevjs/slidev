@@ -1,6 +1,7 @@
 import type { ResolvedSlidevOptions, SlidevConfig, SlidevData } from '@slidev/types'
 import type { LogLevel, ViteDevServer } from 'vite'
 import type { Argv } from 'yargs'
+import type { DeckIndexEntry } from './commands/buildIndex'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import process from 'node:process'
@@ -447,6 +448,11 @@ cli.command(
       type: 'boolean',
       describe: 'enable the inspect plugin for debugging',
     })
+    .option('index', {
+      default: true,
+      type: 'boolean',
+      describe: 'generate an index.html listing all decks when building multiple entries',
+    })
     .option('serve', {
       default: false,
       type: 'boolean',
@@ -455,20 +461,25 @@ cli.command(
     .strict()
     .help(),
   async (args) => {
-    const { entry, theme, base, download, out, inspect, serve, 'without-notes': withoutNotes, 'router-mode': routerMode } = args
+    const { entry, theme, base, download, out, inspect, index, serve, 'without-notes': withoutNotes, 'router-mode': routerMode } = args
     const entries = entry as unknown as string[]
     if (serve && entries.length > 1) {
       console.error(red('\n  "--serve" is not supported when building multiple entries.\n'))
       process.exit(1)
     }
 
-    const [, { build }, { resolveOptions }] = await Promise.all([
+    const [, { build }, { resolveDeckHref, writeIndexHtml }, { getSlideTitle }, { resolveOptions }] = await Promise.all([
       ensurePreparser(),
       import('./commands/build'),
+      import('./commands/buildIndex'),
+      import('./commands/shared'),
       import('./options'),
     ])
 
+    const decks: DeckIndexEntry[] = []
+    let outRoot = ''
     let lastOutDir: string | undefined
+
     for (const entryFile of entries) {
       const deckName = entries.length > 1
         ? path.basename(entryFile, '.md')
@@ -489,6 +500,7 @@ cli.command(
         routerMode: routerMode as 'hash' | 'history' | 'memory' | undefined,
       }, 'build')
 
+      outRoot ||= options.userRoot
       const targetOutDir = deckName
         ? path.join(out, deckName)
         : out
@@ -505,7 +517,22 @@ cli.command(
         { ...args, entry: entryFile },
       )
       lastOutDir = path.resolve(options.userRoot, targetOutDir)
+
+      if (deckName && index) {
+        const slideTitle = getSlideTitle(options.data).trim()
+        const title = (!options.data.headmatter.title && slideTitle === 'Slidev')
+          ? deckName
+          : slideTitle || deckName
+        decks.push({
+          name: deckName,
+          title,
+          href: resolveDeckHref(deckName, deckBase),
+        })
+      }
     }
+
+    if (decks.length > 1)
+      await writeIndexHtml(path.resolve(outRoot, out), decks)
 
     if (serve && lastOutDir) {
       const { startPreview } = await import('./commands/preview')
