@@ -12,12 +12,40 @@ import { getAudioConstraints, normalizeNoiseSuppressionMode, usesWorkletNoiseSup
 
 export type { NoiseSuppressionMode } from './recording-audio'
 
-type Defined<T> = T extends undefined ? never : T
-type MimeType = Defined<RecorderOptions['mimeType']>
+type RecordingOptions = Omit<RecorderOptions, 'mimeType'> & {
+  mimeType?: string
+}
+
+export const mimeExtMap: Record<string, string> = {
+  'video/webm': 'webm',
+  'video/mp4;codecs=avc1,mp4a.40.2': 'mp4',
+  'video/mp4;codecs=avc1': 'mp4',
+  'video/mp4': 'mp4',
+  'video/x-matroska;codecs=avc1': 'mkv',
+}
+
+function getSupportedMimeTypes() {
+  if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function')
+    return []
+
+  const seen = new Set<string>()
+  const result: string[] = []
+  for (const [mime, ext] of Object.entries(mimeExtMap)) {
+    if (seen.has(ext) || !MediaRecorder.isTypeSupported(mime))
+      continue
+    seen.add(ext)
+    result.push(mime)
+  }
+  return result
+}
+
+export const supportedMimeTypes = getSupportedMimeTypes()
 
 export const recordingName = ref('')
 export const recordCamera = ref(true)
-export const mimeType = useLocalStorage<MimeType>('slidev-record-mimetype', 'video/webm')
+export const mimeType = useLocalStorage<string>('slidev-record-mimetype', supportedMimeTypes[0] ?? 'video/webm')
+if (supportedMimeTypes.length && !supportedMimeTypes.includes(mimeType.value))
+  mimeType.value = supportedMimeTypes[0]
 export const frameRate = useLocalStorage<number>('slidev-record-framerate', 30)
 export const bitRate = useLocalStorage<number>('slidev-record-bitrate', 8192)
 export const resolution = useLocalStorage<string>('slidev-record-resolution', '1920x1080')
@@ -28,10 +56,8 @@ export const noiseSuppression = computed<NoiseSuppressionMode>({
   set: value => noiseSuppressionSetting.value = value,
 })
 
-export const mimeExtMap: Record<string, string> = {
-  'video/webm': 'webm',
-  'video/webm;codecs=h264': 'mp4',
-  'video/x-matroska;codecs=avc1': 'mkv',
+function getBaseMimeType(mime?: string) {
+  return mime?.split(';', 1)[0].trim().toLowerCase()
 }
 
 export function getFilename(media?: string, mimeType?: string) {
@@ -41,18 +67,14 @@ export function getFilename(media?: string, mimeType?: string) {
 
   const date = `${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`
 
-  const ext = mimeType ? mimeExtMap[mimeType] : 'webm'
+  const base = getBaseMimeType(mimeType)
+  const ext = (mimeType && mimeExtMap[mimeType])
+    || (base && mimeExtMap[base])
+    || (base === 'video/x-matroska' && 'mkv')
+    || 'webm'
 
   return `${[media, recordingName.value, date].filter(isTruthy).join('-')}.${ext}`
 }
-
-function getSupportedMimeTypes() {
-  if (MediaRecorder && typeof MediaRecorder.isTypeSupported === 'function')
-    return Object.keys(mimeExtMap).filter(mime => MediaRecorder.isTypeSupported(mime))
-  return []
-}
-
-export const supportedMimeTypes = getSupportedMimeTypes()
 
 export const {
   devices,
@@ -81,6 +103,15 @@ export function download(name: string, url: string) {
   document.body.removeChild(a)
 }
 
+export async function downloadBlob(blob: Blob, duration: number, filename: string, mime?: string) {
+  const outputBlob = getBaseMimeType(blob.type || mime) === 'video/webm'
+    ? await fixWebmDuration(blob, duration, { logger: false })
+    : blob
+  const url = URL.createObjectURL(outputBlob)
+  download(filename, url)
+  URL.revokeObjectURL(url)
+}
+
 export function useRecording() {
   const recording = ref(false)
   const showAvatar = ref(false)
@@ -93,7 +124,7 @@ export function useRecording() {
   let noiseSuppressionPipeline: NoiseSuppressionPipeline | undefined
   let recordingStartTime = 0
 
-  const config: RecorderOptions = {
+  const config: RecordingOptions = {
     type: 'video',
     // Extending recording limit as default is only 1h (see https://github.com/muaz-khan/RecordRTC/issues/144)
     timeSlice: 24 * 60 * 60 * 1000,
@@ -155,7 +186,7 @@ export function useRecording() {
     }
   })
 
-  async function startRecording(customConfig?: RecorderOptions) {
+  async function startRecording(customConfig?: RecordingOptions) {
     await ensureDevicesListPermissions()
     const { default: Recorder } = await import('recordrtc')
     if (streamCamera.value && !recording.value)
@@ -211,14 +242,14 @@ export function useRecording() {
 
         recorderCamera.value = new Recorder(
           cameraStream,
-          config,
+          config as RecorderOptions,
         )
         recorderCamera.value.startRecording()
       }
 
       recorderSlides.value = new Recorder(
         streamSlides.value!,
-        config,
+        config as RecorderOptions,
       )
 
       recorderSlides.value.startRecording()
@@ -250,7 +281,8 @@ export function useRecording() {
     cameraRecorder?.stopRecording(() => {
       if (recordCamera.value) {
         const blob = cameraRecorder.getBlob()
-        downloadBlob(blob, duration, getFilename('camera', config.mimeType))
+        const actualMime = blob.type || config.mimeType
+        downloadBlob(blob, duration, getFilename('camera', actualMime), actualMime)
       }
       cameraRecorderStopped = true
       recorderCamera.value = undefined
@@ -260,7 +292,8 @@ export function useRecording() {
     })
     slidesRecorder?.stopRecording(() => {
       const blob = slidesRecorder.getBlob()
-      downloadBlob(blob, duration, getFilename('screen', config.mimeType))
+      const actualMime = blob.type || config.mimeType
+      downloadBlob(blob, duration, getFilename('screen', actualMime), actualMime)
       closeStream(streamCapture)
       // `streamSlides` only borrows its tracks from `streamCapture` and `streamCamera`,
       // stopping them here would also end the mic still used by the camera stream
@@ -270,13 +303,6 @@ export function useRecording() {
       closeNoiseSuppression()
     })
     closeNoiseSuppression()
-  }
-
-  async function downloadBlob(blob: Blob, duration: number, filename: string) {
-    const fixedBlob = await fixWebmDuration(blob, duration, { logger: false })
-    const url = URL.createObjectURL(fixedBlob)
-    download(filename, url)
-    window.URL.revokeObjectURL(url)
   }
 
   function closeStream(stream: Ref<MediaStream | undefined>) {

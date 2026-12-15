@@ -1,7 +1,27 @@
 import type { MarkdownItShikiOptions } from '@shikijs/markdown-it'
 import type { KatexOptions } from 'katex'
 import type { CodeOptionsThemes, ShorthandsBundle } from 'shiki/core'
+import type { UserConfig } from 'vite'
 import type { SlidevData } from './types'
+
+export interface AddonDepsConfigOptions {
+  /**
+   * Root directory of the addon package (used to resolve deps in global installs)
+   */
+  root: string
+  /**
+   * Package name of the addon (used for nested `optimizeDeps.include` paths)
+   */
+  packageName: string
+  /**
+   * Dependencies to include in Vite `optimizeDeps` (and alias in global installs)
+   */
+  include?: string[]
+  /**
+   * Dependencies to exclude from Vite `optimizeDeps`
+   */
+  exclude?: string[]
+}
 
 export interface RootsInfo {
   cliRoot: string
@@ -69,6 +89,10 @@ export interface ResolvedSlidevOptions extends RootsInfo, SlidevEntryOptions {
   themeRoots: string[]
   addonRoots: string[]
   /**
+   * Active built-in addon IDs auto-detected for this deck (e.g., `['monaco']`).
+   */
+  builtinAddons?: string[]
+  /**
    * =`[...themeRoots, ...addonRoots, userRoot]` (`clientRoot` excluded)
    */
   roots: string[]
@@ -87,17 +111,80 @@ export interface ResolvedSlidevOptions extends RootsInfo, SlidevEntryOptions {
   utils: ResolvedSlidevUtils
 }
 
+export type OptionalDepStatus = 'pending' | 'installing' | 'installed' | 'error'
+
+export interface OptionalDepRequest {
+  id: string
+  packageName: string
+  purpose: string
+  command: string
+  status: OptionalDepStatus
+  error?: string
+}
+
+export interface OptionalDepsManager {
+  register: (packageName: string, purpose: string) => Promise<OptionalDepRequest>
+  list: () => OptionalDepRequest[]
+  has: (packageName: string) => boolean
+  install: (packageName: string) => Promise<OptionalDepRequest>
+  onChange: (listener: (items: OptionalDepRequest[]) => void) => () => void
+  setOnInstalled: (handler: ((packageName: string) => void) | undefined) => void
+}
+
 export interface ResolvedSlidevUtils {
   shiki: ShorthandsBundle<string, string>
   shikiOptions: MarkdownItShikiOptions & CodeOptionsThemes
   shikiLanguageNames?: string[]
   shikiThemeNames?: string[]
-  katexOptions: KatexOptions | null
+  /**
+   * @deprecated Handled internally by `@slidev/addon-katex`
+   */
+  katexOptions?: KatexOptions | null
   indexHtml: string
   define: Record<string, string>
   iconsResolvePath: string[]
-  isMonacoTypesIgnored: (pkg: string) => boolean
+  /**
+   * @deprecated Handled internally by `@slidev/addon-monaco`
+   */
+  isMonacoTypesIgnored?: (pkg: string) => boolean
   getLayouts: () => Promise<Record<string, string>>
+  /**
+   * Extra Vue custom element tag names registered by addons (e.g., MathML tags for KaTeX).
+   */
+  vueCustomElements?: Set<string>
+  /**
+   * Extra browser Shiki language extractors registered by addons for `/@slidev/shiki-bundled`.
+   */
+  shikiBundledLangs?: Array<(options: ResolvedSlidevOptions) => Iterable<string>>
+  /**
+   * Addon virtual module IDs preserved during slide markdown HMR updates in `slidev:loader`.
+   */
+  hmrVirtualModules?: Set<string>
+  /**
+   * Build Vite `optimizeDeps` and global-install `resolve.alias` config for an addon's dependencies.
+   */
+  createAddonDepsConfig?: (config: AddonDepsConfigOptions) => Promise<UserConfig>
+  /**
+   * Load Node-side `setup/<filename>.{mjs,js,mts,ts}` hooks across `setupRoots`.
+   */
+  loadSetups?: <F extends (...args: any) => any>(
+    filename: string,
+    args: Parameters<F>,
+  ) => Promise<Awaited<ReturnType<F>>[]>
+  /**
+   * Import an optional peer dependency from the user's project, workspace, global, or CLI roots.
+   */
+  importOptionalDependency?: <T = any>(name: string) => Promise<T | undefined>
+  /**
+   * Request installation of a missing optional dependency.
+   * In `dev` mode this registers the package for the in-app browser prompt and returns `false`;
+   * in `build`/`export` mode it prompts in the CLI and returns `true` after installing.
+   */
+  requestOptionalDependency?: (pkgName: string, purpose: string) => Promise<boolean>
+  /**
+   * Server-side registry of missing optional dependencies (allowlist for dev-mode browser installs).
+   */
+  optionalDeps?: OptionalDepsManager
 }
 
 export interface SlidevServerOptions {
@@ -105,4 +192,8 @@ export interface SlidevServerOptions {
    * @returns `false` if server should be restarted
    */
   loadData?: (loadedSource: Record<string, string>) => Promise<SlidevData | false>
+  /**
+   * Called when an optional dependency is installed in dev mode and the server should restart.
+   */
+  onRestart?: () => void
 }

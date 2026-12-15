@@ -4,14 +4,76 @@ export type AddonInfo = Omit<ThemeInfo, 'previews'>
 
 export const official: AddonInfo[] = [
   {
-    id: '',
-    link: '#',
-    name: 'Work in Progress',
-    description: '',
-    tags: [],
+    id: '@slidev/addon-monaco',
+    name: 'Monaco Editor',
+    description: 'Interactive code and diff editors with live code runners and write-back support.',
+    tags: ['Editor', 'Codeblock'],
+    link: '/features/monaco-editor',
     author: {
-      name: '',
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
     },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-monaco',
+  },
+  {
+    id: '@slidev/addon-mermaid',
+    name: 'Mermaid',
+    description: 'Create diagrams and graphs from textual descriptions with Mermaid.',
+    tags: ['Diagram'],
+    link: '/features/mermaid',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-mermaid',
+  },
+  {
+    id: '@slidev/addon-plantuml',
+    name: 'PlantUML',
+    description: 'Render UML diagrams from textual descriptions with PlantUML.',
+    tags: ['Diagram'],
+    link: '/features/plantuml',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-plantuml',
+  },
+  {
+    id: '@slidev/addon-katex',
+    name: 'KaTeX',
+    description: 'Inline and block LaTeX math equations with line highlighting, powered by KaTeX.',
+    tags: ['Syntax', 'Math'],
+    link: '/features/latex',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-katex',
+  },
+  {
+    id: '@slidev/addon-twoslash',
+    name: 'TwoSlash',
+    description: 'TypeScript code blocks with hover and inlined type information via TwoSlash.',
+    tags: ['Codeblock'],
+    link: '/features/twoslash',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-twoslash',
+  },
+  {
+    id: '@slidev/addon-pwa',
+    name: 'PWA',
+    description: 'Opt-in service worker precaching so built decks run fully offline.',
+    tags: ['Build', 'Offline'],
+    link: '/features/pwa',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-pwa',
   },
 ]
 

@@ -60,3 +60,9 @@ addons:
 ```
 
 You can find the list of official addons and community addons in the [Addons Gallery](../resources/addon-gallery).
+
+### Built-in Addons {#builtin-addons}
+
+Slidev ships six official built-in addons (`monaco`, `mermaid`, `plantuml`, `katex`, `twoslash`, and `pwa`) alongside `@slidev/cli`. They activate automatically when your slides use their syntax, headmatter, or `setup/*` files, so you do not need to install or list them manually.
+
+<LinkCard link="features/builtin-addons" />

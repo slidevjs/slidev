@@ -1,3 +1,4 @@
+import { createTwoslashShikiHook } from '@slidev/addon-twoslash'
 import MarkdownExit from 'markdown-exit'
 import * as shiki from 'shiki'
 import { expect, it, vi } from 'vitest'
@@ -35,7 +36,9 @@ it('defers twoslash initialization until a twoslash code block is rendered', asy
   } as any
 
   const md = MarkdownExit({ html: true })
-  md.use(await MarkdownItShiki(options))
+  md.use(await MarkdownItShiki(options, [
+    createTwoslashShikiHook(),
+  ]))
 
   const html = await md.renderAsync('```ts\nconst x = 1\n```')
   expect(html).toContain('slidev-code')

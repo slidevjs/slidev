@@ -10,7 +10,7 @@ import { createHead, transformHtmlTemplate } from 'unhead/server'
 import { version } from '../../package.json'
 import { getSlideTitle } from '../commands/shared'
 import { toAtFS } from '../resolver'
-import { generateCoollabsFontsUrl, generateGoogleFontsUrl } from '../utils'
+import { generateCoollabsFontsUrl, generateGoogleFontsUrl, normalizeBaseUrl, resolveFrontmatterBaseUrl } from '../utils'
 
 const RE_TRAILING_SLASH = /\/$/
 const RE_BODY_CONTENT = /<body>([\s\S]*?)<\/body>/i
@@ -35,19 +35,19 @@ function collectPreloadImages(data: Omit<ResolvedSlidevOptions, 'utils'>['data']
 
   const seen = new Set<string>()
   const links: ResolvableLink[] = []
-  const basePrefix = base
-    ? base.replace(RE_TRAILING_SLASH, '')
-    : ''
+  const normalizedBase = normalizeBaseUrl(base)
+  const basePrefix = normalizedBase.replace(RE_TRAILING_SLASH, '')
 
   for (const slide of data.slides) {
     const images = slide.images || slide.source?.images
     if (!images?.length)
       continue
-    for (const url of images) {
+    for (const rawUrl of images) {
+      const url = resolveFrontmatterBaseUrl(rawUrl, normalizedBase)
       if (seen.has(url))
         continue
       seen.add(url)
-      const href = url.startsWith('http') || url.startsWith('//')
+      const href = url.startsWith('http') || url.startsWith('//') || (normalizedBase !== '/' && url.startsWith(normalizedBase))
         ? url
         : `${basePrefix}${url.startsWith('/')
           ? url
@@ -109,16 +109,22 @@ export default async function setupIndexHtml({ mode, entry, clientRoot, userRoot
     }
   }
 
-  const { info, author, keywords } = data.headmatter
-  const seoMeta = (data.headmatter.seoMeta ?? {}) as SeoMeta
+  // Outside `build`, the dev server runs `transformIndexHtml()`, which prepends
+  // `config.base` to root-relative URLs in `<script>`, `<link>`, and `<meta property="og:image">`.
+  const htmlBase = mode === 'build'
+    ? base
+    : undefined
 
-  const ogImage = seoMeta.ogImage === 'auto'
+  const { info, author, keywords } = data.headmatter
+  const rawSeoMeta = (data.headmatter.seoMeta ?? {}) as SeoMeta
+  const seoMeta = resolveFrontmatterBaseUrl(rawSeoMeta, base)
+  const resolvedOgImage = resolveFrontmatterBaseUrl(rawSeoMeta.ogImage, htmlBase)
+
+  const ogImage = resolvedOgImage === 'auto'
     ? './og-image.png'
-    : seoMeta.ogImage
-      ? seoMeta.ogImage
-      : existsSync(join(userRoot, 'og-image.png'))
-        ? './og-image.png'
-        : undefined
+    : resolvedOgImage || (existsSync(join(userRoot, 'og-image.png'))
+      ? './og-image.png'
+      : undefined)
 
   const title = getSlideTitle(data)
   const description = info
@@ -133,10 +139,13 @@ export default async function setupIndexHtml({ mode, entry, clientRoot, userRoot
         title,
         link: [
           data.config.favicon
-            ? { rel: 'icon', href: data.config.favicon }
+            ? {
+                rel: 'icon',
+                href: resolveFrontmatterBaseUrl(data.config.favicon, htmlBase),
+              }
             : null,
           ...webFontsLink,
-          ...collectPreloadImages(data, base),
+          ...collectPreloadImages(data, htmlBase),
         ].filter(x => x),
         meta: [
           { 'http-equiv': 'Content-Type', 'content': 'text/html; charset=UTF-8' },
@@ -179,15 +188,9 @@ export default async function setupIndexHtml({ mode, entry, clientRoot, userRoot
   })
 
   const mainUrl = toAtFS(join(clientRoot, 'main.ts'))
-  if (mode === 'build') {
-    main = main.replace('__ENTRY__', mainUrl)
-  }
-  else {
-    const basePrefix = base
-      ? base.slice(0, -1)
-      : ''
-    main = main.replace('__ENTRY__', encodeURI(basePrefix + mainUrl))
-  }
+  main = main.replace('__ENTRY__', mode === 'build'
+    ? mainUrl
+    : encodeURI(mainUrl))
 
   main = main.replace('<!-- body -->', body)
 

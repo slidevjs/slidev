@@ -39,6 +39,18 @@ src: ./another-presentation.md#2,5-7
 
 Imports slides 2, 5, 6, and 7.
 
+## Import with Glob Patterns
+
+Import multiple Markdown files sorted in natural numeric order (the importing file is excluded automatically):
+
+```md
+---
+src: ./pages/*.md
+---
+```
+
+Works with `#range` suffixes, `nested: true` (file-level nesting under the current column), and frontmatter merging.
+
 ## Reuse Slides
 
 Import the same file multiple times:

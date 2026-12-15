@@ -1,0 +1,55 @@
+{
+  "name": "@slidev/addon-pwa",
+  "type": "module",
+  "version": "53.3.1",
+  "description": "Progressive Web App (offline caching) addon for Slidev",
+  "author": "Anthony Fu <anthonyfu117@hotmail.com>",
+  "license": "MIT",
+  "funding": "https://github.com/sponsors/antfu",
+  "homepage": "https://sli.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/slidevjs/slidev"
+  },
+  "bugs": "https://github.com/slidevjs/slidev/issues",
+  "keywords": [
+    "slidev-addon",
+    "slidev",
+    "pwa"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./*": "./*"
+  },
+  "main": "dist/index.mjs",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.mts",
+  "files": [
+    "client",
+    "dist",
+    "setup"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch"
+  },
+  "peerDependencies": {
+    "vite-plugin-pwa": "^1.0.0 || ^2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vite-plugin-pwa": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@slidev/types": "workspace:*"
+  },
+  "devDependencies": {
+    "tsdown": "catalog:dev",
+    "vite": "catalog:prod",
+    "vue": "catalog:frontend"
+  }
+}

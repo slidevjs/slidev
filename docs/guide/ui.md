@@ -33,6 +33,8 @@ In Play mode, move your mouse to the bottom left corner of the page, you can see
 | -                                                               | <carbon-settings-adjust class="inline-icon-btn"/>                                     | More options                                                                    |
 | <kbd>g</kbd>                                                    | -                                                                                     | Show goto...                                                                    |
 
+For decks with <LinkInline link="features/nested-slides" />, the navigation bar displays four directional buttons and a `column.row` coordinate badge, and the arrow keys navigate the 2D grid (<kbd>right</kbd> / <kbd>left</kbd> between columns, <kbd>down</kbd> / <kbd>up</kbd> within the current column). Use <kbd>space</kbd> and <kbd>shift</kbd> + <kbd>space</kbd> to step linearly through animations and nested slides.
+
 > You can [configure the shortcuts](../custom/config-shortcuts).
 
 ### Suppressing accidental advances
@@ -51,9 +53,11 @@ Backward navigation and explicit jumps remain immediate and reset the window. Pr
 
 ## Quick Overview {#quick-overview}
 
-By pressing <kbd>o</kbd> or clicking the <carbon-apps class="inline-icon-btn"/> button in the navigation bar, you can have an overview of your slides so you can jump between them easily.
+By pressing <kbd>o</kbd> or clicking the <carbon-apps class="inline-icon-btn"/> button in the navigation bar, you can have an overview of your slides so you can jump between them easily. For decks with nested slides, Quick Overview automatically switches to a 2D column-and-row grid.
 
 ![](/screenshots/slides-overview.png)
+
+<LinkCard link="features/nested-slides" />
 
 ## Presenter Mode {#presenter-mode}
 
@@ -61,7 +65,7 @@ To enter the presenter mode, you can click the <carbon-user-speaker class="inlin
 
 When giving a presentation, it's recommended to open two browser windows - one in the play mode for the audience, and another one in the presenter mode for you. Then you can share the first screen to the audience and keep the second screen for yourself.
 
-Whenever you navigate through the slides in the presenter mode, all other opened pages will automatically follow this navigation to stay in sync with the presenter.
+Whenever you navigate through the slides in the presenter mode, all other opened pages will automatically follow this navigation to stay in sync with the presenter. Speaker notes support syntax-highlighted code blocks and a **Rendered / Source** toggle (see <LinkInline link="features/notes-rendered-source" />).
 
 ![](/screenshots/presenter-mode.png)
 
@@ -87,11 +91,15 @@ Click the "Screen Mirror" option in the presenter view's segment control, then s
 
 ## Clicker Mode {#clicker-mode}
 
-Slidev provides a simplified, mobile-first clicker view at `http://localhost:<port>/clicker` (or from the `/entry` portal when running with `--remote`).
-
-Designed for smartphones and tablets, Clicker Mode offers two large touch buttons (**Next** and **Previous**) along with an interactive elapsed timer, slide and click progress, and a collapsible speaker notes drawer. It syncs live with both Play mode and Presenter mode (including `v-click` animations), keeps the screen awake with Wake Lock, provides subtle haptic feedback on supported mobile devices, and supports keyboard or Bluetooth clicker navigation (`ArrowRight` / `PageDown` / `Space` and `ArrowLeft` / `PageUp`).
+Slidev provides a simplified, mobile-first clicker view at `http://localhost:<port>/clicker` (or from the `/entry` portal when running with `--remote`) for controlling presentations from a phone or tablet.
 
 ![](/screenshots/clicker-mode.png)
+
+<LinkCard link="features/clicker-mode" />
+
+## Responsive Layout {#responsive-layout}
+
+Slidev's client views — Play, Presenter, Overview, Notes, Clicker, Entry, and Browser Exporter — adapt across mobile, tablet, and desktop viewports without horizontal overflow. On narrow screens, Presenter mode switches to a stacked layout, the Overview navigation rail collapses cleanly, and modals, popovers, the recording dialog, and floating toolbars clamp within the viewport.
 
 ## Slide Overview {#slides-overview}
 
@@ -102,7 +110,7 @@ controls rounded shadow></video>
 
 You can visit an overview of all of your slides by first opening the [Quick Overview panel](#quick-overview) and then clicking the <carbon-list-boxes class="inline-icon-btn"/> on the top right, or by visiting `http://localhost:<port>/overview` directly.
 
-The overview page gives you a linear list of all your slides, with all of your notes on the side. You can double-click on the notes to edit the notes directly, and drag the clicks sliders to preview the steps in your slides.
+The overview page gives you a linear list of all your slides, with all of your notes on the side. For decks with <LinkInline link="features/nested-slides" />, nested slides are indented under their parent slide in both the list and the left rail. You can double-click on the notes to edit the notes directly, and drag the clicks sliders to preview the steps in your slides.
 
 Clicking a slide number in the left rail updates the URL hash (for example `http://localhost:<port>/overview#slide-24`), making it easy to refresh the page or share a direct link to a specific slide section in long decks.
 

@@ -25,7 +25,7 @@ export interface CameraConfig {
   position?: CameraAnchor
 }
 
-export interface Headmatter extends HeadmatterConfig, Omit<Frontmatter, 'title' | 'transition'> {
+export interface Headmatter extends HeadmatterConfig, Omit<Frontmatter, 'title' | 'transition' | 'nested'> {
   /**
    * Default frontmatter options applied to all slides
    */
@@ -490,6 +490,13 @@ export interface Frontmatter extends TransitionOptions {
    */
   dragPos?: Record<string, string>
   /**
+   * Place this slide in the next row of the current column in a 2D slide grid
+   *
+   * See https://sli.dev/features/nested-slides
+   * @default false
+   */
+  nested?: boolean
+  /**
    * Includes a markdown file
    *
    * See https://sli.dev/guide/syntax.html#importing-slides
@@ -594,6 +601,12 @@ export interface FontOptions {
    * @default true
    */
   fallbacks?: boolean
+  /**
+   * Preload declared web font faces at startup to prevent FOUT on clicks
+   *
+   * @default true
+   */
+  preload?: boolean
 }
 
 export interface ShikiOptions {

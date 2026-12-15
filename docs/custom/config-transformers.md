@@ -31,9 +31,21 @@ export default defineTransformersSetup(() => {
     pre: [mySyntax],
     // This applies per Markdown code block
     codeblocks: [myCodeblock],
+    // Markdown-it plugins applied to slide and speaker-note rendering
+    markdown: [
+      (md, options, { target }) => {
+        // `target` is 'slide' or 'note'
+      },
+    ],
+    // Dynamic Node-side Shiki transformers resolved per code block render
+    shiki: [
+      (options, { raw }) => {
+        return []
+      },
+    ],
   }
 })
 ```
 
 > [!NOTE]
-> When possible, implement `pre` transformers as markdown-it plugins for better robustness.
+> When possible, prefer `markdown` (markdown-it plugins) over `pre` string transformers for better robustness. Addons and projects can author this file as `setup/transformers.{ts,js,mts,mjs}`.

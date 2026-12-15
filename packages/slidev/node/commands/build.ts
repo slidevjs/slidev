@@ -99,7 +99,7 @@ export async function build(
       )
       server.listen(port)
 
-      const { exportSlides, resolveExportDarkMode } = await import('./export')
+      const { exportSlides, resolveExportDarkMode } = await import('@slidev/export')
       const tempDir = resolve(outDir, 'temp')
       await fs.mkdir(tempDir, { recursive: true })
 
@@ -122,6 +122,8 @@ export async function build(
         perSlide: true,
         omitBackground: false,
         dark: resolveExportDarkMode(args.dark, options.data.config.colorSchema),
+        userRoot: options.userRoot,
+        userWorkspaceRoot: options.userWorkspaceRoot,
       })
 
       const tempFiles = await fs.readdir(tempDir)
@@ -148,7 +150,7 @@ export async function build(
     await fs.writeFile(redirectsPath, `${config.base}*    ${config.base}index.html   200\n`, 'utf-8')
 
   if ([true, 'true', 'auto'].includes(options.data.config.download)) {
-    const { exportSlides, getExportOptions } = await import('./export')
+    const { exportSlides, getExportOptions } = await import('@slidev/export')
 
     const port = 12445
     const app = connect()

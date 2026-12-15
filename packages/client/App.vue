@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { watchEffect } from 'vue'
 import { themeVars } from './env'
-import PwaIndicator from './internals/PwaIndicator.vue'
+import OptionalDepPrompt from './internals/OptionalDepPrompt.vue'
 import setupRoot from './setup/root'
 
 setupRoot()
@@ -14,5 +14,5 @@ watchEffect(() => {
 
 <template>
   <RouterView />
-  <PwaIndicator v-if="__SLIDEV_FEATURE_PWA__" />
+  <OptionalDepPrompt v-if="__DEV__" />
 </template>

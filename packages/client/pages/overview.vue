@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ClicksContext, SlideRoute } from '@slidev/types'
 import { useHead } from '@unhead/vue'
+import { useElementSize } from '@vueuse/core'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
 import { isNavigationFailure, NavigationFailureType, useRoute, useRouter } from 'vue-router'
 import { createFixedClicks } from '../composables/useClicks'
@@ -14,6 +15,7 @@ import NoteEditable from '../internals/NoteEditable.vue'
 import SlideContainer from '../internals/SlideContainer.vue'
 import SlideWrapper from '../internals/SlideWrapper.vue'
 import { isColorSchemaConfigured, isDark, toggleDark } from '../logic/dark'
+import { formatGridCoord } from '../logic/grid'
 import { getSlidePath } from '../logic/slides'
 import { windowSize } from '../state'
 
@@ -23,22 +25,40 @@ useHead({ title: `Overview - ${slidesTitle}` })
 
 const currentRoute = useRoute()
 const router = useRouter()
-const { openInEditor, slides, isEmbedded } = useNav()
+const { openInEditor, slides, isEmbedded, hasGrid } = useNav()
 const isPreviewMode = computed(() => currentRoute.query.mode === 'preview')
 const isEmbeddedPreviewMode = computed(() => isPreviewMode.value && isEmbedded.value)
-const overviewCardWidth = computed(() => {
-  if (!isPreviewMode.value)
-    return cardWidth
-  if (isEmbeddedPreviewMode.value)
-    return Math.max(0, windowSize.width.value - 16)
-  return Math.min(900, Math.max(320, windowSize.width.value - 160))
-})
-const overviewSlideHeight = computed(() => overviewCardWidth.value / slideAspect.value)
+const showGridIndent = computed(() => hasGrid.value && !isEmbeddedPreviewMode.value)
+const gridColumnCount = computed(() => (slides.value.at(-1)?.meta.slide?.gridCol ?? 0) + 1)
 
+function isNestedSlide(route: SlideRoute) {
+  return (route.meta.slide?.gridRow ?? 0) > 0
+}
+
+function hasNestedSiblingAfter(idx: number) {
+  return (slides.value[idx + 1]?.meta.slide?.gridRow ?? 0) > 0
+}
 const blocks: Map<number, HTMLElement> = reactive(new Map())
 const slidePreviews: Map<number, HTMLElement> = reactive(new Map())
 const activeBlocks = ref<number[]>([])
 const scroller = ref<HTMLElement>()
+const { width: scrollerWidth } = useElementSize(scroller)
+const availableWidth = computed(() =>
+  scrollerWidth.value || Math.max(0, windowSize.width.value - (isEmbedded.value ? 0 : 48)),
+)
+const isCompactOverview = computed(() => !isEmbeddedPreviewMode.value && availableWidth.value < 768)
+const overviewCardWidth = computed(() => {
+  if (isEmbeddedPreviewMode.value)
+    return Math.max(0, windowSize.width.value - 16)
+  if (isPreviewMode.value)
+    return Math.min(900, Math.max(240, availableWidth.value - (isCompactOverview.value ? 28 : 112)))
+  if (isCompactOverview.value) {
+    const gutter = showGridIndent.value ? 48 : 28
+    return Math.min(cardWidth, Math.max(200, Math.floor(availableWidth.value - gutter)))
+  }
+  return cardWidth
+})
+const overviewSlideHeight = computed(() => overviewCardWidth.value / slideAspect.value)
 const edittingNote = ref<number | null>(null)
 let ignoreOverviewScrollUntil = 0
 let pendingOverviewScrollNo: number | undefined
@@ -346,37 +366,51 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="h-screen w-screen of-hidden flex">
+  <div class="overview-root w-full of-hidden flex">
     <nav
       v-if="!isEmbedded"
-      class="grid grid-rows-[auto_max-content] border-r border-main select-none max-h-full h-full"
+      class="grid grid-rows-[auto_max-content] border-r border-main select-none max-h-full h-full w-12 md:w-auto shrink-0"
     >
       <div class="relative">
-        <div class="absolute left-0 top-0 bottom-0 w-200 flex flex-col flex-auto items-end group p-6px md:p-10px gap-1 max-h-full of-x-visible of-y-auto" style="direction:rtl">
+        <div class="absolute left-0 top-0 bottom-0 w-full md:w-200 flex flex-col flex-auto items-end group p-6px md:p-10px gap-1 max-h-full of-x-visible of-y-auto" style="direction:rtl">
           <div
             v-for="(route, idx) of slides"
             :key="route.no"
             class="relative"
+            :class="showGridIndent && isNestedSlide(route) ? 'pl-3' : ''"
             style="direction:ltr"
           >
+            <template v-if="showGridIndent && isNestedSlide(route)">
+              <span
+                class="pointer-events-none absolute left-1.5 top--1 w-px bg-gray-400/30"
+                :class="hasNestedSiblingAfter(idx) ? 'bottom--1' : 'bottom-1/2'"
+              />
+              <span class="pointer-events-none absolute left-1.5 top-1/2 w-1.5 h-px bg-gray-400/30" />
+            </template>
             <button
-              class="relative transition duration-300 w-8 h-8 rounded hover:bg-active hover:op100"
-              :class="activeBlocks.includes(idx) ? 'op100 text-primary bg-gray:5' : 'op20'"
+              class="relative transition duration-300 rounded hover:bg-active hover:op100"
+              :class="[
+                showGridIndent && isNestedSlide(route) ? 'w-6 h-6 text-xs' : 'w-8 h-8',
+                activeBlocks.includes(idx) ? 'op100 text-primary bg-gray:5' : 'op20',
+              ]"
               @click="scrollToSlideAndUpdateHash(idx)"
             >
               <div>{{ idx + 1 }}</div>
             </button>
             <div
               v-if="route.meta?.slide?.title"
-              class="pointer-events-none select-none absolute left-110% top-50% translate-y--50% ws-nowrap z-label px2 slidev-glass-effect transition duration-400 op0 group-hover:op100"
+              class="hidden md:block pointer-events-none select-none absolute left-110% top-50% translate-y--50% ws-nowrap z-label px2 slidev-glass-effect transition duration-400 op0 group-hover:op100"
               :class="activeBlocks.includes(idx) ? 'text-primary' : 'text-main important-text-op-50'"
             >
+              <span v-if="showGridIndent" class="font-mono text-xs op60 mr-1.5">
+                {{ formatGridCoord(route.meta.slide?.gridCol, route.meta.slide?.gridRow) }}
+              </span>
               {{ route.meta?.slide?.title }}
             </div>
           </div>
         </div>
       </div>
-      <div p2 border="t main">
+      <div p2 border="t main" class="flex justify-center">
         <IconButton
           v-if="!isColorSchemaConfigured"
           :title="isDark ? 'Switch to light mode theme' : 'Switch to dark mode theme'"
@@ -397,28 +431,51 @@ onUnmounted(() => {
     </nav>
     <main
       ref="scroller"
-      class="flex-1 h-full of-auto"
-      :style="`grid-template-columns: repeat(auto-fit,minmax(${cardWidth}px,1fr))`"
+      class="overview-main flex-1 min-w-0 h-full of-auto"
       @scroll="onOverviewScroll"
     >
       <div
         v-for="(route, idx) of slides"
         :id="`slide-${route.no}`"
         :key="route.no"
-        :ref="el => blocks.set(idx, el as any)"
+        :ref="el => el ? blocks.set(idx, el as HTMLElement) : blocks.delete(idx)"
+        :data-nested="showGridIndent && isNestedSlide(route) ? 'true' : undefined"
         class="overview-slide-block relative of-hidden flex gap-4 min-h-50"
-        :class="[idx === 0 && !isEmbeddedPreviewMode ? 'pt2' : '', isEmbeddedPreviewMode ? 'justify-center' : 'border-t border-main']"
+        :class="[
+          idx === 0 && !isEmbeddedPreviewMode ? 'overview-first-block' : '',
+          isEmbeddedPreviewMode ? 'justify-center' : showGridIndent && isNestedSlide(route) ? 'overview-slide-nested border-t border-gray/12 bg-gray-400/[0.025]' : 'border-t border-main',
+        ]"
       >
+        <template v-if="showGridIndent && isNestedSlide(route)">
+          <span
+            class="overview-tree-v pointer-events-none absolute top-0 w-px bg-gray-400/30"
+            :class="hasNestedSiblingAfter(idx) ? 'bottom-0' : 'h-10'"
+          />
+          <span class="overview-tree-h pointer-events-none absolute top-10 h-px bg-gray-400/30" />
+        </template>
         <div
           v-if="!isEmbeddedPreviewMode"
-          class="select-none text-right my5 flex flex-col justify-between items-end"
+          class="overview-slide-meta select-none text-right my5 flex flex-col justify-between items-end shrink-0"
           :class="isPreviewMode ? 'w-9' : 'w-13'"
-          :style="{ height: `${overviewSlideHeight}px` }"
+          :style="isCompactOverview ? undefined : { height: `${overviewSlideHeight}px` }"
         >
-          <div class="self-center text-3xl op20 mb2 text-center mr--14px tabular-nums" :style="{ width: `${slideNoDigits}ch` }">
-            {{ idx + 1 }}
+          <div class="overview-slide-number self-center flex flex-col items-center mb2 mr--14px">
+            <div
+              class="text-center tabular-nums"
+              :class="showGridIndent && isNestedSlide(route) ? 'text-2xl op25 leading-tight' : 'text-3xl op20'"
+              :style="{ width: `${slideNoDigits}ch` }"
+            >
+              {{ idx + 1 }}
+            </div>
+            <div
+              v-if="showGridIndent"
+              class="text-xs font-mono tabular-nums px-1.5 py-0.5 mt-1 rounded"
+              :class="isNestedSlide(route) ? 'op55 bg-active' : 'op40'"
+            >
+              {{ formatGridCoord(route.meta.slide?.gridCol, route.meta.slide?.gridRow) }}
+            </div>
           </div>
-          <div class="flex flex-col gap-1 mx-1 items-end">
+          <div class="overview-slide-actions flex flex-col gap-1 mx-1 items-end">
             <IconButton
               class="overview-slide-action mr--4 op0"
               :class="isPreviewMode ? 'text-lg' : ''"
@@ -439,7 +496,7 @@ onUnmounted(() => {
           </div>
         </div>
         <div
-          class="flex flex-col"
+          class="overview-slide-card flex flex-col shrink-0 max-w-full"
           :class="isEmbeddedPreviewMode ? 'my1 gap-0' : 'my5 gap-2'"
           :style="{ width: `${overviewCardWidth}px` }"
         >
@@ -501,7 +558,7 @@ onUnmounted(() => {
         <NoteEditable
           v-if="!isPreviewMode"
           :no="route.no"
-          class="relative z-1 max-w-250 w-250 text-lg rounded p3"
+          class="overview-note relative z-1 flex-1 min-w-0 max-w-250 w-full rounded p-2 sm:p-3"
           :auto-height="true"
           :highlight="activeSlide === route"
           :editing="edittingNote === route.no"
@@ -524,6 +581,9 @@ onUnmounted(() => {
     >
       <div class="text-xs op50">
         {{ slides.length }} slides ·
+        <template v-if="hasGrid">
+          {{ gridColumnCount }} columns ·
+        </template>
         {{ totalClicks + slides.length - 1 }} clicks ·
         {{ totalWords }} words
       </div>
@@ -532,11 +592,102 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.overview-root {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.overview-main {
+  container-type: inline-size;
+}
+
+.overview-first-block {
+  padding-top: 0.5rem;
+}
+
+.overview-slide-nested {
+  padding-left: 3rem;
+}
+
+.overview-tree-v {
+  left: 1.5rem;
+}
+
+.overview-tree-h {
+  left: 1.5rem;
+  width: 1.25rem;
+}
+
+.overview-note {
+  font-size: clamp(0.95rem, 1.4cqi, 1.125rem);
+}
+
 .overview-slide-block:hover .overview-slide-action {
   opacity: 0.6;
 }
 
 .overview-slide-action:hover {
   opacity: 0.8;
+}
+
+@container (max-width: 767px) {
+  .overview-slide-block {
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.875rem;
+    padding-bottom: 1.75rem;
+  }
+
+  .overview-first-block {
+    padding-top: 2.5rem;
+  }
+
+  .overview-slide-nested {
+    padding-left: 1.75rem;
+  }
+
+  .overview-tree-v {
+    left: 0.875rem;
+  }
+
+  .overview-tree-h {
+    left: 0.875rem;
+    width: 0.75rem;
+    top: 1.5rem;
+  }
+
+  .overview-slide-meta {
+    width: 100%;
+    margin: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .overview-slide-number {
+    margin: 0;
+    flex-direction: row;
+    gap: 0.5rem;
+  }
+
+  .overview-slide-number > :first-child {
+    font-size: 1.25rem;
+    line-height: 1.2;
+  }
+
+  .overview-slide-actions {
+    flex-direction: row;
+    margin: 0;
+  }
+
+  .overview-slide-action {
+    margin-right: 0;
+    opacity: 0.55;
+  }
+
+  .overview-slide-card {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
 }
 </style>

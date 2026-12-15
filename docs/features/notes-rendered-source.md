@@ -1,4 +1,10 @@
 ---
+depends:
+  - guide/syntax#notes
+  - guide/ui#presenter-mode
+relates:
+  - features/click-marker
+  - features/clicker-mode
 tags: [notes, presenter, codeblock]
 description: |
   View presenter notes as rendered Markdown or as syntax-highlighted source, with Shiki-highlighted code blocks in both.

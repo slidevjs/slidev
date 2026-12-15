@@ -27,10 +27,11 @@ The VS Code extension provides some features to help you better organize your sl
 
 ### Features
 
-- Preview slides in the side panel
-- Slides tree view with slide numbers
+- Preview slides in the side panel (including remote and Docker-hosted servers)
+- Slides tree view with slide numbers and nested slide grouping
 - Re-ordering slides via drag and drop
 - Folding for slide blocks
+- Clickable navigation to imported code snippets (`<<<`)
 - Multiple slides project support
 - Start the dev server with one click
 - AI/Copilot integration via Language Model Tools
@@ -92,13 +93,17 @@ By default, the preview connects to the Slidev server on `localhost`. If the ser
 
 Make sure the server is reachable from your machine, for example by starting it with `slidev --remote`.
 
-Since the remote server reports the path of the slides on its own machine, the preview is matched to your project by port rather than by path, so make sure `slidev.port` (or the project's port) matches the remote server.
+Since the remote server reports the path of the slides on its own machine, the preview is matched to your project by port rather than by path, so make sure `slidev.port` (or the project's port) matches the remote server. The same port-based fallback also applies automatically on `localhost` when a Slidev server runs inside Docker or a container whose reported entry path does not exist on the host filesystem.
+
+#### Snippet Navigation {#snippet-navigation}
+
+Code snippet imports using `<<<` (both relative paths and `@/` project-root paths, including `#region` suffixes) become clickable document links in VS Code. Use **Ctrl+Click** (**Cmd+Click** on macOS) to jump directly to the referenced file. See <LinkInline link="features/import-snippet" />.
 
 #### Slides Tree View {#slides-tree}
 
 > Available since v0.52.0
 
-The slides tree view shows all slides in your presentation with their slide numbers and titles. Each slide is displayed as `{slideNo}. {title}` making it easy to navigate to specific slides.
+The slides tree view shows all slides in your presentation with their slide numbers and titles. Each slide is displayed as `{slideNo}. {title}` making it easy to navigate to specific slides. Slides marked with `nested: true` are grouped under their parent slide (see <LinkInline link="features/nested-slides" />).
 
 #### AI/Copilot Integration {#ai-integration}
 

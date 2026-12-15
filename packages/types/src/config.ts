@@ -23,6 +23,7 @@ export interface ResolvedFontOptions {
   provider: 'none' | 'google' | 'coollabs'
   webfonts: string[]
   local: string[]
+  preload: boolean
 }
 
 export interface ResolvedDrawingsOptions {
