@@ -192,5 +192,4 @@ const contentStyle = computed(() => {
     <SideEditor v-if="SideEditor && showEditor" :resize="true" />
   </div>
   <Controls v-if="!isPrintMode" />
-  <div id="twoslash-container" />
 </template>

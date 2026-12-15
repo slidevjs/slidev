@@ -355,23 +355,15 @@ export async function exportSlides({
       const frames = page.frames()
       await Promise.all(frames.map(frame => frame.waitForLoadState(undefined, { timeout })))
     }
-    // Wait for Mermaid graphs to be rendered
+    // Wait for async addon renders (e.g., Mermaid diagrams) marked with `data-slidev-export-pending`
     {
-      const container = slide.locator('#mermaid-rendering-container')
-      const count = await container.count()
-      if (count > 0) {
-        while (true) {
-          const element = container.locator('div').first()
-          if (await element.count() === 0)
-            break
-          await element.waitFor({ state: 'detached' })
-        }
-        await container.evaluate(node => node.style.display = 'none')
-      }
+      const pending = page.locator('[data-slidev-export-pending]')
+      if (await pending.count() > 0)
+        await pending.first().waitFor({ state: 'detached', timeout })
     }
-    // Hide Monaco aria container
+    // Hide offscreen helper containers marked with `data-slidev-export-hide`
     {
-      const elements = slide.locator('.monaco-aria-container')
+      const elements = page.locator('[data-slidev-export-hide]')
       const count = await elements.count()
       for (let index = 0; index < count; index++) {
         const element = elements.nth(index)

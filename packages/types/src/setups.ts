@@ -10,7 +10,7 @@ import type { Router, RouteRecordRaw } from 'vue-router'
 import type { CodeRunnerProviders } from './code-runner'
 import type { ContextMenuItem } from './context-menu'
 import type { ResolvedSlidevOptions } from './options'
-import type { CodeblockTransformer, MarkdownTransformer } from './transform'
+import type { CodeblockTransformer, MarkdownItPluginSetup, MarkdownTransformer, ShikiTransformersHook } from './transform'
 import type { SlidevPreparserExtension } from './types'
 
 export interface AppContext {
@@ -87,6 +87,16 @@ export interface TransformersSetupReturn {
   post: (MarkdownTransformer | false)[]
 
   codeblocks: (CodeblockTransformer | false)[]
+
+  /**
+   * Markdown-it plugins applied to slide and speaker-note rendering.
+   */
+  markdown?: (MarkdownItPluginSetup | false)[]
+
+  /**
+   * Dynamic Node-side Shiki transformers resolved per codeblock render.
+   */
+  shiki?: (ShikiTransformersHook | false)[]
 }
 
 // node side

@@ -1,7 +1,6 @@
 import MarkdownExit from 'markdown-exit'
 import path from 'pathe'
 import { expect, it } from 'vitest'
-import { monacoWriterWhitelist } from '../vite/monacoWrite'
 import MarkdownItSnippet, { resolveSnippetImport } from './snippet'
 
 const fixturesRoot = path.join(__dirname, '../../../../test/fixtures/')
@@ -89,20 +88,27 @@ it('throws when a snippet path escapes the allowed roots', () => {
     .toThrow(/escapes the project root/)
 })
 
-it('whitelists a {monaco-write} snippet under the path the writer resolves', async () => {
-  monacoWriterWhitelist.clear()
+it('attaches snippet metadata with userRoot-relative path and disableWatch on the fence token', async () => {
+  const data = {
+    watchFiles: {} as Record<string, Set<number>>,
+    slides: options.data.slides,
+  }
   const md = MarkdownExit()
-  md.use(MarkdownItSnippet, options)
+  md.use(MarkdownItSnippet, { ...options, data })
 
-  const result = await md.renderAsync('<<< @/snippets/snippet.ts {monaco-write}', { id: 'slides.md__slidev_1.md' })
+  const tokens = md.parse('<<< @/snippets/snippet.ts {monaco-write}', { id: 'slides.md__slidev_1.md' })
+  const fence = tokens.find(t => t.type === 'fence')
 
-  // createMonacoWriterPlugin does path.resolve(userRoot, file), so the value it
-  // is handed has to resolve back to the file that was read.
-  expect([...monacoWriterWhitelist]).toEqual(['snippets/snippet.ts'])
-  expect(result).toContain('writable="snippets/snippet.ts"')
-  // pathe normalises separators, so this is the writer's path.resolve verbatim.
-  expect(path.resolve(fixturesRoot, [...monacoWriterWhitelist][0]))
+  expect(fence?.info).toBe('ts {monaco-write}')
+  expect(fence?.meta?.snippet.userRelativePath).toBe('snippets/snippet.ts')
+  expect(path.resolve(fixturesRoot, fence?.meta?.snippet.userRelativePath))
     .toBe(path.join(fixturesRoot, 'snippets/snippet.ts'))
+  expect(data.watchFiles).toEqual({
+    [path.join(fixturesRoot, 'snippets/snippet.ts').replaceAll('\\', '/')]: new Set([0]),
+  })
+
+  fence?.meta?.snippet.disableWatch()
+  expect(data.watchFiles).toEqual({})
 })
 
 it('registers the snippet in the current watchFiles after the data is reloaded', async () => {

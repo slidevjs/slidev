@@ -1,0 +1,55 @@
+{
+  "name": "@slidev/addon-twoslash",
+  "type": "module",
+  "version": "53.3.1",
+  "description": "Shiki TwoSlash type hover addon for Slidev",
+  "author": "Anthony Fu <anthonyfu117@hotmail.com>",
+  "license": "MIT",
+  "funding": "https://github.com/sponsors/antfu",
+  "homepage": "https://sli.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/slidevjs/slidev"
+  },
+  "bugs": "https://github.com/slidevjs/slidev/issues",
+  "keywords": [
+    "slidev-addon",
+    "slidev"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./package.json": "./package.json",
+    "./*": "./*"
+  },
+  "main": "./dist/index.mjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "files": [
+    "dist",
+    "index.html",
+    "setup",
+    "styles"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "nr build --watch",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@shikijs/twoslash": "catalog:prod",
+    "@shikijs/vitepress-twoslash": "catalog:prod",
+    "@slidev/types": "workspace:*",
+    "typescript": "catalog:dev",
+    "vue": "catalog:frontend"
+  },
+  "devDependencies": {
+    "shiki": "catalog:frontend",
+    "vite": "catalog:prod"
+  }
+}
