@@ -4,7 +4,8 @@ import type { SlidevContextNav } from './useNav'
 import { renderToString } from '@vue/server-renderer'
 import { provideLocal } from '@vueuse/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, createSSRApp, defineComponent, h, reactive, ref } from 'vue'
+import { computed, createSSRApp, defineComponent, h, nextTick, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { injectionSlidevContext } from '../constants'
 import { configs } from '../env'
 import { useNav, useNavBase } from './useNav'
@@ -144,6 +145,33 @@ describe('useNavBase', () => {
 
     expect(() => useNav()).not.toThrow()
     expect(useNav().currentSlideNo.value).toBe(1)
+  })
+})
+
+describe('printRange', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    useRoute().query = {}
+  })
+
+  it('reads the initial range from the print URL before the router is ready', async () => {
+    vi.stubGlobal('location', { search: '?print=clicks&range=2' })
+
+    const { printRange } = useNav()
+    expect(printRange.value).toEqual([2])
+
+    // Resolving the route must not overwrite a manual selection in /export.
+    printRange.value = [1]
+    useRoute().query = { range: '2' }
+    await nextTick()
+    expect(printRange.value).toEqual([1])
+  })
+
+  it('respects a range supplied by the route alone', () => {
+    vi.stubGlobal('location', { search: '' })
+    useRoute().query = { range: '1' }
+
+    expect(useNav().printRange.value).toEqual([1])
   })
 })
 

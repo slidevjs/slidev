@@ -1,6 +1,7 @@
 ---
 relates:
   - guide/ui
+  - features/clicker-mode
   - CLI: builtin/cli
   - Cloudflare Quick Tunnels: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/
 tags: [remote, tool]
@@ -52,7 +53,7 @@ If you want to share your slides but don't want other people to access the prese
 
 ## Mobile Clicker
 
-When `--remote` is enabled, open the remote control entry URL on your phone and choose **Clicker** (or visit `/clicker` directly) to turn your phone into a simplified two-button wireless clicker with speaker notes and timer.
+When `--remote` is enabled, open the remote control entry URL on your phone and choose **Clicker** (or visit `/clicker` directly) to turn your phone into a two-button wireless clicker with speaker notes and timer. See <LinkInline link="features/clicker-mode" />.
 
 ## Remote Tunnel
 

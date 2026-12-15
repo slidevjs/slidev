@@ -2,6 +2,7 @@
 depends:
   - guide/syntax#code-block
 relates:
+  - features/builtin-addons
   - Monaco Editor: https://microsoft.github.io/monaco-editor/
   - Configure Monaco Editor: /custom/config-monaco
 tags: [codeblock, editor]

@@ -1,0 +1,171 @@
+import type { PluginOption } from 'vite'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { plantUmlTransformer } from '@slidev/addon-plantuml'
+import { join } from 'pathe'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+function collectPluginNames(plugins: PluginOption[]): string[] {
+  const names: string[] = []
+  const visit = (item: PluginOption) => {
+    if (!item)
+      return
+    if (Array.isArray(item)) {
+      item.forEach(visit)
+    }
+    else if (typeof item === 'object' && 'name' in item && item.name) {
+      names.push(item.name)
+    }
+  }
+  plugins.forEach(visit)
+  return names
+}
+
+describe('auto-detected built-in addons integration', () => {
+  const tempDirs: string[] = []
+
+  afterEach(async () => {
+    for (const dir of tempDirs.splice(0))
+      await rm(dir, { recursive: true, force: true })
+  })
+
+  async function resolveDeck(markdown: string, mode: 'dev' | 'build' = 'dev') {
+    // `getRoots()` memoizes per module instance, so reload the node entrypoint per temp deck
+    vi.resetModules()
+    const { resolveOptions, ViteSlidevPlugin } = await import('../packages/slidev/node/index')
+    const dir = await mkdtemp(join(tmpdir(), 'slidev-builtin-addons-'))
+    tempDirs.push(dir)
+    const entry = join(dir, 'slides.md')
+    await writeFile(entry, markdown)
+    const options = await resolveOptions({ entry }, mode)
+    const plugins = await ViteSlidevPlugin(options)
+    return {
+      options,
+      pluginNames: collectPluginNames(plugins),
+    }
+  }
+
+  it('loads zero built-in addons when slides have no Monaco, Mermaid, PlantUML, KaTeX, or TwoSlash usage', async () => {
+    const { options, pluginNames } = await resolveDeck('---\ntheme: none\n---\n\n# Plain Slide\n\n```ts\nconst a = 1\n```\n')
+
+    expect(options.builtinAddons).toEqual([])
+    expect(options.addonRoots).toEqual([])
+    expect(pluginNames.filter(n => n.includes('monaco') || n.includes('mermaid') || n.includes('twoslash'))).toEqual([])
+    expect(options.utils.indexHtml).not.toContain('mermaid-rendering-container')
+    expect(options.utils.indexHtml).not.toContain('twoslash-container')
+    expect(options.utils.vueCustomElements?.size).toBe(0)
+    expect(options.utils.hmrVirtualModules?.size).toBe(0)
+    expect(options.utils.shikiBundledLangs).toEqual([])
+  })
+
+  it('auto-activates @slidev/addon-monaco and mounts its Vite plugins when slides use {monaco}', async () => {
+    const { options, pluginNames } = await resolveDeck('---\ntheme: none\n---\n\n```ts {monaco}\nconsole.log(1)\n```\n')
+
+    expect(options.builtinAddons).toEqual(['monaco'])
+    expect(options.addonRoots.some(r => r.endsWith('addon-monaco'))).toBe(true)
+    expect(pluginNames).toEqual(expect.arrayContaining([
+      'slidev:addon-monaco-config',
+      'slidev:monaco-virtual',
+      'slidev:monaco-types-loader',
+      'slidev:monaco-write',
+      'slidev:patch-monaco-sourcemap',
+    ]))
+    expect(options.utils.hmrVirtualModules?.has('/@slidev/monaco-types')).toBe(true)
+    expect(options.utils.hmrVirtualModules?.has('/@slidev/monaco-run-deps')).toBe(true)
+    expect(options.utils.shikiBundledLangs?.length).toBeGreaterThan(0)
+  })
+
+  it('suppresses @slidev/addon-monaco when monaco: false even if slides contain {monaco}', async () => {
+    const { options, pluginNames } = await resolveDeck('---\ntheme: none\nmonaco: false\n---\n\n```ts {monaco}\nconsole.log(1)\n```\n')
+
+    expect(options.builtinAddons).toEqual([])
+    expect(options.addonRoots).toEqual([])
+    expect(pluginNames.filter(n => n.includes('monaco'))).toEqual([])
+  })
+
+  it('auto-activates @slidev/addon-mermaid and injects #mermaid-rendering-container via addon index.html', async () => {
+    const { options, pluginNames } = await resolveDeck('---\ntheme: none\n---\n\n```mermaid\ngraph TD\n  A --> B\n```\n')
+
+    expect(options.builtinAddons).toEqual(['mermaid'])
+    expect(options.addonRoots.some(r => r.endsWith('addon-mermaid'))).toBe(true)
+    expect(pluginNames).toContain('slidev:addon-mermaid-config')
+    expect(options.utils.indexHtml).toContain('id="mermaid-rendering-container"')
+  })
+
+  it('auto-activates @slidev/addon-plantuml when slides contain a plantuml block', async () => {
+    const { options } = await resolveDeck('---\ntheme: none\nplantUmlServer: https://puml.example.com\n---\n\n```plantuml\n@startuml\nAlice -> Bob\n@enduml\n```\n')
+
+    expect(options.builtinAddons).toEqual(['plantuml'])
+    expect(options.addonRoots.some(r => r.endsWith('addon-plantuml'))).toBe(true)
+
+    const rendered = await plantUmlTransformer({
+      info: 'plantuml {scale: 0.8}',
+      code: '@startuml\nAlice -> Bob\n@enduml\n',
+      fence: 3,
+      slide: null,
+      options,
+      renderHighlighted: () => '',
+    })
+    expect(rendered).toContain('<PlantUml v-bind="{scale: 0.8}" code="')
+    expect(rendered).toContain('server="https://puml.example.com"')
+  })
+
+  it('auto-activates @slidev/addon-katex for math syntax (including speaker notes), registers MathML vueCustomElements, and suppresses it when katex: false', async () => {
+    const active = await resolveDeck('---\ntheme: none\n---\n\nInline $x^2$ math\n\n<!--\nNote math $y^2$\n-->\n')
+    expect(active.options.builtinAddons).toEqual(['katex'])
+    expect(active.options.addonRoots.some(r => r.endsWith('addon-katex'))).toBe(true)
+    expect(active.options.utils.vueCustomElements?.has('math')).toBe(true)
+    expect(active.options.utils.vueCustomElements?.has('mrow')).toBe(true)
+
+    const disabled = await resolveDeck('---\ntheme: none\nkatex: false\n---\n\nInline $x^2$ math\n')
+    expect(disabled.options.builtinAddons).toEqual([])
+    expect(disabled.options.addonRoots).toEqual([])
+    expect(disabled.options.utils.vueCustomElements?.size).toBe(0)
+  })
+
+  it('auto-activates @slidev/addon-twoslash, injects #twoslash-container, and suppresses it when twoslash: false', async () => {
+    const active = await resolveDeck('---\ntheme: none\n---\n\n```ts twoslash\nconst a = 1\n```\n')
+    expect(active.options.builtinAddons).toEqual(['twoslash'])
+    expect(active.options.addonRoots.some(r => r.endsWith('addon-twoslash'))).toBe(true)
+    expect(active.pluginNames).toContain('slidev:addon-twoslash-config')
+    expect(active.options.utils.indexHtml).toContain('id="twoslash-container"')
+
+    const disabled = await resolveDeck('---\ntheme: none\ntwoslash: false\n---\n\n```ts twoslash\nconst a = 1\n```\n')
+    expect(disabled.options.builtinAddons).toEqual([])
+    expect(disabled.options.addonRoots).toEqual([])
+    expect(disabled.pluginNames.filter(n => n.includes('twoslash'))).toEqual([])
+    expect(disabled.options.utils.indexHtml).not.toContain('id="twoslash-container"')
+  })
+
+  it('activates @slidev/addon-pwa only when pwa is enabled and handles missing vite-plugin-pwa in dev', async () => {
+    const off = await resolveDeck('---\ntheme: none\n---\n\n# Plain\n')
+    expect(off.options.builtinAddons).toEqual([])
+    expect(off.pluginNames.filter(n => n.includes('pwa'))).toEqual([])
+    expect(off.pluginNames).toContain('slidev:optional-deps')
+    expect(off.options.utils.optionalDeps?.list()).toEqual([])
+
+    // When vite-plugin-pwa is installed, VitePWA plugins are mounted
+    const active = await resolveDeck('---\ntheme: none\npwa: true\n---\n\n# Offline Deck\n')
+    expect(active.options.builtinAddons).toEqual(['pwa'])
+    expect(active.options.addonRoots.some(r => r.endsWith('addon-pwa'))).toBe(true)
+    expect(active.pluginNames.some(n => n.includes('pwa'))).toBe(true)
+
+    // When vite-plugin-pwa is missing in dev, requestOptionalDependency registers it and falls back to dev stub
+    const { createPWAPlugin } = await import('@slidev/addon-pwa')
+    const missingPlugin = await createPWAPlugin({
+      ...active.options,
+      utils: {
+        ...active.options.utils,
+        importOptionalDependency: async () => undefined,
+      },
+    }) as { name?: string }
+    expect(missingPlugin.name).toBe('slidev:pwa-dev-missing-stub')
+    expect(active.options.utils.optionalDeps?.list()).toEqual([
+      expect.objectContaining({
+        packageName: 'vite-plugin-pwa',
+        purpose: 'The "pwa" option',
+        status: 'pending',
+      }),
+    ])
+  })
+})

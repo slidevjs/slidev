@@ -121,3 +121,19 @@ fonts:
   provider: none
 ---
 ```
+
+## Preloading
+
+- Options: `true` | `false`
+- Default: `true`
+
+By default, Slidev preloads all declared web font faces (`sans`, `serif`, `mono`, `local`, and `webfonts`/`custom`) via `document.fonts` at startup so font weights first revealed on a `v-click` do not flash the fallback font mid-presentation.
+
+To disable font preloading:
+
+```yaml
+---
+fonts:
+  preload: false
+---
+```

@@ -1,4 +1,5 @@
 import type { SlidevProject } from '../projects'
+import { existsSync } from 'node:fs'
 import { createControlledPromise } from '@antfu/utils'
 import { getPort as getPortPlease } from 'get-port-please'
 import { computed, defineService, onScopeDispose, reactive, watch } from 'reactive-vscode'
@@ -54,7 +55,7 @@ export const useServerDetector = defineService(() => {
             .find(projectEntry => isSamePath(projectEntry, detectedEntry)) ?? detectedEntry
           state.entry = entry
           logger.info(`[Slidev] Detected Slidev server entry: ${detectedEntry} on port ${port}`)
-          if (scannedProjects.value) {
+          if (scannedProjects.value && existsSync(entry)) {
             askAddProject(entry, `A Slidev server is detected running on ${getServerUrl(config.host, port)}.`)
           }
         }
@@ -111,16 +112,27 @@ export const useServerDetector = defineService(() => {
   function getDetected(project: SlidevProject) {
     const port = project.port.value || config.port
     const detected = detectedPorts.get(port)
-    if (detected?.entry === project.entry)
+    if (detected?.entry && isSamePath(detected.entry, project.entry))
       return detected
     for (const state of detectedPorts.values()) {
-      if (state.entry === project.entry)
+      if (state.entry && isSamePath(state.entry, project.entry))
         return state
     }
-    // A server on another machine reports the entry path on that machine, which usually
-    // can't be matched to a local project, so fall back to matching it by port
-    if (detected && !isLocalHost(config.host) && !(detected.entry && projects.has(detected.entry)))
+    // A server on another machine or inside a container/VM reports an entry path from
+    // that environment, which usually can't be matched to a local project, so fall back
+    // to matching it by port when it doesn't belong to another local project
+    if (
+      detected
+      && !(detected.entry && [
+        ...projects.keys(),
+      ].some(entry => isSamePath(entry, detected.entry!)))
+      && (
+        !isLocalHost(config.host)
+        || (detected.ready && !!detected.entry && !existsSync(detected.entry))
+      )
+    ) {
       return detected
+    }
     return null
   }
 

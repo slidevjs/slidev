@@ -9,6 +9,7 @@ import { useNav } from '../composables/useNav'
 import { usePrintStyles } from '../composables/usePrintStyles'
 import { injectionClicksContext, injectionCurrentPage, injectionRenderContext, injectionSlidevContext, TRUST_ORIGINS } from '../constants'
 import { configs, slidesTitle } from '../env'
+import { preloadDeclaredFonts } from '../logic/fonts'
 import { getSlidePath } from '../logic/slides'
 import { makeId } from '../logic/utils'
 import { hmrSkipTransition, syncDirections } from '../state'
@@ -55,6 +56,7 @@ export default function setupRoot() {
   })
 
   usePrintStyles()
+  preloadDeclaredFonts(configs.fonts)
 
   initSharedState(`${slidesTitle} - shared`)
   initDrawingState(`${slidesTitle} - drawings`)

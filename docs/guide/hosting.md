@@ -14,7 +14,23 @@ You can build the slides into a static [Single-page application (SPA)](https://d
 $ slidev build
 ```
 
-By default, the generated files are placed in the `dist` folder. You can test the built version of you slides by running: `npx vite preview` or any other static server.
+By default, the generated files are placed in the `dist` folder.
+
+### Preview Locally {#preview}
+
+You can preview the built output locally with [`slidev preview`](/builtin/cli#preview):
+
+```bash
+$ slidev preview
+```
+
+Or build and start the preview server in one step:
+
+```bash
+$ slidev build --serve
+```
+
+`slidev preview` automatically infers `--base` from the built `index.html` when omitted and serves SPA fallbacks for direct slide routes (such as `/2` or `/presenter/1`). Pass `--out`, `--port`, `--open`, or `--remote` as needed. Note that `--serve` is supported for single-entry builds only.
 
 ### Base Path {#base}
 
@@ -23,6 +39,20 @@ To deploy your slides under sub-routes, you need to pass the `--base` option. Th
 ```bash
 $ slidev build --base /talks/my-cool-talk/
 ```
+
+When referencing files from the [`public` folder](/custom/directory-structure#public) inside slide frontmatter or headmatter, use the `${BASE_URL}` placeholder so the path resolves against the configured `--base` URL:
+
+```md
+---
+background: ${BASE_URL}/cover.jpg
+image:
+  src: ${BASE_URL}/hero.png
+---
+```
+
+Both `${BASE_URL}/hero.png` and `${BASE_URL}hero.png` resolve to `/talks/my-cool-talk/hero.png` (or `/hero.png` with the default base `/`) without duplicate slashes. This works recursively across nested frontmatter objects, arrays, `defaults`, and headmatter options such as `themeConfig` and `favicon`.
+
+If you are authoring a custom layout or theme that reads asset paths from frontmatter, you can also use the `resolveAssetUrl` helper exported from `@slidev/client`. See [Writing Layouts](/guide/write-layout#resolving-asset-urls).
 
 Refer to [Vite's documentation](https://vitejs.dev/guide/build.html#public-base-path) for more details.
 
@@ -56,7 +86,7 @@ Or if your shell supports it, you can use a glob pattern:
 $ slidev build *.md
 ```
 
-In this case, each input file will generate a folder containing the build in the output directory.
+In this case, each input file will generate a folder containing the build in the output directory, along with a root `index.html` listing all decks (pass `--no-index` to opt out; an existing `index.html` is never overwritten). See <LinkInline link="features/multi-entry-build" /> for more details.
 
 ### Examples {#examples}
 
@@ -68,6 +98,7 @@ Here are a few examples of the exported SPA:
 
 ### Options {#options}
 
+<LinkCard link="features/multi-entry-build" />
 <LinkCard link="features/build-with-pdf" />
 <LinkCard link="features/bundle-remote-assets" />
 

@@ -1,5 +1,6 @@
 ---
 relates:
+  - features/builtin-addons
   - Demo: /demo/starter/11
   - KaTeX: https://katex.org/
 tags: [codeblock, syntax]

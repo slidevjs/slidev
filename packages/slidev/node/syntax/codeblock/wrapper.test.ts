@@ -1,3 +1,4 @@
+import { twoslashShikiHook } from '@slidev/addon-twoslash'
 import MarkdownExit from 'markdown-exit'
 import * as shiki from 'shiki'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -70,7 +71,7 @@ describe('twoslash', { timeout: 20_000 }, () => {
       },
     } as any
 
-    md.use(await MarkdownItShiki(options))
+    md.use(await MarkdownItShiki(options, [twoslashShikiHook]))
     md.use(MarkdownItCodeblocks, options, [])
   })
 

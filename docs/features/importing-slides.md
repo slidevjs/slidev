@@ -1,6 +1,7 @@
 ---
 relates:
   - features/frontmatter-merging
+  - features/nested-slides
 tags: [syntax]
 description: |
   Split your `slides.md` into multiple files for better reusability and organization.
@@ -63,6 +64,18 @@ src: ./another-presentation.md#2,5-7
 ```
 
 This will import the slides 2, 5, 6, and 7 from `./another-presentation.md`.
+
+## Importing with Glob Patterns
+
+You can import multiple Markdown files at once using glob patterns (`*`, `?`, `[...]`, `{...}`) in `src`:
+
+```md
+---
+src: ./pages/*.md
+---
+```
+
+Matched files are sorted in natural numeric order (so `2-intro.md` comes before `10-end.md`), and the importing file itself is automatically excluded if matched by a broad pattern like `*.md`. Glob imports also work with `#range` suffixes, `nested: true` (<LinkInline link="features/nested-slides" />), and frontmatter merging.
 
 ## Frontmatter Merging
 

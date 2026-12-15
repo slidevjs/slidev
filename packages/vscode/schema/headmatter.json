@@ -964,6 +964,12 @@
           "description": "Use fonts fallback",
           "markdownDescription": "Use fonts fallback",
           "default": true
+        },
+        "preload": {
+          "type": "boolean",
+          "description": "Preload declared web font faces at startup to prevent FOUT on clicks",
+          "markdownDescription": "Preload declared web font faces at startup to prevent FOUT on clicks",
+          "default": true
         }
       }
     },
@@ -1261,6 +1267,12 @@
           },
           "description": "Store the positions of draggable elements Normally you don't need to set this manually\n\nSee https://sli.dev/features/draggable",
           "markdownDescription": "Store the positions of draggable elements\nNormally you don't need to set this manually\n\nSee https://sli.dev/features/draggable"
+        },
+        "nested": {
+          "type": "boolean",
+          "description": "Place this slide in the next row of the current column in a 2D slide grid\n\nSee https://sli.dev/features/nested-slides",
+          "markdownDescription": "Place this slide in the next row of the current column in a 2D slide grid\n\nSee https://sli.dev/features/nested-slides",
+          "default": false
         },
         "src": {
           "type": "string",

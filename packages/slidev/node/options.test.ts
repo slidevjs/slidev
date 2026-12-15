@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   getThemeMeta: vi.fn(),
   load: vi.fn(),
   resolveAddons: vi.fn(),
+  resolveBuiltinAddons: vi.fn(),
   resolveConfig: vi.fn(),
   resolveEntry: vi.fn(),
   resolveTheme: vi.fn(),
@@ -13,6 +14,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('./integrations/addons', () => ({
   resolveAddons: mocks.resolveAddons,
+  resolveBuiltinAddons: mocks.resolveBuiltinAddons,
 }))
 
 vi.mock('./integrations/themes', () => ({
@@ -28,16 +30,17 @@ vi.mock('./parser', () => ({
 }))
 
 vi.mock('./resolver', () => ({
+  getOptionalInstallCommand: vi.fn(async (pkg: string) => `pnpm add -D ${pkg}`),
   getRoots: mocks.getRoots,
+  importOptionalDependency: vi.fn(),
+  installOptionalPackage: vi.fn(),
+  promptForOptionalInstallation: vi.fn(),
   resolveEntry: mocks.resolveEntry,
   toAtFS: (value: string) => value,
 }))
 
 vi.mock('./setups/indexHtml', () => ({
   default: vi.fn().mockResolvedValue(''),
-}))
-vi.mock('./setups/katex', () => ({
-  default: vi.fn().mockResolvedValue({}),
 }))
 vi.mock('./setups/shiki', () => ({
   default: vi.fn().mockResolvedValue({}),
@@ -57,6 +60,7 @@ describe('resolveOptions', () => {
     mocks.resolveTheme.mockResolvedValue(['slidev-theme-test', '/theme'])
     mocks.getThemeMeta.mockResolvedValue({})
     mocks.resolveAddons.mockResolvedValue(['/addon'])
+    mocks.resolveBuiltinAddons.mockResolvedValue({ ids: [], roots: [] })
     mocks.resolveConfig.mockReturnValue({
       addons: ['slidev-addon-test'],
       browserExporter: false,
@@ -67,6 +71,46 @@ describe('resolveOptions', () => {
       record: false,
       routerMode: 'history',
     })
+  })
+
+  it('applies standalone policy and excludes export: false slides before generating build utilities', async () => {
+    mocks.load.mockResolvedValue({
+      headmatter: {},
+      slides: [
+        { index: 0, frontmatter: {}, title: 'Intro' },
+        {
+          index: 1,
+          frontmatter: { export: false },
+          title: 'Hidden',
+        },
+        { index: 2, frontmatter: {}, title: 'Outro' },
+      ],
+    })
+    const options = await resolveOptions({
+      entry: '/project/slides.md',
+      singleFile: true,
+      dark: true,
+      base: './',
+    }, 'build')
+    expect(options.data.config).toMatchObject({
+      routerMode: 'hash',
+      colorSchema: 'dark',
+      pwa: false,
+      download: false,
+      preloadImages: false,
+      wakeLock: false,
+    })
+    expect(options.data.slides.map(s => [s.index, s.title])).toEqual([
+      [0, 'Intro'],
+      [1, 'Outro'],
+    ])
+    expect(options.utils.define.__SLIDEV_HASH_ROUTE__).toBe('true')
+    expect(options.utils.define.__SLIDEV_HAS_SERVER__).toBe('false')
+    expect(options.utils.define.__SLIDEV_FEATURE_WAKE_LOCK__).toBe('false')
+    expect(mocks.resolveBuiltinAddons).toHaveBeenCalledWith(expect.objectContaining({
+      config: expect.objectContaining({ pwa: false }),
+      slides: options.data.slides,
+    }))
   })
 
   it('reloads with bootstrap roots while resolving final non-discovery config', async () => {
@@ -210,5 +254,31 @@ describe('resolveOptions', () => {
     const options = await resolveOptions({ entry: '/project/slides.md' }, 'dev')
 
     expect(options.setupRoots).toEqual(options.roots)
+  })
+
+  it('prepends auto-detected builtin addon roots before explicit addons and deduplicates', async () => {
+    mocks.load.mockResolvedValue({
+      headmatter: {},
+      slides: [],
+      features: {
+        monaco: { types: [], deps: [] },
+      },
+    })
+    mocks.resolveAddons.mockResolvedValue(['/addon', '/addon-monaco'])
+    mocks.resolveBuiltinAddons.mockResolvedValue({
+      ids: ['monaco'],
+      roots: ['/addon-monaco'],
+    })
+
+    const options = await resolveOptions({ entry: '/project/slides.md' }, 'dev')
+
+    expect(options.builtinAddons).toEqual(['monaco'])
+    expect(options.addonRoots).toEqual(['/addon-monaco', '/addon'])
+    expect(options.roots).toEqual([
+      '/theme',
+      '/addon-monaco',
+      '/addon',
+      '/project',
+    ])
   })
 })

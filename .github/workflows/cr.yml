@@ -24,8 +24,11 @@ jobs:
       - name: Build
         run: nr build
 
-      - run: nlx pkg-pr-new publish './packages/create-app' './packages/client'
-          './packages/create-theme' './packages/parser' './packages/slidev'
-          './packages/types' --pnpm
+      - run: nlx pkg-pr-new publish './packages/addon-katex'
+          './packages/addon-mermaid' './packages/addon-monaco'
+          './packages/addon-plantuml' './packages/addon-pwa'
+          './packages/addon-twoslash' './packages/create-app'
+          './packages/client' './packages/create-theme' './packages/export'
+          './packages/parser' './packages/slidev' './packages/types' --pnpm
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

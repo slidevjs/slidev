@@ -1,4 +1,4 @@
-import type { CodeblockTransformer, ResolvedSlidevOptions } from '@slidev/types'
+import type { CodeblockTransformer, MarkdownItPluginSetup, ResolvedSlidevOptions, ShikiTransformersHook } from '@slidev/types'
 import type MagicString from 'magic-string'
 import type MarkdownExit from 'markdown-exit'
 import MarkdownItComark from '@comark/markdown-it'
@@ -9,7 +9,6 @@ import MarkdownItGitHubAlerts from 'markdown-it-github-alerts'
 import { MarkdownItCodeblocks } from './codeblock'
 import MarkdownItVDrag from './drag'
 import MarkdownItEscapeInlineCode from './escape-code'
-import MarkdownItKatex from './katex'
 import MarkdownItLink from './link'
 import MarkdownItStyleScoped from './scoped'
 import MarkdownItShiki from './shiki'
@@ -17,25 +16,30 @@ import MarkdownItSlotSugar from './slot-sugar'
 import MarkdownItSnippet from './snippet'
 
 const RE_TASK_LIST_MARKER = /^ *\[[\sx]\] /i
+const RE_FOOTNOTE_REF = /^\[\^([^\]\n ]+)\]/
 
 export async function useMarkdownItPlugins(
   md: MarkdownExit,
   options: ResolvedSlidevOptions,
   markdownTransformMap: Map<string, MagicString>,
   codeblockTransformers: (CodeblockTransformer | false)[],
+  markdownPlugins: (MarkdownItPluginSetup | false)[] = [],
+  shikiHooks: (ShikiTransformersHook | false)[] = [],
 ) {
-  const { data: { features, config }, utils: { katexOptions } } = options
+  const { data: { config } } = options
 
   md.use(MarkdownItSnippet, options)
-  md.use(await MarkdownItShiki(options))
+  md.use(await MarkdownItShiki(options, shikiHooks))
   md.use(MarkdownItCodeblocks, options, codeblockTransformers)
 
   md.use(MarkdownItLink)
   md.use(MarkdownItEscapeInlineCode)
   md.use(MarkdownItFootnote)
   md.use(MarkdownItTaskList, { enabled: true, lineNumber: true, label: true })
-  if (features.katex)
-    md.use(MarkdownItKatex, katexOptions)
+  for (const plugin of markdownPlugins) {
+    if (plugin)
+      await plugin(md, options, { target: 'slide' })
+  }
   md.use(MarkdownItVDrag, markdownTransformMap)
   md.use(MarkdownItSlotSugar)
   if (config.comark || config.mdc) {
@@ -62,6 +66,30 @@ export async function useMarkdownItPlugins(
         return false
       if (!silent)
         state.pending += match[0]
+      state.pos += match[0].length
+      return true
+    })
+    // Comark's inline span runs before markdown-it-footnote's `footnote_ref` and would
+    // capture `[^label]` as `<span>^label</span>`, so handle references to defined
+    // footnotes first, mirroring `footnote_ref`.
+    md.inline.ruler.before('mdc_inline_span', 'slidev_footnote_ref_mdc_guard', (state, silent) => {
+      const refs = state.env.footnotes?.refs
+      if (!refs || state.src.charCodeAt(state.pos) !== 0x5B /* [ */)
+        return false
+      const match = RE_FOOTNOTE_REF.exec(state.src.slice(state.pos, state.posMax))
+      if (!match || refs[`:${match[1]}`] === undefined)
+        return false
+      if (!silent) {
+        const label = match[1]
+        const list = state.env.footnotes.list ??= []
+        if (refs[`:${label}`] < 0) {
+          refs[`:${label}`] = list.length
+          list.push({ label, count: 0 })
+        }
+        const id = refs[`:${label}`]
+        const token = state.push('footnote_ref', '', 0)
+        token.meta = { id, subId: list[id].count++, label }
+      }
       state.pos += match[0].length
       return true
     })

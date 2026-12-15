@@ -38,6 +38,10 @@ Use UnoCSS classes and Vue components to style and enrich your slides:
 </div>
 ````
 
+To arrange slides into a 2D grid with nested vertical sub-slides, set `nested: true` in slide frontmatter (or on a `src:` import):
+
+<LinkCard link="features/nested-slides" />
+
 ## Frontmatter & Headmatter {#frontmatter}
 
 At the beginning of each slide, you can add an optional [frontmatter](https://jekyllrb.com/docs/front-matter/) to configure the slide. The first frontmatter block is called **headmatter** and can configure the whole slide deck. The rest are **frontmatters** for individual slides. Texts in the headmatter or the frontmatter should be an object in [YAML](https://www.cloudbees.com/blog/yaml-tutorial-everything-you-need-get-started/) format. For example:
@@ -123,6 +127,7 @@ Basic Markdown and HTML are also supported in notes and will be rendered.
 
 <SeeAlso :links="[
   'features/click-marker',
+  'features/notes-rendered-source',
 ]" />
 
 ## Code Blocks {#code-block}
@@ -176,5 +181,7 @@ You can use scoped CSS to style your slides:
 <LinkCard link="features/slide-scope-style" />
 
 ## Importing Slides {#importing-slides}
+
+You can import external Markdown files via `src:` in slide frontmatter, including glob patterns such as `src: ./pages/*.md` (sorted in natural numeric order):
 
 <LinkCard link="features/importing-slides" />

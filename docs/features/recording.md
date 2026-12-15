@@ -44,7 +44,22 @@ Moving to a slide with a different `camera` position eases the bubble into place
 
 ## Start Recording {#start-recording}
 
-Clicking the <carbon-video class="inline-icon-btn"/> button in the [navigation bar](../guide/ui#navigation-bar) will bring up a dialog for you. Here you can choose to either record your camera output embedded in your slides or to separate them into two video files.
+Clicking the <carbon-video class="inline-icon-btn"/> button in the [navigation bar](../guide/ui#navigation-bar) opens the recording dialog, where you can choose to record your camera embedded in the slides or save slides and camera as separate video files.
+
+### Audio Processing {#audio-processing}
+
+Both the recording dialog and the camera/microphone menu include microphone audio controls:
+
+- **Echo cancellation**: Enabled by default (`echoCancellation: true`) to reduce speaker bleed into the microphone.
+- **Noise suppression**: Choose between four modes:
+  - **Off**: Keep the original microphone signal without suppression.
+  - **Browser** (default): Use the browser's built-in noise suppression.
+  - **RNNoise**: WebAssembly AudioWorklet processor suited for voice and steady background noise.
+  - **GTCRN**: Stronger WebAssembly AudioWorklet processor for heavier or changing background noise (higher CPU usage).
+
+### Video Format {#video-format}
+
+Slidev detects supported `MediaRecorder` formats in your browser, including **WebM**, native **MP4** (H.264/AAC, compatible with QuickTime and standard video editors), and **MKV**, and lets you configure frame rate, bit rate, and resolution.
 
 This feature is powered by [RecordRTC](https://github.com/muaz-khan/RecordRTC) and uses the [WebRTC API](https://webrtc.org/).
 

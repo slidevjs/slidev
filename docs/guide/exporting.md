@@ -4,9 +4,9 @@ outline: deep
 
 # Exporting
 
-Usually the slides are displayed in a web browser, but you can also export them to PDF, PPTX, PNG, or Markdown files for sharing or printing. This feature is available through the CLI command [`slidev export`](../builtin/cli#export).
+Usually the slides are displayed in a web browser, but you can also export them to PDF, PPTX, PNG, Markdown, or standalone HTML files for sharing or printing. This feature is available through the CLI command [`slidev export`](../builtin/cli#export).
 
-However, interactive features in your slides may not be available in the exported files. You can build and host your slides as a web application to keep the interactivity. See [Building and Hosting](./hosting) for more information.
+Static exports (PDF, PPTX, PNG, Markdown) do not preserve interactivity. Use standalone HTML to share an interactive presentation as a single file, or build and host your slides as a web application. See [Building and Hosting](./hosting) for more information.
 
 ## The Browser Exporter <Badge> Recommended </Badge> {#browser}
 
@@ -53,6 +53,17 @@ $ vlt install -D playwright-chromium
 :::
 
 ## Formats
+
+### Standalone HTML
+
+Export the presentation as a single self-contained HTML file that can be opened directly in a browser without a server or Playwright:
+
+```bash
+$ slidev export --format html
+$ slidev export --format html --output presentation.html
+```
+
+Standalone HTML uses the production Vite build pipeline to inline JavaScript, CSS, and local assets into one `.html` file with hash routing, keeping click animations and Vue components interactive. Slides marked `export: false` are excluded.
 
 ### PDF
 
@@ -262,6 +273,10 @@ Here is a basic example that covers all backgrounds in the application:
   background: transparent !important;
 }
 ```
+
+## Programmatic Export (`@slidev/export`) {#programmatic}
+
+The CLI export engine is published as a standalone package, [`@slidev/export`](https://www.npmjs.com/package/@slidev/export), with `playwright-chromium` as an optional peer dependency. It exports `exportSlides`, `exportNotes`, and `getExportOptions` if you want to invoke Slidev's PDF, PNG, PPTX, Editable PPTX, or Markdown exporter from custom Node scripts.
 
 ## Troubleshooting
 

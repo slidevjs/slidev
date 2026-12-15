@@ -108,14 +108,14 @@ const RESIZER_LIMITS = {
   maxNotesRowHeightRatio: 0.75,
 }
 
+const isCompactViewport = useMediaQuery('(max-width: 767px)')
 const isLayout1Wide = useMediaQuery('(min-aspect-ratio: 1/1)')
 const isLayout1Stacked = useMediaQuery('(max-aspect-ratio: 3/5)')
-const isNotesOnRight = computed(() => presenterLayout.value === 1 && isLayout1Wide.value)
-const isNotesResizable = computed(() => !(presenterLayout.value === 1 && isLayout1Stacked.value))
-const isNotesRowResizable = computed(() =>
-  (presenterLayout.value === 1 && !isLayout1Stacked.value) || presenterLayout.value === 2 || presenterLayout.value === 3,
-)
-const isNotesOnBottom = computed(() => presenterLayout.value === 1 && !isLayout1Stacked.value)
+const isStackedLayout = computed(() => isCompactViewport.value || (presenterLayout.value === 1 && isLayout1Stacked.value))
+const isNotesOnRight = computed(() => !isStackedLayout.value && presenterLayout.value === 1 && isLayout1Wide.value)
+const isNotesResizable = computed(() => !isStackedLayout.value)
+const isNotesRowResizable = computed(() => !isStackedLayout.value)
+const isNotesOnBottom = computed(() => !isStackedLayout.value && presenterLayout.value === 1)
 
 function clampNotesWidth(width: number) {
   if (!Number.isFinite(width))
@@ -295,11 +295,12 @@ onMounted(() => {
         @pointerdown="onNotesResizeStart"
       />
       <div ref="main" class="relative grid-section main flex flex-col">
-        <div flex="~ gap-4 items-center" border="b main" p1>
-          <span op50 px2>Current</span>
+        <div flex="~ gap-2 sm:gap-4 items-center" border="b main" p1 class="min-w-0">
+          <span op50 px2 class="shrink-0 text-sm sm:text-base">Current</span>
           <div flex-auto />
           <SegmentControl
             v-model="mainSlideMode"
+            class="shrink-0"
             :options="[
               { label: 'Slides', value: 'slides' },
               { label: 'Screen Mirror', value: 'mirror' },
@@ -424,8 +425,8 @@ onMounted(() => {
           </div>
         </div>
       </div>
-      <div ref="bottomSection" class="grid-section bottom flex">
-        <NavControls :persist="true" class="transition" :class="inFocus ? '' : 'op25'" />
+      <div ref="bottomSection" class="grid-section bottom flex items-center gap-x-1 sm:gap-x-2 min-w-0">
+        <NavControls :persist="true" class="min-w-0 transition" :class="inFocus ? '' : 'op25'" />
         <div flex-auto />
         <TimerInlined />
       </div>
@@ -501,8 +502,22 @@ onMounted(() => {
     'bottom bottom';
 }
 
+@media (max-width: 767px) {
+  .grid-container.layout1,
+  .grid-container.layout2,
+  .grid-container.layout3 {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.9fr) min-content;
+    grid-template-areas:
+      'main'
+      'note'
+      'next'
+      'bottom';
+  }
+}
+
 .grid-section {
-  --uno: bg-main;
+  --uno: bg-main min-w-0;
 }
 .grid-section.top {
   grid-area: top;
