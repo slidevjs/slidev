@@ -298,9 +298,6 @@ catalogs:
     '@shikijs/magic-move':
       specifier: ^4.6.1
       version: 4.6.1
-    '@shikijs/markdown-it':
-      specifier: ^4.6.1
-      version: 4.6.1
     '@slidev/rough-notation':
       specifier: ^0.1.0
       version: 0.1.0
@@ -692,9 +689,6 @@ importers:
       '@playwright/test':
         specifier: catalog:dev
         version: 1.66.0
-      '@shikijs/markdown-it':
-        specifier: catalog:frontend
-        version: 4.6.1
       '@slidev/addon-anime':
         specifier: workspace:*
         version: link:packages/addon-anime
@@ -1434,9 +1428,6 @@ importers:
       '@antfu/utils':
         specifier: catalog:frontend
         version: 9.3.0
-      '@comark/markdown-it':
-        specifier: catalog:prod
-        version: 0.4.0(@types/markdown-it@14.2.0)(markdown-it@14.3.2)
       '@iconify-json/carbon':
         specifier: catalog:icons
         version: 1.2.30
@@ -1455,9 +1446,6 @@ importers:
       '@shikijs/magic-move':
         specifier: catalog:frontend
         version: 4.6.1(shiki@4.6.1)(vue@3.5.47(typescript@6.0.3))
-      '@shikijs/markdown-it':
-        specifier: catalog:frontend
-        version: 4.6.1
       '@slidev/addon-anime':
         specifier: workspace:^
         version: link:../addon-anime
@@ -1651,6 +1639,9 @@ importers:
         specifier: catalog:prod
         version: 4.6.7
     devDependencies:
+      '@comark/markdown-it':
+        specifier: catalog:prod
+        version: 0.4.0(@types/markdown-it@14.2.0)(markdown-it@14.3.2)
       '@hedgedoc/markdown-it-plugins':
         specifier: catalog:prod
         version: 2.1.4(patch_hash=49e14003b6caa0b7d164cbe71da573809d375babb2012c0a5ac943573e063c90)(markdown-it@14.3.2)
@@ -1660,9 +1651,6 @@ importers:
       '@antfu/utils':
         specifier: catalog:frontend
         version: 9.3.0
-      '@shikijs/markdown-it':
-        specifier: catalog:frontend
-        version: 4.6.1
       '@vitejs/plugin-vue':
         specifier: catalog:prod
         version: 6.1.1(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
@@ -4483,15 +4471,6 @@ packages:
       svelte:
         optional: true
       vue:
-        optional: true
-
-  '@shikijs/markdown-it@4.6.1':
-    resolution: {integrity: sha512-cvutVWInTFaUjpxyg+LsOKQfkvhyJTgW2YZUiOvaMkt+zZGegV4LoXf7hGt1TNfGMWa1P4sgE61TkmmR2UGU9Q==}
-    engines: {node: '>=20'}
-    peerDependencies:
-      markdown-it-async: ^2.2.0
-    peerDependenciesMeta:
-      markdown-it-async:
         optional: true
 
   '@shikijs/monaco@4.6.1':
@@ -11679,11 +11658,6 @@ snapshots:
     optionalDependencies:
       shiki: 4.6.1
       vue: 3.5.47(typescript@6.0.3)
-
-  '@shikijs/markdown-it@4.6.1':
-    dependencies:
-      markdown-it: 15.0.3
-      shiki: 4.6.1
 
   '@shikijs/monaco@4.6.1':
     dependencies:

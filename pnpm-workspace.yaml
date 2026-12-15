@@ -91,7 +91,6 @@ catalogs:
     '@sapphi-red/web-noise-suppressor': ^0.4.2
     '@shikijs/engine-javascript': ^4.6.1
     '@shikijs/magic-move': ^4.6.1
-    '@shikijs/markdown-it': ^4.6.1
     '@slidev/rough-notation': ^0.1.0
     '@unhead/vue': ^3.5.5
     '@unocss/reset': ^66.14.0

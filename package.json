@@ -36,7 +36,6 @@
     "@antfu/utils": "catalog:frontend",
     "@modelcontextprotocol/client": "catalog:prod",
     "@playwright/test": "catalog:dev",
-    "@shikijs/markdown-it": "catalog:frontend",
     "@slidev/addon-anime": "workspace:*",
     "@slidev/cli": "workspace:*",
     "@slidev/parser": "workspace:*",

@@ -12,7 +12,9 @@ description: |
 
 Slidev supports optional [Comark Syntax](https://comark.dev/syntax/markdown) (formerly known as MDC, Markdown Components) powered by [`@comark/markdown-it`](https://github.com/comarkdown/comark).
 
-You can enable it by adding `comark: true` to the frontmatter of your markdown file.
+You can enable it by adding `comark: true` to the frontmatter of your markdown file:
+
+> `@comark/markdown-it` is an optional peer dependency of `@slidev/cli`. Install it in your project (`pnpm add -D @comark/markdown-it`), or Slidev will prompt to install it automatically when `comark: true` (or `mdc: true`) is enabled.
 
 ```mdc
 ---

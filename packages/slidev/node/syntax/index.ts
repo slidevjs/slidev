@@ -1,7 +1,6 @@
 import type { CodeblockTransformer, MarkdownItPluginSetup, ResolvedSlidevOptions, ShikiTransformersHook } from '@slidev/types'
 import type MagicString from 'magic-string'
 import type MarkdownExit from 'markdown-exit'
-import MarkdownItComark from '@comark/markdown-it'
 import { taskLists as MarkdownItTaskList } from '@hedgedoc/markdown-it-plugins'
 // @ts-expect-error missing types
 import MarkdownItFootnote from 'markdown-it-footnote'
@@ -15,8 +14,35 @@ import MarkdownItShiki from './shiki'
 import MarkdownItSlotSugar from './slot-sugar'
 import MarkdownItSnippet from './snippet'
 
+const COMARK_PACKAGE = '@comark/markdown-it'
 const RE_TASK_LIST_MARKER = /^ *\[[\sx]\] /i
 const RE_FOOTNOTE_REF = /^\[\^([^\]\n ]+)\]/
+
+async function importComark(options: ResolvedSlidevOptions) {
+  const mod = options.utils?.importOptionalDependency
+    ? await options.utils.importOptionalDependency<{ default?: any }>(COMARK_PACKAGE)
+    : await import(COMARK_PACKAGE).catch(() => undefined)
+  return mod?.default ?? mod
+}
+
+async function resolveComarkPlugin(options: ResolvedSlidevOptions) {
+  let plugin = await importComark(options)
+  if (plugin)
+    return plugin
+
+  const purpose = options.data.config.comark
+    ? 'Comark syntax ("comark: true")'
+    : 'MDC syntax ("mdc: true")'
+  const installed = await options.utils?.requestOptionalDependency?.(COMARK_PACKAGE, purpose)
+  if (installed === false && options.mode === 'dev')
+    return undefined
+
+  plugin = await importComark(options)
+  if (!plugin)
+    throw new Error(`[slidev] Failed to load "${COMARK_PACKAGE}", which is required by ${purpose}.`)
+
+  return plugin
+}
 
 export async function useMarkdownItPlugins(
   md: MarkdownExit,
@@ -42,7 +68,10 @@ export async function useMarkdownItPlugins(
   }
   md.use(MarkdownItVDrag, markdownTransformMap)
   md.use(MarkdownItSlotSugar)
-  if (config.comark || config.mdc) {
+  const MarkdownItComark = (config.comark || config.mdc)
+    ? await resolveComarkPlugin(options)
+    : undefined
+  if (MarkdownItComark) {
     md.use(MarkdownItComark)
     const taskListTokenLists = new WeakSet<object>()
     md.core.ruler.before('inline', 'slidev_task_list_mdc_guard', (state) => {
