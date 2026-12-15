@@ -1,0 +1,34 @@
+.slidev-typst-wrapper mtr.dishonored {
+  opacity: 0.3;
+}
+
+.slidev-typst-doc {
+  margin: 1rem auto;
+  display: flex;
+  justify-content: center;
+}
+.slidev-typst-doc svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.slidev-typst-math-svg {
+  display: inline-flex;
+  align-items: baseline;
+  vertical-align: middle;
+}
+.slidev-typst-math-svg-block {
+  display: flex;
+  justify-content: center;
+  margin: 1rem auto;
+}
+.slidev-typst-math-svg svg,
+.slidev-typst-math-svg-block svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.slidev-typst-math-error {
+  color: #e53e3e;
+  font-family: monospace;
+}

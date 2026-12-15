@@ -281,4 +281,35 @@ describe('resolveOptions', () => {
       '/project',
     ])
   })
+
+  it('registers missing optional built-in addons in optionalDeps during dev mode without crashing', async () => {
+    mocks.load.mockResolvedValue({
+      headmatter: { math: 'typst' },
+      slides: [],
+      features: { katex: false },
+    })
+    mocks.resolveBuiltinAddons.mockResolvedValue({
+      ids: ['typst'],
+      roots: [],
+      missingOptionalAddons: [
+        {
+          id: 'typst',
+          packageName: '@slidev/addon-typst',
+          purpose: 'Typst math ("math: typst")',
+        },
+      ],
+    })
+
+    const options = await resolveOptions({ entry: '/project/slides.md' }, 'dev')
+
+    expect(options.builtinAddons).toEqual(['typst'])
+    expect(options.utils.optionalDeps?.has('@slidev/addon-typst')).toBe(true)
+    expect(options.utils.optionalDeps?.list()).toEqual([
+      expect.objectContaining({
+        packageName: '@slidev/addon-typst',
+        purpose: 'Typst math ("math: typst")',
+        status: 'pending',
+      }),
+    ])
+  })
 })

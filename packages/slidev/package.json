@@ -41,10 +41,14 @@
     "start": "tsx node/cli.ts"
   },
   "peerDependencies": {
+    "@slidev/addon-typst": "workspace:^",
     "playwright-chromium": "^1.10.0",
     "vite-plugin-pwa": "^1.0.0 || ^2.0.0"
   },
   "peerDependenciesMeta": {
+    "@slidev/addon-typst": {
+      "optional": true
+    },
     "playwright-chromium": {
       "optional": true
     },

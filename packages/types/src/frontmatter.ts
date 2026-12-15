@@ -283,6 +283,23 @@ export interface HeadmatterConfig extends TransitionOptions {
    */
   pwa?: boolean | 'dev' | 'build'
   /**
+   * Math renderer for `$...$` and `$$...$$` expressions.
+   *
+   * - `'katex'` (default): LaTeX math rendered with KaTeX (`@slidev/addon-katex`)
+   * - `'typst'`: Typst math rendered with `@slidev/addon-typst`
+   * - `false`: disable math rendering
+   *
+   * @default 'katex'
+   */
+  math?: 'katex' | 'typst' | false
+  /**
+   * Configure Typst rendering for ```` ```typst ```` code blocks and Typst math,
+   * or set to `false` to disable automatic ```` ```typst ```` code block rendering.
+   *
+   * @default null
+   */
+  typst?: boolean | TypstConfig | null
+  /**
    * Force the filename used when exporting the presentation.
    * The extension, e.g. .pdf, gets automatically added.
    *
@@ -548,6 +565,17 @@ export interface DrawingsOptions {
   syncAll?: boolean
 }
 
+export interface TypstConfig {
+  /**
+   * Typst code prepended before every compiled Typst block or math expression.
+   */
+  prelude?: string
+  /**
+   * Key-value inputs passed to Typst via `sys.inputs`.
+   */
+  inputs?: Record<string, string>
+}
+
 export interface FontOptions {
   /**
    * Sans serif fonts (default fonts for most text)
@@ -561,6 +589,11 @@ export interface FontOptions {
    * Monospace fonts, for code blocks and etc.
    */
   mono?: string | string[]
+  /**
+   * Math fonts, for browser-rendered MathML.
+   * Excluded from webfont provider requests by default.
+   */
+  math?: string | string[]
   /**
    * Font family role to use by default for the page body
    *

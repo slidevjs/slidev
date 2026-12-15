@@ -9,7 +9,7 @@ import { isInstalledGlobally } from '../resolver'
 import { loadSetups } from '../setups/load'
 import { resolveSetupTemplate } from '../virtual/setups'
 import { createAddonDepsConfig } from '../vite/extendConfig'
-import { detectBuiltinAddons } from './addons'
+import { detectBuiltinAddons, resolveBuiltinAddons } from './addons'
 
 function makeContext(overrides: {
   config?: Partial<SlidevConfig>
@@ -339,6 +339,141 @@ describe('detectBuiltinAddons (mermaid, plantuml, katex)', () => {
       headmatter: { katex: false },
       features: { katex: true },
     }))).toEqual([])
+  })
+
+  it('toggles between katex, typst, and false via math headmatter', () => {
+    expect(detectBuiltinAddons(makeContext({
+      config: { math: 'typst' },
+      features: { katex: true },
+    })).map(a => a.id)).toEqual(['typst'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { math: false },
+      features: { katex: true },
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { math: 'katex' },
+      features: { katex: true },
+    })).map(a => a.id)).toEqual(['katex'])
+  })
+
+  it('allows fenced ```katex and ```typst blocks to coexist under math: katex, typst, and false', () => {
+    const bothBlocks = makeSlides('```katex\n\\frac{a}{b}\n```\n\n```typst\n#rect()\n```')
+
+    for (const math of ['katex', 'typst', false] as const) {
+      expect(detectBuiltinAddons(makeContext({
+        config: { math },
+        slides: bothBlocks,
+      })).map(a => a.id)).toEqual(['katex', 'typst'])
+    }
+
+    // Under math: typst, ```katex still activates katex unless katex: false
+    expect(detectBuiltinAddons(makeContext({
+      config: { math: 'typst' },
+      slides: makeSlides('```katex\nx^2\n```'),
+    })).map(a => a.id)).toEqual(['katex', 'typst'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { math: 'typst' },
+      headmatter: { katex: false },
+      slides: makeSlides('```katex\nx^2\n```'),
+    })).map(a => a.id)).toEqual(['typst'])
+  })
+
+  it('activates typst for typst fences, <TypstBlockWrapper>, headmatter, addons, and setup/typst.ts, and coexists with katex', async () => {
+    expect(detectBuiltinAddons(makeContext({
+      features: { katex: true },
+      slides: makeSlides('$x^2$\n\n```typst\n#rect()\n```'),
+    })).map(a => a.id)).toEqual(['katex', 'typst'])
+
+    expect(detectBuiltinAddons(makeContext({
+      slides: makeSlides('~~~typst\n#rect()\n~~~'),
+    })).map(a => a.id)).toEqual(['typst'])
+
+    expect(detectBuiltinAddons(makeContext({
+      slides: makeSlides('<TypstBlockWrapper />'),
+    })).map(a => a.id)).toEqual(['typst'])
+
+    expect(detectBuiltinAddons(makeContext({
+      headmatter: {
+        typst: { prelude: '#let x = 1' },
+      },
+    })).map(a => a.id)).toEqual(['typst'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['typst'],
+      },
+    })).map(a => a.id)).toEqual(['typst'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['@slidev/addon-typst'],
+      },
+    })).map(a => a.id)).toEqual(['typst'])
+
+    // typst: false suppresses automatic ```typst codeblock rendering
+    expect(detectBuiltinAddons(makeContext({
+      config: { typst: false },
+      headmatter: { typst: false },
+      slides: makeSlides('```typst\n#rect()\n```'),
+    }))).toEqual([])
+
+    const dir = await mkdtemp(join(tmpdir(), 'slidev-addon-typst-'))
+    tempDirs.push(dir)
+    await mkdir(join(dir, 'setup'), { recursive: true })
+    await writeFile(join(dir, 'setup/typst.ts'), 'export default () => ({})\n')
+    expect(detectBuiltinAddons(makeContext({
+      setupRoots: [dir],
+    })).map(a => a.id)).toEqual(['typst'])
+  })
+
+  it('queues missing optional built-in addon in dev mode without throwing, and prompts install in build mode', async () => {
+    const devResult = await resolveBuiltinAddons(
+      makeContext({
+        config: { math: 'typst' },
+        mode: 'dev',
+      }),
+      {
+        userRoot: '/fake',
+        resolveOptionalPkgRoot: async () => undefined,
+      },
+    )
+    expect(devResult.ids).toEqual(['typst'])
+    expect(devResult.roots).toEqual([])
+    expect(devResult.missingOptionalAddons).toEqual([
+      {
+        id: 'typst',
+        packageName: '@slidev/addon-typst',
+        purpose: 'Typst math ("math: typst")',
+      },
+    ])
+
+    let installed = false
+    const installedCalls: Array<{ pkg: string, purpose: string }> = []
+    const buildResult = await resolveBuiltinAddons(
+      makeContext({
+        config: { math: 'typst' },
+        mode: 'build',
+      }),
+      {
+        userRoot: '/fake',
+        resolveOptionalPkgRoot: async () => installed ? '/fake/node_modules/@slidev/addon-typst' : undefined,
+        installOptional: async (pkg, purpose) => {
+          installedCalls.push({ pkg, purpose })
+          installed = true
+        },
+      },
+    )
+    expect(installedCalls).toEqual([
+      {
+        pkg: '@slidev/addon-typst',
+        purpose: 'Typst math ("math: typst")',
+      },
+    ])
+    expect(buildResult.roots).toEqual(['/fake/node_modules/@slidev/addon-typst'])
+    expect(buildResult.missingOptionalAddons).toEqual([])
   })
 
   it.each([
