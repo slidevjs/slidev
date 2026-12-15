@@ -83,12 +83,10 @@ export function generateIndexHtml(decks: DeckIndexEntry[]): string {
         --bg: #ffffff;
         --fg: #121212;
         --muted: #6b7280;
-        --border: rgba(156, 163, 175, 0.24);
+        --border: rgba(156, 163, 175, 0.22);
         --card-bg: #ffffff;
-        --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-        --card-hover-shadow: 0 10px 28px -10px rgba(43, 144, 182, 0.24), 0 2px 6px -2px rgba(0, 0, 0, 0.05);
+        --card-hover-bg: rgba(156, 163, 175, 0.04);
         --pill-bg: rgba(156, 163, 175, 0.1);
-        --glow: rgba(58, 185, 212, 0.11);
         --accent: #2b90b6;
         --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
       }
@@ -97,12 +95,10 @@ export function generateIndexHtml(decks: DeckIndexEntry[]): string {
           --bg: #121212;
           --fg: #f3f4f6;
           --muted: #9ca3af;
-          --border: rgba(156, 163, 175, 0.18);
-          --card-bg: rgba(255, 255, 255, 0.03);
-          --card-shadow: none;
-          --card-hover-shadow: 0 12px 30px -12px rgba(58, 185, 212, 0.26), 0 0 0 1px rgba(58, 185, 212, 0.14);
+          --border: rgba(156, 163, 175, 0.2);
+          --card-bg: rgba(255, 255, 255, 0.025);
+          --card-hover-bg: rgba(255, 255, 255, 0.045);
           --pill-bg: rgba(255, 255, 255, 0.05);
-          --glow: rgba(58, 185, 212, 0.13);
           --accent: #3ab9d4;
         }
       }
@@ -114,9 +110,7 @@ export function generateIndexHtml(decks: DeckIndexEntry[]): string {
         min-height: 100vh;
         display: flex;
         flex-direction: column;
-        background:
-          radial-gradient(ellipse 75% 38% at 50% -12%, var(--glow), transparent 70%),
-          var(--bg);
+        background: var(--bg);
         color: var(--fg);
         font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         line-height: 1.5;
@@ -172,8 +166,6 @@ export function generateIndexHtml(decks: DeckIndexEntry[]): string {
         gap: 1rem;
       }
       li a {
-        position: relative;
-        overflow: hidden;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
@@ -183,29 +175,14 @@ export function generateIndexHtml(decks: DeckIndexEntry[]): string {
         border: 1px solid var(--border);
         border-radius: 0.75rem;
         background: var(--card-bg);
-        box-shadow: var(--card-shadow);
         color: inherit;
         text-decoration: none;
-        transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-      }
-      li a::before {
-        content: "";
-        position: absolute;
-        inset: 0 0 auto 0;
-        height: 2px;
-        background: linear-gradient(90deg, #95f0cf, #3ab9d4, #2b90b6);
-        opacity: 0;
-        transition: opacity 0.2s ease;
+        transition: border-color 0.2s ease, background-color 0.2s ease;
       }
       li a:hover,
       li a:focus-visible {
         border-color: var(--accent);
-        transform: translateY(-1px);
-        box-shadow: var(--card-hover-shadow);
-      }
-      li a:hover::before,
-      li a:focus-visible::before {
-        opacity: 1;
+        background: var(--card-hover-bg);
       }
       li a:focus-visible {
         outline: 2px solid var(--accent);
@@ -291,13 +268,10 @@ export function generateIndexHtml(decks: DeckIndexEntry[]): string {
       }
       @media (prefers-reduced-motion: reduce) {
         li a,
-        li a::before,
         .arrow,
         footer a {
           transition: none;
         }
-        li a:hover,
-        li a:focus-visible,
         li a:hover .arrow,
         li a:focus-visible .arrow {
           transform: none;
