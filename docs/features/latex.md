@@ -1,6 +1,7 @@
 ---
 relates:
   - features/builtin-addons
+  - features/typst
   - Demo: /demo/starter/11
   - KaTeX: https://katex.org/
 tags: [codeblock, syntax]
@@ -11,6 +12,10 @@ description: |
 # LaTeX
 
 Slidev comes with LaTeX support out-of-box, powered by [KaTeX](https://katex.org/).
+
+::: tip
+Prefer [Typst](https://typst.app/) syntax for math or diagrams? Set `math: typst` in your headmatter to use the opt-in `@slidev/addon-typst` addon — see <LinkInline link="features/typst" />.
+:::
 
 ## Inline
 

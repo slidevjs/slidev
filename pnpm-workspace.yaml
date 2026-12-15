@@ -133,6 +133,7 @@ catalogs:
     '@modelcontextprotocol/client': ^2.5.0
     '@modelcontextprotocol/node': ^2.1.2
     '@modelcontextprotocol/server': ^2.5.0
+    '@myriaddreamin/typst-ts-node-compiler': ^0.7.0
     '@shikijs/twoslash': ^4.6.1
     '@shikijs/vitepress-twoslash': ^4.6.1
     '@unocss/extractor-mdc': ^66.14.0
