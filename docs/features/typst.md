@@ -83,7 +83,7 @@ fonts:
 
 ## Fenced ` ```typst ` Code Blocks
 
-Fenced ` ```typst ` blocks render diagrams, plots, and arbitrary Typst markup directly in your slides — even when your deck keeps default `math: katex` for `$...$` equations:
+Fenced ` ```typst ` blocks render diagrams, plots, and arbitrary Typst markup directly in your slides — and can coexist with fenced ` ```katex ` blocks in the same deck under any `math` setting (`'katex'`, `'typst'`, or `false`), while `math` controls the default `$...$` / `$$...$$` syntax:
 
 ````md
 ```typst
