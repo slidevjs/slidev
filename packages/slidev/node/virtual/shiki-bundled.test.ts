@@ -1,10 +1,12 @@
 import type { ResolvedSlidevOptions } from '@slidev/types'
+import { extractMonacoBlockLanguages } from '@slidev/addon-monaco'
 import { describe, expect, it } from 'vitest'
 import { templateShikiBundled } from './shiki-bundled'
 
 function makeOptions(overrides: {
   shikiLanguageNames?: string[]
   shikiThemeNames?: string[]
+  shikiBundledLangs?: Array<(options: ResolvedSlidevOptions) => Iterable<string>>
   slidesRaw?: string[]
 } = {}): ResolvedSlidevOptions {
   return {
@@ -16,6 +18,7 @@ function makeOptions(overrides: {
     utils: {
       shikiLanguageNames: overrides.shikiLanguageNames,
       shikiThemeNames: overrides.shikiThemeNames,
+      shikiBundledLangs: overrides.shikiBundledLangs,
     },
   } as unknown as ResolvedSlidevOptions
 }
@@ -39,10 +42,11 @@ describe('templateShikiBundled', () => {
     expect(code).not.toContain('"dracula":')
   })
 
-  it('includes configured languages, themes, and languages used in monaco blocks', async () => {
+  it('includes configured languages, themes, and addon-registered browser languages', async () => {
     const code = await templateShikiBundled.getContent.call({} as any, makeOptions({
       shikiLanguageNames: ['ts', 'rust', 'custom-non-builtin'],
       shikiThemeNames: ['nord', 'custom-theme'],
+      shikiBundledLangs: [extractMonacoBlockLanguages],
       slidesRaw: [
         '```python {monaco}\nprint("hi")\n```',
         '```go {monaco-run}\npackage main\n```',

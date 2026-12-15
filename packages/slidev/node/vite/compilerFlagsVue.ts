@@ -21,7 +21,7 @@ const RE_SKIPPED_DEPENDENCY = /\/node_modules\/(?!(?:.*\/)?@slidev\/client\/)(?!
  *
  * Vue SFC files are transformed in every mode: their compiled render
  * functions reference the flags as property accesses (e.g.
- * `ctx.__SLIDEV_FEATURE_PWA__`), which Vite's identifier-only define cannot
+ * `ctx.__SLIDEV_FEATURE_DRAWINGS__`), which Vite's identifier-only define cannot
  * substitute in production builds either.
  *
  * JS/TS modules are transformed in dev only: Vite's own define substitutes

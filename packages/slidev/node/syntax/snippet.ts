@@ -3,11 +3,9 @@ import type { MarkdownExit } from 'markdown-exit'
 import fs from 'node:fs'
 import { slash } from '@antfu/utils'
 import { yellow } from 'ansis'
-import lz from 'lz-string'
 import path from 'pathe'
 import { isPathInsideRoots } from '../utils'
 import { regexSlideSourceId } from '../vite/common'
-import { monacoWriterWhitelist } from '../vite/monacoWrite'
 
 const RE_NEWLINE = /\r?\n/
 
@@ -187,35 +185,30 @@ export default function MarkdownItSnippet(md: MarkdownExit, { userRoot, userWork
     if (!snippet)
       return false
 
-    const { content, src } = snippet
-    let { lang, meta } = snippet
+    const { content, src, lang, meta } = snippet
 
-    if (meta.includes('{monaco-write}')) {
-      // The writer resolves whatever it receives against `userRoot`, so hand it
-      // a userRoot-relative path. `filepath` is the raw specifier as typed, and
-      // an `@/` alias or a path relative to the slide resolves elsewhere for
-      // reading than it would for writing.
-      const writePath = slash(path.relative(userRoot, src))
-      monacoWriterWhitelist.add(writePath)
-      lang = lang.trim()
-      meta = meta.replace('{monaco-write}', '').trim() || '{}'
-      const safeFilepath = JSON.stringify(writePath).slice(1, -1)
-      const encoded = lz.compressToBase64(content)
+    data.watchFiles[src] ??= new Set()
+    data.watchFiles[src].add(slide.index)
 
-      const token = state.push('html_block', '', 0)
-      token.content = `<Monaco writable="${safeFilepath}" code-lz="${encoded}" lang="${lang}" v-bind="${meta}" />\n`
-      token.map = [startLine, startLine + 1]
-    }
-    else {
-      data.watchFiles[src] ??= new Set()
-      data.watchFiles[src].add(slide.index)
-
-      const token = state.push('fence', 'code', 0)
-      token.info = `${lang} ${meta}`.trim()
-      token.content = content.endsWith('\n')
-        ? content
-        : `${content}\n`
-      token.map = [startLine, startLine + 1]
+    const token = state.push('fence', 'code', 0)
+    token.info = `${lang} ${meta}`.trim()
+    token.content = content.endsWith('\n')
+      ? content
+      : `${content}\n`
+    token.map = [startLine, startLine + 1]
+    token.meta = {
+      snippet: {
+        src,
+        userRelativePath: slash(path.relative(userRoot, src)),
+        disableWatch() {
+          const watched = data.watchFiles[src]
+          if (!watched)
+            return
+          watched.delete(slide.index)
+          if (watched.size === 0)
+            delete data.watchFiles[src]
+        },
+      },
     }
 
     state.line = startLine + 1

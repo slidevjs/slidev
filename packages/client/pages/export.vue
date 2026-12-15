@@ -8,7 +8,6 @@ import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDarkMode } from '../composables/useDarkMode'
 import { useNav } from '../composables/useNav'
-import { patchMonacoColors } from '../composables/usePrintStyles'
 import { injectionSlideScale } from '../constants'
 import { configs, slideHeight, slidesTitle, slideWidth } from '../env'
 import ExportPdfTip from '../internals/ExportPdfTip.vue'
@@ -53,7 +52,6 @@ function pdf() {
 }
 
 function doPrint() {
-  patchMonacoColors()
   setTimeout(window.print, 100)
 }
 
@@ -339,7 +337,6 @@ if (import.meta.hot) {
         </div>
       </div>
     </div>
-    <div id="twoslash-container" />
     <ExportPdfTip v-model="showExportPdfTip" @print="doPrint" />
   </div>
 </template>

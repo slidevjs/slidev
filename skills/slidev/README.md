@@ -18,7 +18,7 @@ In Codex, you can invoke the installed skill explicitly with `$slidev`.
 
 ## Requirements
 
-Slidev itself needs [Node.js](https://nodejs.org) >= 22.12.0 and a package manager (pnpm recommended). The skill tells the agent to check for both before creating a project.
+The Slidev CLI requires [Node.js](https://nodejs.org) >= 22.22.0. You also need a package manager (pnpm recommended). The skill tells the agent to check for both before creating a project.
 
 ## What's Included
 

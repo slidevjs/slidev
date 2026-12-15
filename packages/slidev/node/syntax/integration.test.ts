@@ -1,4 +1,8 @@
 import type MagicString from 'magic-string-stack'
+import { MarkdownItKatex } from '@slidev/addon-katex'
+import { mermaidTransformer } from '@slidev/addon-mermaid'
+import { monacoTransformer } from '@slidev/addon-monaco'
+import { plantUmlTransformer } from '@slidev/addon-plantuml'
 import MarkdownExit from 'markdown-exit'
 import path from 'pathe'
 import * as shiki from 'shiki'
@@ -29,7 +33,15 @@ it('all syntax combined', async () => {
       shikiOptions: { theme: 'nord' },
       katexOptions: {},
     },
-  } as any, map, [])
+  } as any, map, [
+    mermaidTransformer,
+    plantUmlTransformer,
+    monacoTransformer,
+  ], [
+    (md, options) => {
+      md.use(MarkdownItKatex, options.utils.katexOptions ?? {})
+    },
+  ])
 
   const result = await md.renderAsync(`
 # Slide Title

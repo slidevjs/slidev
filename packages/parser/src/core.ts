@@ -7,9 +7,11 @@ const RE_YAML_CODEBLOCK = /^\s*```ya?ml([\s\S]*?)```/
 const RE_DOLLAR_INLINE = /\$.*?\$/
 const RE_DOLLAR_BLOCK = /\$\$/
 const RE_MONACO_BLOCK = /\{monaco.*\}/
+const RE_MONACO_TAG = /<Monaco\b/
 const RE_TWEET_TAG = /<Tweet\b/
 const RE_BLUESKY_TAG = /<BlueSky\b/
-const RE_MERMAID_CODEBLOCK = /^```mermaid/m
+const RE_MERMAID_CODEBLOCK = /^[ \t]*(?:`{3,}|~{3,})mermaid\b/m
+const RE_MERMAID_TAG = /<Mermaid\b/
 const RE_HEADING = /^(#+) (.*)$/m
 const RE_CODE_FENCE_START = /^([ \t]*)(`{3,}|~{3,})/
 const RE_PREFORMATTED_START = /^[ \t]*<pre(?:[\t >]|$)/i
@@ -240,12 +242,12 @@ export function extractImagesUsage(content: string, frontmatter: Record<string, 
 export function detectFeatures(code: string): SlidevDetectedFeatures {
   return {
     katex: !!code.match(RE_DOLLAR_INLINE) || !!code.match(RE_DOLLAR_BLOCK),
-    monaco: RE_MONACO_BLOCK.test(code)
+    monaco: RE_MONACO_BLOCK.test(code) || RE_MONACO_TAG.test(code)
       ? scanMonacoReferencedMods(code)
       : false,
     tweet: !!code.match(RE_TWEET_TAG),
     bluesky: !!code.match(RE_BLUESKY_TAG),
-    mermaid: !!code.match(RE_MERMAID_CODEBLOCK),
+    mermaid: RE_MERMAID_CODEBLOCK.test(code) || RE_MERMAID_TAG.test(code),
   }
 }
 

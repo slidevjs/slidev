@@ -119,7 +119,7 @@ declare module '#slidev/monaco-types' {
 }
 
 declare module '#slidev/monaco-run-deps' {
-  const modules: Recored<string, unknown>
+  const modules: Record<string, unknown>
   export default modules
 }
 

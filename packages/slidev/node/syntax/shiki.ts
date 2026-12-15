@@ -1,40 +1,14 @@
-import type { ResolvedSlidevOptions } from '@slidev/types'
+import type { ResolvedSlidevOptions, ShikiTransformersHook } from '@slidev/types'
 import type { ShikiTransformer } from 'shiki'
 import { isTruthy } from '@antfu/utils'
 import { fromAsyncCodeToHtml } from '@shikijs/markdown-it/async'
 
-const RE_TWOSLASH = /\btwoslash\b/
-
-export default async function MarkdownItShiki({ data: { config }, mode, utils: { shiki, shikiOptions } }: ResolvedSlidevOptions) {
-  const twoslashEnabled = config.twoslash === true || config.twoslash === mode
-  let twoslashTransformersPromise: Promise<ShikiTransformer[]> | undefined
-
-  function getTwoslashTransformers() {
-    twoslashTransformersPromise ??= (async () => {
-      const [, , { transformerTwoslash }] = await Promise.all([
-        // trigger shiki to load the langs
-        shiki.codeToHast('', { lang: 'js', ...shikiOptions }),
-        shiki.codeToHast('', { lang: 'ts', ...shikiOptions }),
-
-        import('@shikijs/vitepress-twoslash'),
-      ])
-      return [
-        transformerTwoslash({
-          explicitTrigger: true,
-          twoslashOptions: {
-            compilerOptions: {
-              ignoreDeprecations: '6.0',
-            },
-            handbookOptions: {
-              noErrorValidation: true,
-            },
-          },
-        }),
-        transformerTwoslashConditional(),
-      ]
-    })()
-    return twoslashTransformersPromise
-  }
+export default async function MarkdownItShiki(
+  options: ResolvedSlidevOptions,
+  extraShikiHooks: (ShikiTransformersHook | false)[] = [],
+) {
+  const { utils: { shiki, shikiOptions } } = options
+  const hooks = extraShikiHooks.filter((h): h is ShikiTransformersHook => Boolean(h))
 
   const preTransformer: ShikiTransformer = {
     pre(pre) {
@@ -46,43 +20,34 @@ export default async function MarkdownItShiki({ data: { config }, mode, utils: {
   const userTransformers = (shikiOptions.transformers || []).filter(isTruthy) as ShikiTransformer[]
   const baseTransformers = [...userTransformers, preTransformer]
 
-  const codeToHtml: typeof shiki.codeToHtml = async (code, options) => {
-    if (twoslashEnabled && typeof options.meta?.__raw === 'string' && RE_TWOSLASH.test(options.meta.__raw)) {
-      const twoslashTransformers = await getTwoslashTransformers()
-      return shiki.codeToHtml(code, {
-        ...options,
-        transformers: [
-          ...userTransformers,
-          ...twoslashTransformers,
-          preTransformer,
-          ...(options.transformers?.slice(baseTransformers.length) || []),
-        ],
-      })
+  const codeToHtml: typeof shiki.codeToHtml = async (code, renderOptions) => {
+    if (hooks.length) {
+      const raw = typeof renderOptions.meta?.__raw === 'string'
+        ? renderOptions.meta.__raw
+        : undefined
+      const dynamic: ShikiTransformer[] = []
+      for (const hook of hooks) {
+        const res = await hook(options, { raw })
+        if (res?.length)
+          dynamic.push(...res)
+      }
+      if (dynamic.length) {
+        return shiki.codeToHtml(code, {
+          ...renderOptions,
+          transformers: [
+            ...userTransformers,
+            ...dynamic,
+            preTransformer,
+            ...(renderOptions.transformers?.slice(baseTransformers.length) || []),
+          ],
+        })
+      }
     }
-    return shiki.codeToHtml(code, options)
+    return shiki.codeToHtml(code, renderOptions)
   }
 
   return fromAsyncCodeToHtml(codeToHtml, {
     ...shikiOptions,
     transformers: baseTransformers,
   })
-}
-
-// Fix #2202
-function transformerTwoslashConditional(): ShikiTransformer {
-  return {
-    name: 'slidev:twoslash-conditional',
-    code: function applyConditionalFlag(this: any, node) {
-      if (node.tagName === 'v-menu') {
-        if (node.properties[':shown'] === 'true')
-          node.properties[':shown'] = '$nav.currentPage === $page'
-      }
-      else {
-        for (const child of node.children) {
-          if (child.type === 'element')
-            applyConditionalFlag(child)
-        }
-      }
-    },
-  }
 }
