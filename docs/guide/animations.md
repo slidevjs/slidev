@@ -448,9 +448,83 @@ Each slide wrapper (`.slidev-page`) exposes the slide's current click count on t
 
 If a slide has no `v-click` elements of its own, set [`clicks`](#total) in frontmatter so Slidev steps through the click counts before advancing to the next slide. `data-slidev-clicks` stays in sync across Play, Presenter (including the Next preview), Overview, and Print/Export click steps.
 
-## Motion {#motion}
+## Anime.js (Recommended) {#anime}
 
-Slidev has [@vueuse/motion](https://motion.vueuse.org/) built-in. You can use the `v-motion` directive to any elements to apply motion to them. For example
+Slidev provides the opt-in [`@slidev/addon-anime`](/features/anime) official addon powered by [Anime.js v4](https://animejs.com/). Install it with `pnpm add -D @slidev/addon-anime` (or let Slidev prompt to install it automatically when you use `v-anime` or import from `@slidev/addon-anime`).
+
+### Declarative `v-anime` {#v-anime}
+
+For a concise enter animation, pass Anime.js parameters directly to `v-anime`:
+
+```html
+<div v-anime="{ x: [-80, 0], opacity: [0, 1], duration: 500, ease: 'outQuad' }">
+  Slidev
+</div>
+```
+
+Or define explicit `:initial`, `:enter`, `:leave`, and `:click-N` / `:click-N-M` states:
+
+```html
+<div
+  v-anime
+  :initial="{ x: -80, opacity: 0 }"
+  :enter="{ x: 0, opacity: 1, duration: 600, ease: 'outBack' }"
+  :click-1="{ y: 30, scale: 1.1 }"
+  :click-2-4="{ x: 40, rotate: 6 }"
+  :leave="{ x: 80, opacity: 0 }"
+>
+  Slidev
+</div>
+```
+
+You can also combine `v-click` with `v-anime` on the same element:
+
+```html
+<div
+  v-click="[2, 4]"
+  v-anime
+  :initial="{ x: -50, opacity: 0 }"
+  :enter="{ x: 0, opacity: 1, duration: 500 }"
+  :leave="{ x: 50, opacity: 0 }"
+>
+  Shown at click 2 and hidden at click 4.
+</div>
+```
+
+### Composables (`useAnime` & `useAnimeTimeline`) {#anime-composables}
+
+For springs, staggers, SVG paths, or multi-step click-driven timelines, import `useAnime`, `useAnimeTimeline`, and Anime.js utilities directly from `@slidev/addon-anime`:
+
+```vue
+<script setup lang="ts">
+import { spring, useAnime } from '@slidev/addon-anime'
+import { useTemplateRef } from 'vue'
+
+const el = useTemplateRef('el')
+
+useAnime(el, {
+  x: [-80, 0],
+  opacity: [0, 1],
+  ease: spring({ bounce: 0.4 }),
+})
+</script>
+
+<template>
+  <div ref="el">
+    Animated with Anime.js v4
+  </div>
+</template>
+```
+
+Learn more in the [Anime.js Integration](/features/anime) feature page or the [Anime.js documentation](https://animejs.com/).
+
+## Motion (`v-motion`) {#motion}
+
+::: warning Soft-Deprecated Compatibility Addon
+`v-motion` is powered by [`@vueuse/motion`](https://motion.vueuse.org/) via the built-in `@slidev/addon-vueuse-motion` compatibility addon (auto-activated whenever `v-motion` appears in your slides). Because `@vueuse/motion` is no longer actively maintained, we recommend [`@slidev/addon-anime`](#anime) (`v-anime` / `useAnime`) for new presentations.
+:::
+
+You can apply the `v-motion` directive to any element to animate it across slide and click states. For example:
 
 ```html
 <div

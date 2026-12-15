@@ -8,6 +8,7 @@ const PKG_ROOT = resolve(WORKSPACE_ROOT, argv._[0])
 const packages = {
   'types': './packages/types',
   'parser': './packages/parser',
+  'addon-anime': './packages/addon-anime',
   'addon-drawing': './packages/addon-drawing',
   'addon-katex': './packages/addon-katex',
   'addon-mermaid': './packages/addon-mermaid',
@@ -16,6 +17,7 @@ const packages = {
   'addon-pwa': './packages/addon-pwa',
   'addon-twoslash': './packages/addon-twoslash',
   'addon-typst': './packages/addon-typst',
+  'addon-vueuse-motion': './packages/addon-vueuse-motion',
   'export': './packages/export',
   'cli': './packages/slidev',
   'client': './packages/client',

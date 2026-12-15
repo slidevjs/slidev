@@ -45,7 +45,6 @@
     "@unocss/reset": "catalog:frontend",
     "@vueuse/core": "catalog:frontend",
     "@vueuse/math": "catalog:frontend",
-    "@vueuse/motion": "catalog:frontend",
     "ansis": "catalog:prod",
     "file-saver": "catalog:frontend",
     "fitty": "catalog:frontend",

@@ -7,6 +7,8 @@
     "moduleResolution": "bundler",
     "paths": {
       "vitepress/dist/client/theme-default/components/VPMenuLink.vue": ["./docs/.vitepress/shims/VPMenuLink.ts"],
+      "@slidev/addon-anime": ["./packages/addon-anime/client/index.ts"],
+      "@slidev/addon-anime/*": ["./packages/addon-anime/*"],
       "@slidev/addon-drawing": ["./packages/addon-drawing/node/index.ts"],
       "@slidev/addon-drawing/*": ["./packages/addon-drawing/*"],
       "@slidev/addon-katex": ["./packages/addon-katex/node/index.ts"],
@@ -21,6 +23,8 @@
       "@slidev/addon-pwa/*": ["./packages/addon-pwa/*"],
       "@slidev/addon-twoslash": ["./packages/addon-twoslash/node/index.ts"],
       "@slidev/addon-twoslash/*": ["./packages/addon-twoslash/*"],
+      "@slidev/addon-vueuse-motion": ["./packages/addon-vueuse-motion/node/index.ts"],
+      "@slidev/addon-vueuse-motion/*": ["./packages/addon-vueuse-motion/*"],
       "@slidev/client": ["./packages/client/index.ts"],
       "@slidev/client/*": ["./packages/client/*"],
       "@slidev/export": ["./packages/export/src/index.ts"],
