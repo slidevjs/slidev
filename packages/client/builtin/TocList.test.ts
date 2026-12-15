@@ -1,0 +1,58 @@
+import { describe, expect, it, vi } from 'vitest'
+import { createSSRApp, h, inject, ref, shallowRef } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+import { useTocTree } from '../composables/useTocTree'
+import { getPrintSlideAnchorId } from '../logic/slidePath'
+import { slides } from '../logic/slides'
+import Link from './Link.vue'
+import TocList from './TocList.vue'
+
+vi.mock('../composables/useNav', () => ({
+  useNav: () => inject('nav'),
+}))
+vi.mock('#slidev/title-renderer', () => ({
+  default: ({ no }: { no: number }) => String(no),
+}))
+vi.mock('#slidev/slides', async () => {
+  const { shallowRef } = await import('vue')
+  return {
+    slides: shallowRef([
+      { title: 'Index', level: 1, frontmatter: {} },
+      { title: 'Second', level: 1, frontmatter: {} },
+      {
+        title: 'Last',
+        level: 2,
+        frontmatter: { routeAlias: 'intro' },
+      },
+    ].map((slide, i) => ({
+      no: i + 1,
+      meta: { slide },
+    }))),
+  }
+})
+
+async function tocLinks(mode: 'play' | 'presenter' | 'print') {
+  const list = useTocTree(slides, ref(1), shallowRef(slides.value[0]))
+  const app = createSSRApp(TocList, { list: list.value })
+  app.provide('nav', {
+    isPrintMode: ref(mode === 'print'),
+    isPresenter: ref(mode === 'presenter'),
+  })
+  app.component('Link', Link)
+  app.component('RouterLink', ({ to }) => h('a', { href: to }))
+
+  const html = await renderToString(app)
+  expect(html).toContain('slidev-toc-list-level-2')
+  return Array.from(html.matchAll(/href="([^"]+)"/g), match => match[1])
+}
+
+describe('tocList', () => {
+  it('links to print anchors for numbered slides and nested aliases', async () => {
+    expect(await tocLinks('print')).toEqual(slides.value.map(slide => `#${getPrintSlideAnchorId(slide.no)}`))
+  })
+
+  it('preserves route paths and aliases in play and presenter modes', async () => {
+    expect(await tocLinks('play')).toEqual(['/1', '/2', '/intro'])
+    expect(await tocLinks('presenter')).toEqual(['/presenter/1', '/presenter/2', '/presenter/intro'])
+  })
+})
