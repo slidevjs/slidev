@@ -63,6 +63,10 @@ export default defineComponent({
       type: Boolean,
       default: false,
     },
+    displayNone: {
+      type: Boolean,
+      default: false,
+    },
     /**
      * @deprecated use `animation` instead
      */
@@ -96,6 +100,8 @@ export default defineComponent({
       const modifiers: Record<string, boolean> = {
         hide: this.hide,
       }
+      if (this.displayNone)
+        modifiers['display-none'] = true
       if (typeof this.animation === 'string') {
         this.animation.split(RE_WHITESPACE_OR_COMMA).forEach((a) => {
           if (a)

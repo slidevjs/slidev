@@ -1,9 +1,9 @@
 import type { RootsInfo } from '@slidev/types'
-import { existsSync, lstatSync, readdirSync, readlinkSync } from 'node:fs'
+import { existsSync, lstatSync, readdirSync, readlinkSync, realpathSync } from 'node:fs'
 import { copyFile, readFile } from 'node:fs/promises'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { parseNi, run } from '@antfu/ni'
+import { detect, parseNi, run, serializeCommand } from '@antfu/ni'
 import { ensurePrefix, slash } from '@antfu/utils'
 import { underline, yellow } from 'ansis'
 import globalDirs from 'global-directory'
@@ -16,7 +16,26 @@ import { findClosestPkgJsonPath, findDepPkgJsonPath } from 'vitefu'
 const RE_PATH_SEPARATOR = /[/\\]/
 const RE_SAFE_PKG_NAME = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/
 
-const cliRoot = fileURLToPath(new URL('..', import.meta.url))
+/**
+ * Resolve a path to its canonical filesystem representation (following symlinks
+ * and normalizing drive/directory casing on case-insensitive filesystems) so
+ * Slidev roots match Vite's resolved `config.root` and plugin glob patterns.
+ */
+export function canonicalPath(filePath: string): string {
+  try {
+    return slash(realpathSync.native(filePath))
+  }
+  catch {
+    try {
+      return slash(realpathSync(filePath))
+    }
+    catch {
+      return slash(filePath)
+    }
+  }
+}
+
+const cliRoot = canonicalPath(fileURLToPath(new URL('..', import.meta.url)))
 
 /**
  * Detect the `node_modules/` directory the running slidev binary was
@@ -206,36 +225,94 @@ export async function importOptionalDependency<T = any>(name: string): Promise<T
 }
 
 /**
+ * Build the human-readable CLI command to install an optional package with the
+ * detected package manager (e.g. `pnpm add -D vite-plugin-pwa`).
+ */
+export async function getOptionalInstallCommand(pkgName: string, cwd?: string): Promise<string> {
+  const args = isInstalledGlobally.value
+    ? ['-g', pkgName]
+    : ['-D', pkgName]
+  try {
+    const agent = (await detect({ cwd, programmatic: true })) || 'npm'
+    const resolved = await parseNi(agent, args)
+    const serialized = serializeCommand(resolved)
+    if (serialized)
+      return serialized
+  }
+  catch { }
+  return isInstalledGlobally.value
+    ? `npm i -g ${pkgName}`
+    : `npm i -D ${pkgName}`
+}
+
+/**
+ * Install an optional package using `@antfu/ni`, globally when Slidev itself is
+ * installed globally, or as a dev dependency in the user's project otherwise.
+ */
+export async function installOptionalPackage(pkgName: string, cwd?: string): Promise<void> {
+  const args = isInstalledGlobally.value
+    ? ['-g', pkgName]
+    : ['-D', pkgName]
+  await run(parseNi, args, cwd
+    ? { cwd }
+    : undefined)
+}
+
+export interface PromptOptionalInstallHooks {
+  isTTY?: boolean
+  prompt?: (message: string) => Promise<boolean>
+  install?: (pkgName: string) => Promise<void>
+  exit?: (code: number) => never | void
+  logError?: (message: string) => void
+  cwd?: string
+}
+
+/**
  * Prompt the user to install a missing optional dependency, then install it
  * with the detected package manager. Exits the process when the user declines
  * or when stdin isn't interactive (so it can't prompt).
  *
  * `purpose` describes why the package is needed, e.g. `The "pwa" option`.
  */
-export async function promptForOptionalInstallation(pkgName: string, purpose: string): Promise<void> {
+export async function promptForOptionalInstallation(
+  pkgName: string,
+  purpose: string,
+  hooks: PromptOptionalInstallHooks = {},
+): Promise<void> {
+  const isTTY = hooks.isTTY ?? Boolean(process.stdin.isTTY)
+  const exit = hooks.exit ?? (code => process.exit(code))
+  const logError = hooks.logError ?? (msg => console.error(msg))
+
   // Check if stdin is available for prompts (i.e., is a TTY)
-  if (!process.stdin.isTTY) {
-    console.error(
+  if (!isTTY) {
+    const command = await getOptionalInstallCommand(pkgName, hooks.cwd)
+    logError(
       `${purpose} requires the "${pkgName}" package, which is not installed, and cannot prompt for installation. `
-      + `Install it with \`npm i -D ${pkgName}\` (or your package manager's equivalent) and try again.`,
+      + `Install it with \`${command}\` and try again.`,
     )
-    process.exit(1)
+    exit(1)
+    return
   }
 
-  const { confirm } = await prompts({
-    name: 'confirm',
-    initial: 'Y',
-    type: 'confirm',
-    message: `${purpose} requires the "${yellow(pkgName)}" package, which is not installed ${underline(isInstalledGlobally.value ? 'globally' : 'in your project')}. Install it now?`,
-  })
+  const message = `${purpose} requires the "${yellow(pkgName)}" package, which is not installed ${underline(isInstalledGlobally.value ? 'globally' : 'in your project')}. Install it now?`
+  const confirm = hooks.prompt
+    ? await hooks.prompt(message)
+    : Boolean((await prompts({
+        name: 'confirm',
+        initial: 'Y',
+        type: 'confirm',
+        message,
+      })).confirm)
 
-  if (!confirm)
-    process.exit(1)
+  if (!confirm) {
+    exit(1)
+    return
+  }
 
-  if (isInstalledGlobally.value)
-    await run(parseNi, ['-g', pkgName])
+  if (hooks.install)
+    await hooks.install(pkgName)
   else
-    await run(parseNi, [pkgName])
+    await installOptionalPackage(pkgName, hooks.cwd)
 }
 
 /**
@@ -253,6 +330,8 @@ export async function findPkgRoot(dep: string, parent: string, ensure = false) {
   if (ensure && !path)
     throw new Error(`Failed to resolve package "${dep}"`)
   return path
+    ? canonicalPath(path)
+    : undefined
 }
 
 export async function findGlobalPkgRoot(name: string, ensure: true): Promise<string>
@@ -300,7 +379,7 @@ export async function resolveEntry(entryRaw: string) {
     else
       process.exit(0)
   }
-  return slash(entry)
+  return canonicalPath(entry)
 }
 
 /**
@@ -337,18 +416,22 @@ export function createResolver(type: 'theme' | 'addon', officials: Record<string
       return ['', null]
 
     // local path
-    if (name[0] === '/')
-      return [name, name]
+    if (name[0] === '/') {
+      return [
+        name,
+        canonicalPath(name),
+      ]
+    }
     if (name.startsWith('@/')) {
       return [
         name,
-        resolve(userRoot, name.slice(2)),
+        canonicalPath(resolve(userRoot, name.slice(2))),
       ]
     }
     if (name[0] === '.' || (name[0] !== '@' && name.includes('/'))) {
       return [
         name,
-        resolve(dirname(importer), name),
+        canonicalPath(resolve(dirname(importer), name)),
       ]
     }
 
@@ -367,8 +450,13 @@ export function createResolver(type: 'theme' | 'addon', officials: Record<string
         )
       }
 
+      const officialPkgs = new Set(Object.values(officials))
+
       for (const pkgName of possiblePkgNames) {
         const pkgRoot = await findPkgRoot(pkgName, importer)
+          ?? (officialPkgs.has(pkgName)
+            ? await findPkgRoot(pkgName, cliRoot)
+            : undefined)
         if (pkgRoot)
           return [pkgName, pkgRoot]
       }
@@ -446,7 +534,10 @@ export async function getRoots(entry?: string): Promise<RootsInfo> {
     return rootsInfo
   if (!entry)
     throw new Error('[slidev] Cannot find roots without entry')
-  const userRoot = dirname(entry)
+  const userRoot = dirname(canonicalPath(entry))
+  const canonicalInvocationNodeModules = invocationNodeModules
+    ? canonicalPath(invocationNodeModules)
+    : undefined
   isInstalledGlobally.value
     = slash(relative(userRoot, process.argv[1])).includes('/.pnpm/')
       // pnpm v11 isolated globals don't expose a `.pnpm/` segment in argv[1]
@@ -454,17 +545,18 @@ export async function getRoots(entry?: string): Promise<RootsInfo> {
       // and yarn). The cli's bin is symlinked into an install-group
       // `node_modules/` that's outside the user's workspace, so use that as
       // the global-mode signal.
-      || (invocationNodeModules != null
-        && slash(relative(userRoot, invocationNodeModules)).startsWith('..'))
+      || (canonicalInvocationNodeModules != null
+        && slash(relative(userRoot, canonicalInvocationNodeModules)).startsWith('..'))
       || (await import('is-installed-globally')).default
   const clientRoot = await findPkgRoot('@slidev/client', cliRoot, true)
-  const closestPkgRoot = dirname(await findClosestPkgJsonPath(userRoot) || userRoot)
+  const closestPkgRoot = canonicalPath(dirname(await findClosestPkgJsonPath(userRoot) || userRoot))
   const userPkgJson = await getUserPkgJson(closestPkgRoot)
-  const userWorkspaceRoot = await searchForWorkspaceRoot(closestPkgRoot)
+  const userWorkspaceRoot = canonicalPath(await searchForWorkspaceRoot(closestPkgRoot))
   rootsInfo = {
     cliRoot,
     clientRoot,
     userRoot,
+    userProjectRoot: closestPkgRoot,
     userPkgJson,
     userWorkspaceRoot,
   }

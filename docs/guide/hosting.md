@@ -14,7 +14,23 @@ You can build the slides into a static [Single-page application (SPA)](https://d
 $ slidev build
 ```
 
-By default, the generated files are placed in the `dist` folder. You can test the built version of you slides by running: `npx vite preview` or any other static server.
+By default, the generated files are placed in the `dist` folder.
+
+### Preview Locally {#preview}
+
+You can preview the built output locally with [`slidev preview`](/builtin/cli#preview):
+
+```bash
+$ slidev preview
+```
+
+Or build and start the preview server in one step:
+
+```bash
+$ slidev build --serve
+```
+
+`slidev preview` automatically infers `--base` from the built `index.html` when omitted and serves SPA fallbacks for direct slide routes (such as `/2` or `/presenter/1`). Pass `--out`, `--port`, `--open`, or `--remote` as needed. Note that `--serve` is supported for single-entry builds only.
 
 ### Base Path {#base}
 
@@ -23,6 +39,20 @@ To deploy your slides under sub-routes, you need to pass the `--base` option. Th
 ```bash
 $ slidev build --base /talks/my-cool-talk/
 ```
+
+When referencing files from the [`public` folder](/custom/directory-structure#public) inside slide frontmatter or headmatter, use the `${BASE_URL}` placeholder so the path resolves against the configured `--base` URL:
+
+```md
+---
+background: ${BASE_URL}/cover.jpg
+image:
+  src: ${BASE_URL}/hero.png
+---
+```
+
+Both `${BASE_URL}/hero.png` and `${BASE_URL}hero.png` resolve to `/talks/my-cool-talk/hero.png` (or `/hero.png` with the default base `/`) without duplicate slashes. This works recursively across nested frontmatter objects, arrays, `defaults`, and headmatter options such as `themeConfig` and `favicon`.
+
+If you are authoring a custom layout or theme that reads asset paths from frontmatter, you can also use the `resolveAssetUrl` helper exported from `@slidev/client`. See [Writing Layouts](/guide/write-layout#resolving-asset-urls).
 
 Refer to [Vite's documentation](https://vitejs.dev/guide/build.html#public-base-path) for more details.
 
@@ -56,7 +86,7 @@ Or if your shell supports it, you can use a glob pattern:
 $ slidev build *.md
 ```
 
-In this case, each input file will generate a folder containing the build in the output directory.
+In this case, each input file will generate a folder containing the build in the output directory, along with a root `index.html` listing all decks (pass `--no-index` to opt out; an existing `index.html` is never overwritten). See <LinkInline link="features/multi-entry-build" /> for more details.
 
 ### Examples {#examples}
 
@@ -68,6 +98,7 @@ Here are a few examples of the exported SPA:
 
 ### Options {#options}
 
+<LinkCard link="features/multi-entry-build" />
 <LinkCard link="features/build-with-pdf" />
 <LinkCard link="features/bundle-remote-assets" />
 
@@ -147,6 +178,63 @@ jobs:
 
 3. Commit and push the changes to your repository. The GitHub Actions workflow will automatically deploy your slides to GitHub Pages every time you push to the `main` branch.
 4. You can access your slides at `https://<username>.github.io/<repository-name>/`.
+
+#### Multiple slide decks on one site {#github-pages-multiple-decks}
+
+You can also publish several slide decks on one GitHub Pages site, each in its own folder, for example `https://<username>.github.io/talks/intro/` and `https://<username>.github.io/talks/workshop/`. Build each of them with its own [base path](#base) and [output directory](#output-directory), then publish the `dist` folder:
+
+```bash
+$ slidev build intro.md --base /talks/intro/ --out dist/intro
+$ slidev build workshop.md --base /talks/workshop/ --out dist/workshop
+```
+
+With this layout, `/talks/intro/` works, but opening or refreshing a link to a single slide, such as `/talks/intro/11`, shows the GitHub Pages 404 page. Slidev writes a `404.html` into every build to handle these links, but GitHub Pages only uses the [`404.html` at the root of the site](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-custom-404-page-for-your-github-pages-site), not the ones inside each folder.
+
+There are two ways to make links to single slides work:
+
+- Set `routerMode: hash` in the [headmatter](/custom/#headmatter) of each slide deck. The links then look like `/talks/intro/#/11` and need no fallback.
+- Keep the default links, and add one `404.html` at the root of the published folder (`dist/404.html` in the example above). It loads the slide deck the link belongs to, so the address stays the same and the requested slide opens.
+
+::: details 404.html
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<title>Not found</title>
+<p>Not found</p>
+<script type="module">
+  const prefix = '/talks/' // Public path to the published site
+  const route = /^(?:\d+|presenter(?:\/(?:\d+|print))?|overview|notes(?:-edit)?|entry|print|export(?:\/\d+)?)\/?$/
+
+  async function openDeck() {
+    if (!location.pathname.startsWith(prefix))
+      return
+    const [deck, ...rest] = location.pathname.slice(prefix.length).split('/')
+    if (!/^[\w.-]+$/.test(deck) || !route.test(rest.join('/')))
+      return
+
+    const response = await fetch(prefix + deck + '/index.html', { redirect: 'error' })
+    if (!response.ok)
+      return
+    const html = await response.text()
+    if (html.includes('id="app"')) {
+      document.open()
+      document.write(html)
+      document.close()
+    }
+  }
+
+  openDeck().catch(() => { /* Keep the Not found page on network errors. */ })
+</script>
+```
+
+:::
+
+Set `prefix` to the part of the path before the slide deck folders: `/<repository-name>/` for a project site, or `/` for a user or organization site at `https://<username>.github.io/` and for a custom domain that serves the folders at its root. The folder names can contain letters, digits, dots, underscores, and hyphens.
+
+::: warning
+This fallback needs JavaScript, and the response for the link itself still has the HTTP status 404, so search engines and link previews may not pick up links to single slides. If that matters to you, use the hash mode above, or a host with rewrite rules such as [Netlify](#netlify), with one rule for each slide deck.
+:::
 
 ### Netlify
 

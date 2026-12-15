@@ -19,11 +19,15 @@ your-slidev/
 
 All of them are optional.
 
+These paths are resolved relative to the directory holding your slides entry, so if you run `slidev slides/deck.md` they are looked up inside `slides/`. The `setup/` directory is the exception: it is also read from your project root (the closest directory with a `package.json`), so shared hooks keep working when the entry lives in a subdirectory. A `setup/` file next to the entry takes precedence over one in the project root.
+
 ## Components
 
 Pattern: `./components/*.{vue,js,ts,jsx,tsx,md}`
 
 <LinkCard link="guide/component" />
+
+A `.vue` file here can wrap a component imported from an npm package, and a `.ts` file can re-export one so it is auto-imported in slides. See [Importing from npm Packages](../guide/component#npm).
 
 ## Layouts
 
@@ -35,7 +39,7 @@ Pattern: `./layouts/*.{vue,js,ts,jsx,tsx}`
 
 Pattern: `./public/*`
 
-Assets in this directory will be served at root path `/` during dev, and copied to the root of the dist directory as-is. Read more about [Assets Handling](../guide/faq#assets-handling).
+Assets in this directory will be served at root path `/` during dev, and copied to the root of the dist directory as-is. When referencing `public/` files inside frontmatter or headmatter under a custom `--base` path, prefix them with `${BASE_URL}` (see [Base Path](../guide/hosting#base)). Read more about [Assets Handling](../guide/faq#assets-handling).
 
 ## Style
 

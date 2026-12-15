@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import type { ScreenshotSession } from '../logic/screenshot'
 import { sleep } from '@antfu/utils'
-import { parseRangeString } from '@slidev/parser/utils'
+import { getExportClickSteps, parseRangeString, resolveSlideExport } from '@slidev/parser/utils'
 import { useHead } from '@unhead/vue'
-import { provideLocal, useElementSize, useStyleTag, watchDebounced } from '@vueuse/core'
+import { provideLocal, useDebounceFn, useElementSize, useStyleTag } from '@vueuse/core'
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDarkMode } from '../composables/useDarkMode'
 import { useNav } from '../composables/useNav'
-import { patchMonacoColors } from '../composables/usePrintStyles'
 import { injectionSlideScale } from '../constants'
 import { configs, slideHeight, slidesTitle, slideWidth } from '../env'
 import ExportPdfTip from '../internals/ExportPdfTip.vue'
@@ -21,7 +20,7 @@ import { isScreenshotSupported, startScreenshotSession } from '../logic/screensh
 import { captureDelay, skipExportPdfTip } from '../state'
 import Play from './play.vue'
 
-const { slides, isPrintWithClicks, hasNext, go, next, currentSlideNo, clicks, printRange } = useNav()
+const { slides, isPrintWithClicks, hasNext, go, next, currentSlideNo, clicks, clicksContext, printRange } = useNav()
 const router = useRouter()
 const { isColorSchemaConfigured, isDark } = useDarkMode()
 const { width: containerWidth } = useElementSize(useTemplateRef('export-container'))
@@ -53,8 +52,38 @@ function pdf() {
 }
 
 function doPrint() {
-  patchMonacoColors()
   setTimeout(window.print, 100)
+}
+
+const updatePrintRange = useDebounceFn(() => {
+  printRange.value = parseRangeString(slides.value.length, rangesRaw.value)
+}, 300)
+watch([slides, rangesRaw], updatePrintRange, { flush: 'sync' })
+
+function getSlideExport(no: number) {
+  const route = slides.value[no - 1]
+  if (!route)
+    return null
+  const resolved = resolveSlideExport(route.meta.slide?.frontmatter.export, isPrintWithClicks.value)
+  if (!resolved.enabled || (Array.isArray(resolved.clicks) && !resolved.clicks.length))
+    return null
+  return resolved
+}
+
+const noSlidesToExport = computed(() =>
+  !updatePrintRange.isPending.value && !printRange.value.some(getSlideExport),
+)
+
+function shouldCaptureClick() {
+  if (!printRange.value.includes(currentSlideNo.value))
+    return false
+  const resolved = getSlideExport(currentSlideNo.value)
+  if (!resolved)
+    return false
+  if (resolved.clicks === true)
+    return true
+  const { clicksStart, total } = clicksContext.value
+  return getExportClickSteps(resolved.clicks, clicksStart, total).includes(clicks.value)
 }
 
 async function capturePngs() {
@@ -62,6 +91,9 @@ async function capturePngs() {
     screenshotSession.value.dispose()
     screenshotSession.value = null
   }
+  updatePrintRange.flush()
+  if (noSlidesToExport.value)
+    return []
   if (capturedImages.value)
     return capturedImages.value
   try {
@@ -76,11 +108,13 @@ async function capturePngs() {
       if (!screenshotSession.value) {
         break
       }
-      result.push({
-        slideIndex: currentSlideNo.value - 1,
-        clickIndex: clicks.value,
-        dataUrl: screenshotSession.value.screenshot(document.getElementById('slide-content')!),
-      })
+      if (shouldCaptureClick()) {
+        result.push({
+          slideIndex: currentSlideNo.value - 1,
+          clickIndex: clicks.value,
+          dataUrl: screenshotSession.value.screenshot(document.getElementById('slide-content')!),
+        })
+      }
       if (hasNext.value) {
         await sleep(captureDelay.value)
         next()
@@ -109,7 +143,7 @@ async function capturePngs() {
 
 async function pptx() {
   const pngs = await capturePngs()
-  if (!pngs)
+  if (!pngs?.length)
     return
   const pptx = await import('pptxgenjs')
     .then(r => r.default)
@@ -153,7 +187,7 @@ async function pptx() {
 
 async function pngsGz() {
   const pngs = await capturePngs()
-  if (!pngs)
+  if (!pngs?.length)
     return
   const { createTarGzip } = await import('nanotar')
   const data = await createTarGzip(
@@ -192,12 +226,7 @@ watch(
     isPrintWithClicks,
   ],
   () => capturedImages.value = null,
-)
-
-watchDebounced(
-  [slides, rangesRaw],
-  () => printRange.value = parseRangeString(slides.value.length, rangesRaw.value),
-  { debounce: 300 },
+  { flush: 'sync' },
 )
 
 // clear captured images when HMR
@@ -212,15 +241,15 @@ if (import.meta.hot) {
   <Play v-if="screenshotSession?.isActive" />
   <div
     v-else
-    class="fixed inset-0 flex flex-col md:flex-row md:gap-8 print:position-unset print:inset-0 print:block print:min-h-max justify-center of-hidden bg-main"
+    class="fixed inset-0 flex flex-col md:flex-row md:gap-8 print:position-unset print:inset-0 print:block print:min-h-max md:justify-center overflow-y-auto md:overflow-hidden bg-main"
   >
-    <div class="print:hidden min-w-fit flex flex-wrap md:flex-nowrap md:of-y-auto md:flex-col gap-2 p-6 max-w-100">
-      <h1 class="text-3xl md:my-4 flex items-center gap-2 w-full">
-        <RouterLink to="/" class="i-carbon:previous-outline op-70 hover:op-100" />
-        Browser Exporter
+    <div class="print:hidden w-full md:w-100 md:shrink-0 min-w-0 flex flex-col gap-3 p-4 sm:p-6 md:of-y-auto">
+      <h1 class="export-heading md:my-4 flex flex-wrap items-center gap-2 w-full">
+        <RouterLink to="/" class="i-carbon:previous-outline op-70 hover:op-100 shrink-0" />
+        <span>Browser Exporter</span>
         <sup op50 italic text-sm>Experimental</sup>
       </h1>
-      <div flex="~ col gap-2">
+      <div flex="~ col gap-2" class="min-w-0">
         <h2>Options</h2>
         <FormItem title="Title">
           <input v-model="title" type="text">
@@ -242,17 +271,17 @@ if (import.meta.hot) {
           <FormCheckbox v-model="isPrintWithClicks" />
         </FormItem>
       </div>
-      <div class="flex-grow" />
-      <div class="min-w-fit" flex="~ col gap-3">
+      <div class="hidden md:block flex-grow" />
+      <div class="min-w-0" flex="~ col gap-3">
         <div border="~ main rounded-lg" p3 flex="~ col gap-2" :class="pdfExportSupported ? '' : 'border-orange'">
           <h2>Export as Vector File</h2>
-          <div v-if="!pdfExportSupported" class="min-w-full w-0 text-orange/100 p-1 mb-2 bg-orange/10 rounded">
+          <div v-if="!pdfExportSupported" class="text-orange/100 p-1 mb-2 bg-orange/10 rounded text-sm">
             <span class="i-carbon:warning-alt inline-block mb--.5" />
             Your browser may not export the PDF as intended.
             If you encounter issues, please use a modern Chromium-based browser,
             or export via the CLI.
           </div>
-          <div class="flex flex-col gap-2 min-w-max">
+          <div class="flex flex-col gap-2">
             <button class="slidev-form-button" @click="pdf">
               PDF
             </button>
@@ -261,29 +290,32 @@ if (import.meta.hot) {
 
         <div border="~ main rounded-lg" p3 flex="~ col gap-2" :class="isScreenshotSupported ? '' : 'border-orange'">
           <h2>Export as Images</h2>
-          <div v-if="!isScreenshotSupported" class="min-w-full w-0 text-orange/100 p-1 mb-2 bg-orange/10 rounded">
+          <div v-if="!isScreenshotSupported" class="text-orange/100 p-1 mb-2 bg-orange/10 rounded text-sm">
             <span class="i-carbon:warning-alt inline-block mb--.5" />
             Your browser may not support image capturing.
             If you encounter issues, please use a modern Chromium-based browser,
             or export via the CLI.
           </div>
-          <div class="flex flex-col gap-2 min-w-max">
-            <button class="slidev-form-button" @click="pptx">
+          <div v-if="noSlidesToExport" role="status" class="p-2 bg-orange/10 rounded text-sm">
+            No slides to export. Check the range and slide export settings.
+          </div>
+          <div class="flex flex-col gap-2">
+            <button class="slidev-form-button" :disabled="noSlidesToExport" @click="pptx">
               PPTX
             </button>
-            <button class="slidev-form-button" @click="pngsGz">
+            <button class="slidev-form-button" :disabled="noSlidesToExport" @click="pngsGz">
               PNGs.gz
             </button>
           </div>
           <div w-full h-1px border="t main" my2 />
-          <div class="relative flex flex-col gap-2 flex-nowrap">
-            <div class="flex flex-col gap-2 min-w-max">
+          <div class="relative flex flex-col gap-2">
+            <div class="flex flex-col gap-2">
               <button v-if="capturedImages" class="slidev-form-button flex justify-center items-center gap-2" @click="capturedImages = null">
-                <span class="i-carbon:trash-can inline-block text-xl" />
+                <span class="i-carbon:trash-can inline-block text-xl shrink-0" />
                 Clear Captured Images
               </button>
-              <button v-else class="slidev-form-button flex justify-center items-center gap-2" @click="capturePngs">
-                <div class="i-carbon:drop-photo inline-block text-xl" />
+              <button v-else class="slidev-form-button flex justify-center items-center gap-2" :disabled="noSlidesToExport" @click="capturePngs">
+                <div class="i-carbon:drop-photo inline-block text-xl shrink-0" />
                 Pre-capture slides as Images
               </button>
               <FormItem title="Delay" description="Delay between capturing each slide in milliseconds.<br>Increase this value if slides are captured incompletely. <br>(Not related to PDF export)">
@@ -307,17 +339,21 @@ if (import.meta.hot) {
         </div>
       </div>
     </div>
-    <div id="twoslash-container" />
     <ExportPdfTip v-model="showExportPdfTip" @print="doPrint" />
   </div>
 </template>
 
 <style scoped>
 @media not print {
+  .export-heading {
+    font-size: clamp(1.375rem, 3.5vw, 1.875rem);
+    line-height: 1.2;
+  }
+
   #export-container {
     scrollbar-width: thin;
     scroll-behavior: smooth;
-    --uno: w-full overflow-x-hidden overflow-y-auto max-h-full max-w-300 p-6;
+    --uno: 'w-full min-w-0 flex-1 overflow-x-hidden md:overflow-y-auto md:max-h-full max-w-300 p-4 sm:p-6';
   }
 
   #export-content {
@@ -340,7 +376,8 @@ if (import.meta.hot) {
 }
 
 label {
-  --uno: text-xl flex gap-2 items-center select-none;
+  font-size: clamp(0.95rem, 2vw, 1.25rem);
+  --uno: flex gap-2 items-center select-none;
 
   span {
     --uno: flex-grow;
@@ -348,12 +385,16 @@ label {
 
   input[type='text'],
   input[type='number'] {
-    --uno: border border-main rounded px-2 py-1;
+    --uno: min-w-0 flex-1 border border-main rounded px-2 py-1 bg-transparent;
   }
 }
 
 h2 {
   --uno: font-500 op-70;
+}
+
+.slidev-form-button:disabled {
+  --uno: cursor-not-allowed opacity-50;
 }
 
 #export-content {

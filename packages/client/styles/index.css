@@ -7,6 +7,7 @@ body,
   width: 100%;
   height: 100vh;
   height: calc(var(--vh, 1vh) * 100);
+  height: 100dvh;
   overflow: hidden;
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;
@@ -135,19 +136,6 @@ html {
   height: calc(100% * var(--slidev-iframe-raster));
   transform: scale(calc(var(--slidev-iframe-scale, 1) / var(--slidev-iframe-raster)));
   transform-origin: top left;
-}
-
-#twoslash-container {
-  position: fixed;
-
-  .v-popper__wrapper:not(.no-slide-scale > *) {
-    zoom: var(--slidev-slide-scale);
-  }
-
-  .v-popper__popper:not(.no-slide-scale > *) {
-    translate: calc(10px * (1 - var(--slidev-slide-scale))) 0;
-    width: max-content;
-  }
 }
 
 .slidev-note ul {

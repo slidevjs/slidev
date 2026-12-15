@@ -7,17 +7,20 @@
  * not invalidate it.
  */
 import type { HotPayload } from 'vite'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { once } from 'node:events'
+import { realpathSync } from 'node:fs'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { createServer as createHttpServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createServer, parser, resolveOptions } from '../packages/slidev/node'
 
 const TITLE_RENDERER_MD = '/@slidev/title-renderer.md'
 
 const ENTRY_MD = `---
 theme: none
-title: HMR Repro
+title: Initial
 ---
 
 # Hello
@@ -32,7 +35,11 @@ More
 `
 
 interface HmrCapture {
-  fullReloads: Array<Extract<HotPayload, { type: 'full-reload' }>>
+  fullReloads: string[]
+  errors: string[]
+  completed: number
+  includedDone: boolean
+  holdEntry?: Promise<void>
   slideUpdates: number
   moduleSnapshots: Array<Array<{ id: string | null, isSelfAccepting: boolean | undefined }>>
 }
@@ -43,10 +50,13 @@ function titleRendererInvalidated(capture: HmrCapture) {
   )
 }
 
-async function createReproServer(entry: string) {
+async function createReproServer(entry: string, afterParse?: (source: string) => Promise<void>) {
   const options = await resolveOptions({ entry, theme: 'none' }, 'dev')
   const capture: HmrCapture = {
     fullReloads: [],
+    errors: [],
+    completed: 0,
+    includedDone: false,
     slideUpdates: 0,
     moduleSnapshots: [],
   }
@@ -57,9 +67,17 @@ async function createReproServer(entry: string) {
       plugins: [
         {
           name: 'slidev-title-renderer-hmr-capture',
+          async watchChange(file) {
+            if (file === options.entry)
+              await capture.holdEntry
+          },
           hotUpdate: {
             order: 'post',
             handler(ctx) {
+              if (this.environment.name === 'client' && ctx.type === 'update' && ctx.file.endsWith('.md'))
+                capture.completed++
+              if (this.environment.name === 'client' && ctx.type === 'update' && ctx.file.endsWith('/included.md'))
+                capture.includedDone = true
               if (!ctx.modules.length)
                 return
               capture.moduleSnapshots.push(
@@ -76,7 +94,9 @@ async function createReproServer(entry: string) {
             hot.send = ((...args: [payload: HotPayload | string, data?: unknown]) => {
               const payload = args[0]
               if (payload && typeof payload === 'object' && payload.type === 'full-reload')
-                capture.fullReloads.push(payload)
+                capture.fullReloads.push(options.utils.indexHtml)
+              if (payload && typeof payload === 'object' && payload.type === 'error')
+                capture.errors.push(payload.err.message)
               if (typeof payload === 'string' && payload === 'slidev:update-slide')
                 capture.slideUpdates += 1
               return (send as (...a: typeof args) => void)(...args)
@@ -91,6 +111,7 @@ async function createReproServer(entry: string) {
     {
       async loadData(loadedSource) {
         const loaded = await parser.load(options, options.entry, loadedSource, 'dev')
+        await afterParse?.(Object.values(loadedSource)[0])
         return {
           ...loaded,
           themeMeta: options.data.themeMeta,
@@ -100,27 +121,188 @@ async function createReproServer(entry: string) {
     },
   )
 
-  return { server, options, capture }
+  return { server, capture }
 }
 
-describe('title-renderer HMR (#2784)', () => {
+describe('title-renderer and served HTML HMR (#2784, #2957)', () => {
   const cleanups: Array<() => Promise<void>> = []
+
+  // Slidev caches the project root for the lifetime of the process.
+  let dir: string
+  let entry: string
+  beforeAll(async () => {
+    dir = realpathSync.native(await mkdtemp(join(tmpdir(), 'slidev-title-renderer-hmr-')))
+    entry = join(dir, 'slides.md')
+  })
 
   afterEach(async () => {
     while (cleanups.length)
       await cleanups.pop()!()
   })
 
-  it('does not full-reload on a body-only slides.md edit when title-renderer is in the module graph', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'slidev-title-renderer-hmr-'))
-    const entry = join(dir, 'slides.md')
-    await writeFile(entry, ENTRY_MD)
+  afterAll(() => rm(dir, { recursive: true, force: true }))
 
-    const { server, capture } = await createReproServer(entry)
-    cleanups.push(async () => {
-      await server.close()
-      await rm(dir, { recursive: true, force: true })
+  async function startServer(afterParse?: (source: string) => Promise<void>) {
+    await writeFile(entry, ENTRY_MD)
+    const { server, capture } = await createReproServer(entry, afterParse)
+    cleanups.push(() => server.close())
+    await waitFor(() => Object.entries(server.watcher.getWatched()).some(([root, files]) =>
+      join(root, 'slides.md') === entry && files.includes('slides.md'),
+    ))
+    return { server, capture }
+  }
+
+  async function serveDeck(afterParse?: (source: string) => Promise<void>) {
+    const { server, capture } = await startServer(afterParse)
+    const http = createHttpServer(server.middlewares).listen(0, '127.0.0.1')
+    await once(http, 'listening')
+    cleanups.push(() => http[Symbol.asyncDispose]())
+    const address = http.address()
+    if (!address || typeof address === 'string')
+      throw new Error('Missing HTTP server address')
+    const base = `http://127.0.0.1:${address.port}`
+    return {
+      base,
+      server,
+      capture,
+      save: (source: string) => writeFile(entry, source),
+      slide: (no = 1) => fetch(`${base}/__slidev/slides/${no}.json`).then(r => r.json()),
+      html: () => fetch(`${base}/`).then(r => r.text()),
+    }
+  }
+
+  it('serves the new HTML title as soon as slide JSON reflects the edit', async () => {
+    const { save, slide, html } = await serveDeck()
+    expect((await slide()).title).toBe('Initial')
+    expect(await html()).toContain('<title>Initial - Slidev</title>')
+
+    await save(ENTRY_MD.replace('title: Initial', 'title: Changed'))
+    await vi.waitFor(async () => expect((await slide()).title).toBe('Changed'))
+    expect(await html()).toContain('<title>Changed - Slidev</title>')
+  }, 20_000)
+
+  it('matches cold-start BlueSky scripts at full reload when adding and removing the component', async () => {
+    const { save, html, capture } = await serveDeck()
+    const scripts = (source: string) => (source.match(/<script\b[^>]*>/g) ?? [])
+      .filter(tag => tag.includes('https://embed.bsky.app/static/embed.js'))
+    for (const enabled of [true, false]) {
+      const count = capture.fullReloads.length
+      await save(enabled
+        ? ENTRY_MD.replace('Body text', '<BlueSky />')
+        : ENTRY_MD)
+      await waitFor(() => capture.fullReloads.length > count)
+      const cold = await resolveOptions({ entry, theme: 'none' }, 'dev')
+      const expected = scripts(cold.utils.indexHtml)
+      expect(expected).toHaveLength(enabled ? 1 : 0)
+      expect(scripts(capture.fullReloads[count])).toEqual(expected)
+      expect(scripts(await html())).toEqual(expected)
+    }
+  }, 20_000)
+
+  it('keeps the previous HTML on generation errors and recovers on the next save', async () => {
+    const { save, slide, html, capture } = await serveDeck()
+    const index = join(dir, 'index.html')
+    await mkdir(index)
+    cleanups.push(() => rm(index, { recursive: true, force: true }))
+    await save(ENTRY_MD.replace('title: Initial', 'title: Broken').replace('Body text', '<BlueSky />'))
+    await waitFor(() => capture.errors.length > 0)
+    expect(capture.errors[0]).toContain('EISDIR')
+    expect(capture.fullReloads).toEqual([])
+    expect((await slide()).title).toBe('Initial')
+    expect(await html()).toContain('<title>Initial - Slidev</title>')
+
+    await rm(index, { recursive: true })
+    await save(ENTRY_MD.replace('title: Initial', 'title: Recovered'))
+    await vi.waitFor(async () => expect((await slide()).title).toBe('Recovered'))
+    expect(await html()).toContain('<title>Recovered - Slidev</title>')
+  }, 20_000)
+
+  it('keeps the last save when an earlier load finishes late', async () => {
+    const started = Promise.withResolvers<void>()
+    const release = Promise.withResolvers<void>()
+    const { save, slide, html, capture } = await serveDeck(async (source) => {
+      if (source.includes('title: Slow')) {
+        started.resolve()
+        await release.promise
+      }
     })
+
+    await save(ENTRY_MD.replace('title: Initial', 'title: Slow'))
+    await started.promise
+    try {
+      // Wait past Chokidar's 50ms per-file change throttle while the slow load is paused.
+      await new Promise(r => setTimeout(r, 100))
+      await save(ENTRY_MD.replace('title: Initial', 'title: Last'))
+      await waitFor(() => capture.completed === 1)
+    }
+    finally {
+      release.resolve()
+    }
+    await waitFor(() => capture.completed === 2)
+    expect((await slide()).title).toBe('Last')
+    expect(await html()).toContain('<title>Last - Slidev</title>')
+  }, 20_000)
+
+  it.each([
+    ['drag', 'before'],
+    ['drag', 'after'],
+    ['side editor', 'after'],
+  ])('keeps both edits when a %s save triggers HMR %s the included slide finishes loading', async (kind, order) => {
+    const included = join(dir, 'included.md')
+    await writeFile(included, '# Before')
+    cleanups.push(() => rm(included, { force: true }))
+    const started = Promise.withResolvers<void>()
+    const release = Promise.withResolvers<void>()
+    const { base, server, save, slide, capture } = await serveDeck(async (source) => {
+      if (source === '# After') {
+        started.resolve()
+        await release.promise
+      }
+    })
+    await save(ENTRY_MD.replace('\n# Second\n\nMore', 'src: ./included.md\n---'))
+    await vi.waitFor(async () => expect((await slide(2)).title).toBe('Before'), { timeout: 5_000 })
+    await server.environments.client.moduleGraph.ensureEntryFromUrl(`${entry.replaceAll('\\', '/')}__slidev_1.md`)
+
+    async function expectSavedSlide() {
+      const saved = await slide()
+      expect(saved.content).toContain('Moved')
+      if (kind === 'side editor')
+        expect(saved.note).toBe('Updated note')
+    }
+
+    await writeFile(included, '# After')
+    await started.promise
+    const entryUpdate = Promise.withResolvers<void>()
+    const patch = kind === 'drag'
+      ? { skipHmr: true }
+      : { note: 'Updated note' }
+    if (order === 'after')
+      capture.holdEntry = entryUpdate.promise
+    try {
+      const response = await fetch(`${base}/__slidev/slides/1.json`, {
+        method: 'POST',
+        body: JSON.stringify({ content: '# Hello\n\nMoved', ...patch }),
+      })
+      expect(response.ok).toBe(true)
+      if (order === 'after') {
+        release.resolve()
+        await waitFor(() => capture.includedDone)
+        await expectSavedSlide()
+        entryUpdate.resolve()
+      }
+      await vi.waitFor(async () => expect((await slide(2)).title).toBe('After'), { timeout: 5_000 })
+    }
+    finally {
+      release.resolve()
+      entryUpdate.resolve()
+    }
+    await waitFor(() => capture.includedDone)
+    expect((await slide(2)).title).toBe('After')
+    await expectSavedSlide()
+  }, 20_000)
+
+  it('does not full-reload on a body-only slides.md edit when title-renderer is in the module graph', async () => {
+    const { server, capture } = await startServer()
 
     // Mirror the Vite 8 client graph state from #2784: the virtual module exists
     // (e.g. after overview/goto loaded it) but is not yet self-accepting.
@@ -142,15 +324,7 @@ describe('title-renderer HMR (#2784)', () => {
   }, 20_000)
 
   it('still invalidates title-renderer.md when a slide title changes', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'slidev-title-renderer-hmr-title-'))
-    const entry = join(dir, 'slides.md')
-    await writeFile(entry, ENTRY_MD)
-
-    const { server, capture } = await createReproServer(entry)
-    cleanups.push(async () => {
-      await server.close()
-      await rm(dir, { recursive: true, force: true })
-    })
+    const { server, capture } = await startServer()
 
     await server.environments.client.moduleGraph.ensureEntryFromUrl(TITLE_RENDERER_MD)
 

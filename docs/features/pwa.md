@@ -1,5 +1,6 @@
 ---
 relates:
+  - features/builtin-addons
   - vite-plugin-pwa: https://vite-pwa-org.netlify.app/
   - Workbox: https://developer.chrome.com/docs/workbox
 tags: [build]
@@ -33,16 +34,19 @@ Since precaching every asset is heavy, `pwa` is **off by default** and should be
 
 ## Installing the PWA Plugin
 
-PWA support is powered by [`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/), which ships as an **optional peer dependency**. It is not installed by default, so decks that don't opt into `pwa` never download it.
+PWA support is provided by `@slidev/addon-pwa` (see <LinkInline link="features/builtin-addons#optional-dependencies" />) and powered by [`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/) as an **optional peer dependency**, so decks that don't opt into `pwa` never download it.
 
-The first time you enable `pwa`, the Slidev CLI detects that the package is missing and prompts you to install it:
+When `vite-plugin-pwa` is not installed yet:
+
+- **In `slidev` (dev mode)**: an in-app install dialog appears in the browser to install it with your package manager and restart the server.
+- **In `slidev build`**: the CLI prompts interactively to install it:
 
 ```
 ? The "pwa" option requires the "vite-plugin-pwa" package, which is not installed
   in your project. Install it now? › (Y/n)
 ```
 
-Confirm the prompt and Slidev installs it for you with your project's package manager (or globally, when Slidev itself is installed globally). In a non-interactive environment (such as CI) the prompt can't be shown, so install it ahead of time instead:
+In a non-interactive environment (such as CI) no prompt can be shown, so install it ahead of time instead:
 
 ```bash
 npm i -D vite-plugin-pwa

@@ -26,7 +26,6 @@ onMounted(() => {
       :style="{ background: 'var(--slidev-slide-container-background, black)' }"
       :width="windowSize.width.value"
     />
-    <div id="twoslash-container" />
   </div>
 </template>
 

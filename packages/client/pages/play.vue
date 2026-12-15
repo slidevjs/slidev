@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useStyleTag } from '@vueuse/core'
-import { computed, ref, shallowRef } from 'vue'
+import { useElementBounding, useStyleTag } from '@vueuse/core'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useDrawings } from '../composables/useDrawings'
 import { useHideCursorIdle } from '../composables/useHideCursorIdle'
 import { useNav } from '../composables/useNav'
@@ -16,11 +16,28 @@ import { onContextMenu } from '../logic/contextMenu'
 import { registerShortcuts } from '../logic/shortcuts'
 import { editorHeight, editorWidth, isEditorVertical, isScreenVertical, showEditor, viewerCssFilter, viewerCssFilterDefaults } from '../state'
 
+const NAV_CORNER_TRIGGER_SIZE = 48
+const INTERACTIVE_SELECTOR = 'a,button,input,select,textarea,label,summary,video,audio,[role="button"],[role="link"],[contenteditable]:not([contenteditable="false"]),[tabindex]:not([tabindex="-1"])'
+const POPPER_SELECTOR = '.v-popper__popper'
+const OPEN_POPOVER_SELECTOR = '.z-menu,.v-popper--shown'
+
 const { next, prev, isPrintMode, isPlaying, isEmbedded } = useNav()
 const { isDrawing } = useDrawings()
 
 const root = ref<HTMLDivElement>()
+const navControlsRef = ref<HTMLDivElement>()
+const showNavControls = ref(false)
+const navBounds = useElementBounding(navControlsRef)
+
+function isNavOrPopper(target: EventTarget | null) {
+  return navControlsRef.value?.contains(target as Node | null)
+    || (target instanceof Element && target.closest(POPPER_SELECTOR) !== null)
+}
+
 function onClick(e: MouseEvent) {
+  if (showNavControls.value && !isNavOrPopper(e.target))
+    showNavControls.value = false
+
   if (showEditor.value)
     return
 
@@ -59,6 +76,54 @@ if (import.meta.hot) {
 
 const persistNav = computed(() => isScreenVertical.value || showEditor.value)
 
+watch([persistNav, isDrawing], ([persist, drawing]) => {
+  if (persist || drawing)
+    showNavControls.value = false
+  else
+    nextTick(navBounds.update)
+})
+
+function onPointerMove(e: PointerEvent) {
+  if (persistNav.value || isDrawing.value)
+    return
+
+  if (navControlsRef.value?.contains(e.target as Node | null)) {
+    showNavControls.value = true
+    return
+  }
+
+  if (!navBounds.width.value || !navBounds.height.value)
+    return
+
+  if (showNavControls.value) {
+    const inNavRect = e.clientX >= navBounds.left.value
+      && e.clientX <= navBounds.right.value
+      && e.clientY >= navBounds.top.value
+      && e.clientY <= navBounds.bottom.value
+    if (!inNavRect && !isNavOrPopper(e.target) && !navControlsRef.value?.querySelector(OPEN_POPOVER_SELECTOR))
+      showNavControls.value = false
+    return
+  }
+
+  const dx = e.clientX - navBounds.left.value
+  const dy = navBounds.bottom.value - e.clientY
+  if (
+    dx >= 0 && dx <= NAV_CORNER_TRIGGER_SIZE
+    && dy >= 0 && dy <= NAV_CORNER_TRIGGER_SIZE
+    && !(e.target instanceof Element && e.target.closest(INTERACTIVE_SELECTOR))
+  ) {
+    showNavControls.value = true
+  }
+}
+
+function onPointerLeave(e: PointerEvent) {
+  if (!showNavControls.value)
+    return
+
+  if (!isNavOrPopper(e.relatedTarget) && !navControlsRef.value?.querySelector(OPEN_POPOVER_SELECTOR))
+    showNavControls.value = false
+}
+
 const SideEditor = shallowRef<any>()
 if (__DEV__ && __SLIDEV_FEATURE_EDITOR__)
   import('../internals/SideEditor.vue').then(v => SideEditor.value = v.default)
@@ -93,6 +158,8 @@ const contentStyle = computed(() => {
       is-main
       :content-style="contentStyle"
       @pointerdown="onClick"
+      @pointermove="onPointerMove"
+      @pointerleave="onPointerLeave"
       @contextmenu="onContextMenu"
     >
       <template #default>
@@ -103,11 +170,20 @@ const contentStyle = computed(() => {
       <template #controls>
         <div
           v-if="!isPrintMode"
-          class="absolute bottom-0 left-0 transition duration-300 opacity-0 hover:opacity-100 focus-within:opacity-100 focus-visible:opacity-100"
+          ref="navControlsRef"
+          class="absolute bottom-0 left-0 transition duration-300"
           :class="[
-            persistNav ? '!opacity-100 right-0' : 'opacity-0 p-2',
-            isDrawing ? 'pointer-events-none' : '',
+            persistNav
+              ? '!opacity-100 right-0'
+              : [
+                'p-2 focus-within:opacity-100 focus-visible:opacity-100',
+                showNavControls
+                  ? 'opacity-100 pointer-events-auto'
+                  : 'opacity-0 pointer-events-none focus-within:pointer-events-auto focus-visible:pointer-events-auto',
+              ],
+            isDrawing ? '!pointer-events-none' : '',
           ]"
+          @pointerleave="onPointerLeave"
         >
           <NavControls :persist="persistNav" />
         </div>
@@ -116,5 +192,4 @@ const contentStyle = computed(() => {
     <SideEditor v-if="SideEditor && showEditor" :resize="true" />
   </div>
   <Controls v-if="!isPrintMode" />
-  <div id="twoslash-container" />
 </template>

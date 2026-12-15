@@ -27,7 +27,8 @@ fonts:
   sans: Roboto
   serif: Roboto Slab
   mono: Fira Code
-  provider: google          # 'google' | 'none'
+  provider: google          # 'google' | 'coollabs' | 'none'
+  preload: true             # Preload declared web fonts on startup
 ---
 ```
 
@@ -105,12 +106,15 @@ seoMeta:
 
 ## Addons & Themes
 
+Built-in official addons (`monaco`, `mermaid`, `plantuml`, `katex`, `twoslash`, `pwa`) ship with `@slidev/cli` and activate automatically when detected.
+
 ```yaml
 ---
 theme: seriph
 addons:
   - excalidraw
   - '@slidev/plugin-notes'
+pwa: false                  # 'true' | 'false' | 'dev' | 'build' (uses optional vite-plugin-pwa)
 ---
 ```
 

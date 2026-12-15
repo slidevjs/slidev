@@ -1,7 +1,31 @@
 import type { BuiltinLayouts } from './builtin-layouts'
 import type { SlidevThemeConfig } from './types'
 
-export interface Headmatter extends HeadmatterConfig, Omit<Frontmatter, 'title' | 'transition'> {
+export type CameraAnchor = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
+
+/**
+ * Position and size of the camera view overlay, in slide-canvas pixels
+ */
+export interface CameraConfig {
+  /**
+   * Horizontal position in canvas pixels from the left of the slide, or a named corner anchor
+   */
+  x?: number | CameraAnchor
+  /**
+   * Vertical position in canvas pixels from the top of the slide
+   */
+  y?: number
+  /**
+   * Diameter of the camera bubble in canvas pixels
+   */
+  size?: number
+  /**
+   * Named corner of the slide (`top-left`, `top-right`, `bottom-left`, `bottom-right`)
+   */
+  position?: CameraAnchor
+}
+
+export interface Headmatter extends HeadmatterConfig, Omit<Frontmatter, 'title' | 'transition' | 'nested'> {
   /**
    * Default frontmatter options applied to all slides
    */
@@ -176,6 +200,12 @@ export interface HeadmatterConfig extends TransitionOptions {
    * @default 'dev'
    */
   record?: boolean | 'dev' | 'build'
+  /**
+   * Default position and size of the camera view overlay, in slide-canvas pixels
+   *
+   * @default {}
+   */
+  camera?: CameraConfig
   /**
    * Expose the server to inbound requests (listen to `0.0.0.0`)
    *
@@ -362,6 +392,18 @@ export interface HeadmatterConfig extends TransitionOptions {
   preloadImages?: boolean | { ahead?: number }
 }
 
+export type ExportClicksOption = boolean | (number | string)[] | string
+
+export interface ExportFrontmatterOptions {
+  /**
+   * Configure which click steps to export for this slide.
+   * - `false`: export only the final click state
+   * - `true`: export all click steps
+   * - `number[]` or range string (e.g. `'1-3,5-'`, `'last'`): export specific click steps
+   */
+  clicks?: ExportClicksOption
+}
+
 export interface Frontmatter extends TransitionOptions {
   /**
    * Slide layout to use
@@ -387,6 +429,13 @@ export interface Frontmatter extends TransitionOptions {
    * @default 0
    */
   clicksStart?: number
+  /**
+   * Configure export behavior for this slide.
+   * Set to `false` to exclude the slide from exports, or pass an object such as `{ clicks: true | false | number[] | string }`.
+   *
+   * See https://sli.dev/features/slide-export
+   */
+  export?: boolean | ExportFrontmatterOptions
   /**
    * Preload the slide when the previous slide is active
    * @default true
@@ -426,6 +475,10 @@ export interface Frontmatter extends TransitionOptions {
    */
   zoom?: number
   /**
+   * Position and size of the camera view overlay for this slide, in slide-canvas pixels
+   */
+  camera?: CameraConfig
+  /**
    * Default click animation for the slide
    */
   clickAnimation?: string
@@ -436,6 +489,13 @@ export interface Frontmatter extends TransitionOptions {
    * See https://sli.dev/features/draggable
    */
   dragPos?: Record<string, string>
+  /**
+   * Place this slide in the next row of the current column in a 2D slide grid
+   *
+   * See https://sli.dev/features/nested-slides
+   * @default false
+   */
+  nested?: boolean
   /**
    * Includes a markdown file
    *
@@ -541,6 +601,12 @@ export interface FontOptions {
    * @default true
    */
   fallbacks?: boolean
+  /**
+   * Preload declared web font faces at startup to prevent FOUT on clicks
+   *
+   * @default true
+   */
+  preload?: boolean
 }
 
 export interface ShikiOptions {

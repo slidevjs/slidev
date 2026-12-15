@@ -40,6 +40,7 @@ export function getDefaultConfig(): SlidevConfig {
     magicMoveCopy: true,
     author: '',
     record: 'dev',
+    camera: {},
     css: 'unocss',
     presenter: true,
     browserExporter: 'dev',
@@ -81,6 +82,12 @@ export function resolveConfig(headmatter: any, themeMeta: SlidevThemeMeta = {}, 
     ...themeMeta.defaults,
     ...headmatter.config,
     ...headmatter,
+    export: resolveExportConfig(
+      defaultConfig.export,
+      themeMeta.defaults?.export,
+      headmatter.config?.export,
+      headmatter?.export,
+    ),
     fonts: resolveFonts({
       ...defaultConfig.fonts,
       ...themeMeta.defaults?.fonts,
@@ -103,6 +110,12 @@ export function resolveConfig(headmatter: any, themeMeta: SlidevThemeMeta = {}, 
       ...themeMeta.defaults?.themeConfig,
       ...headmatter.config?.themeConfig,
       ...headmatter?.themeConfig,
+    },
+    camera: {
+      ...defaultConfig.camera,
+      ...themeMeta.defaults?.camera,
+      ...headmatter.config?.camera,
+      ...headmatter?.camera,
     },
   }
 
@@ -166,6 +179,7 @@ export function resolveFonts(fonts: FontOptions = {}): ResolvedFontOptions {
     italic = false,
     provider = 'google',
     body = 'sans',
+    preload = true,
   } = fonts
   let sans = toArray(fonts.sans).flatMap(i => i.split(',')).map(i => i.trim())
   let serif = toArray(fonts.serif).flatMap(i => i.split(',')).map(i => i.trim())
@@ -241,7 +255,12 @@ export function resolveFonts(fonts: FontOptions = {}): ResolvedFontOptions {
     local,
     italic,
     weights,
+    preload,
   }
+}
+
+function resolveExportConfig(...sources: unknown[]): ResolvedExportOptions {
+  return Object.assign({}, ...sources.filter(v => typeof v === 'object' && v !== null && !Array.isArray(v)))
 }
 
 function resolveDrawings(options: DrawingsOptions = {}, filepath?: string): ResolvedDrawingsOptions {

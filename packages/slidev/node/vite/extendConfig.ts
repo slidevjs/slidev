@@ -1,37 +1,34 @@
-import type { ResolvedSlidevOptions } from '@slidev/types'
+import type { AddonDepsConfigOptions, ResolvedSlidevOptions } from '@slidev/types'
 import type { Plugin, UserConfig } from 'vite'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { slash, uniq } from '@antfu/utils'
+import { ensureSuffix, slash, uniq } from '@antfu/utils'
 import { createResolve } from 'mlly'
 import { join } from 'pathe'
 import { mergeConfig } from 'vite'
+import { findDepPkgJsonPath } from 'vitefu'
 import { isInstalledGlobally, resolveImportPath, toAtFS } from '../resolver'
 
 const RE_SLIDEV_CLIENT = /^@slidev\/client$/
 const RE_SLIDEV_CLIENT_SUBPATH = /^@slidev\/client\/(.*)/
 const RE_SLIDEV_VIRTUAL = /^#slidev\/(.*)/
-const RE_MONACO_EDITOR = /\/monaco-editor(?:-core)?\//
+const RE_UNPLUGIN_ICONS = /^~icons\//
+const RE_VUE_MODULES = /\/node_modules\/(?:@vue\/|vue\/)/
+const RE_FILE_SAVER = /\/node_modules\/file-saver\//
 
 const INCLUDE_GLOBAL = [
   '@fix-webm-duration/fix',
-  '@typescript/ata',
   'file-saver',
   'lz-string',
   'recordrtc',
-  'typescript',
   'yaml',
   'pptxgenjs',
   'ansis',
 ]
 
-const INCLUDE_LOCAL = INCLUDE_GLOBAL.map(i => `@slidev/cli > @slidev/client > ${i}`)
-
 // @keep-sorted
 const EXCLUDE_GLOBAL = [
   '@antfu/utils',
   '@shikijs/magic-move/vue',
-  '@shikijs/monaco',
-  '@shikijs/vitepress-twoslash/client',
   '@slidev/client',
   '@slidev/client/constants',
   '@slidev/client/context',
@@ -49,8 +46,6 @@ const EXCLUDE_GLOBAL = [
   'drauu',
   'floating-vue',
   'fuse.js',
-  'mermaid',
-  'monaco-editor',
   'shiki',
   'shiki/core',
   'vue-demi',
@@ -60,11 +55,54 @@ const EXCLUDE_GLOBAL = [
 
 const EXCLUDE_LOCAL = EXCLUDE_GLOBAL
 
-const ASYNC_MODULES = [
-  'file-saver',
-  'vue',
-  '@vue',
-]
+export async function createAddonDepsConfig(
+  options: Pick<ResolvedSlidevOptions, 'mode' | 'userRoot'>,
+  { root, packageName, include = [], exclude = [] }: AddonDepsConfigOptions,
+): Promise<UserConfig> {
+  if (!include.length && !exclude.length)
+    return {}
+
+  if (isInstalledGlobally.value) {
+    const resolveAddonDep = createResolve({
+      conditions: [
+        'import',
+        'module',
+        'browser',
+        'default',
+        options.mode === 'build'
+          ? 'production'
+          : 'development',
+      ],
+      url: pathToFileURL(ensureSuffix('/', slash(root))),
+    })
+    return {
+      resolve: include.length
+        ? {
+            alias: await Promise.all(include.map(async dep => ({
+              find: dep,
+              replacement: fileURLToPath(await resolveAddonDep(dep)),
+            }))),
+          }
+        : undefined,
+      optimizeDeps: {
+        include,
+        exclude,
+      },
+    }
+  }
+
+  const direct = await findDepPkgJsonPath(packageName, options.userRoot)
+  const prefix = direct
+    ? packageName
+    : `@slidev/cli > ${packageName}`
+
+  return {
+    optimizeDeps: {
+      include: include.map(dep => `${prefix} > ${dep}`),
+      exclude,
+    },
+  }
+}
 
 export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
   const resolveClientDep = createResolve({
@@ -83,6 +121,14 @@ export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
   return {
     name: 'slidev:config',
     async config(config) {
+      const includeDeps = INCLUDE_GLOBAL.filter((dep) => {
+        if ((dep === 'recordrtc' || dep === '@fix-webm-duration/fix') && options.utils.define.__SLIDEV_FEATURE_RECORD__ !== 'true')
+          return false
+        if (dep === 'pptxgenjs' && options.utils.define.__SLIDEV_FEATURE_BROWSER_EXPORTER__ !== 'true')
+          return false
+        return true
+      })
+
       const injection: UserConfig = {
         define: options.utils.define,
         resolve: {
@@ -116,12 +162,12 @@ export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
         optimizeDeps: isInstalledGlobally.value
           ? {
               exclude: EXCLUDE_GLOBAL,
-              include: INCLUDE_GLOBAL,
+              include: includeDeps,
             }
           : {
               // We need to specify the full deps path for non-hoisted modules
               exclude: EXCLUDE_LOCAL,
-              include: INCLUDE_LOCAL,
+              include: includeDeps.map(i => `@slidev/cli > @slidev/client > ${i}`),
             },
         css: {
           postcss: {
@@ -146,12 +192,13 @@ export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
         },
         publicDir: join(options.userRoot, 'public'),
         build: {
-          rollupOptions: {
+          rolldownOptions: {
             output: {
+              strictExecutionOrder: true,
               chunkFileNames(chunkInfo) {
                 const DEFAULT = 'assets/[name]-[hash].js'
 
-                // Already handled in manualChunks
+                // Already handled in codeSplitting
                 if (chunkInfo.name.includes('/'))
                   return DEFAULT
 
@@ -159,28 +206,26 @@ export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
                 if (chunkInfo.moduleIds.filter(i => isSlidevClient(i)).length > chunkInfo.moduleIds.length * 0.6)
                   return 'assets/slidev/[name]-[hash].js'
 
-                // Monaco Editor
-                if (chunkInfo.moduleIds.filter(i => i.match(RE_MONACO_EDITOR)).length > chunkInfo.moduleIds.length * 0.6)
-                  return 'assets/monaco/[name]-[hash].js'
-
                 return DEFAULT
               },
-              manualChunks(id) {
-                if (id.startsWith('/@slidev-monaco-types/') || id.includes('/@slidev/monaco-types') || id.endsWith('?monaco-types&raw'))
-                  return 'monaco/bundled-types'
-                if (id.includes('/shiki/') || id.includes('/@shikijs/'))
-                  return `modules/shiki`
-                if (id.startsWith('~icons/'))
-                  return 'modules/unplugin-icons'
-                // It seems that moving slides out will breaks the production build
-                // Would need to find a better way to handle this
-                // const slideMatch = id.match(/\/@slidev\/slides\/(\d+)/)
-                // if (slideMatch && !id.includes('.frontmatter'))
-                //   return `slides/${slideMatch[1]}`
-
-                const matchedAsyncModule = ASYNC_MODULES.find(i => id.includes(`/node_modules/${i}`))
-                if (matchedAsyncModule)
-                  return `modules/${matchedAsyncModule.replace('@', '').replace('/', '-')}`
+              codeSplitting: {
+                groups: [
+                  {
+                    name: 'modules/unplugin-icons',
+                    test: RE_UNPLUGIN_ICONS,
+                    includeDependenciesRecursively: false,
+                  },
+                  {
+                    name: 'modules/vue',
+                    test: RE_VUE_MODULES,
+                    includeDependenciesRecursively: false,
+                  },
+                  {
+                    name: 'modules/file-saver',
+                    test: RE_FILE_SAVER,
+                    includeDependenciesRecursively: false,
+                  },
+                ],
               },
             },
           },

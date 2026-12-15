@@ -1,0 +1,124 @@
+import { execFile } from 'node:child_process'
+import { access, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import process from 'node:process'
+import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+const run = promisify(execFile)
+const cli = fileURLToPath(new URL('../packages/slidev/bin/slidev.mjs', import.meta.url))
+const deck = '---\ntheme: none\nmonaco: false\n---\n\n# Test deck\n'
+const RE_MODULE_SRC = /<script type="module"[^>]* src="([^"]+)"/
+// Use a minimal client entry so the test exercises Vite's asset URLs without
+// building the entire presentation client.
+const viteConfig = `
+export default {
+  plugins: [{
+    name: 'test-entry',
+    transformIndexHtml: {
+      order: 'pre',
+      handler() {
+        return '<!doctype html><html><head><script type="module" src="./entry.js"></script></head><body></body></html>'
+      },
+    },
+  }],
+}
+`
+
+async function expectBuiltAsset(outDir: string, base: string) {
+  const html = await readFile(join(outDir, 'index.html'), 'utf-8')
+  const src = html.match(RE_MODULE_SRC)?.[1]
+  if (!src)
+    throw new Error(`No module script in ${outDir}/index.html`)
+
+  const asset = new URL(src, `https://example.test${base}`)
+  expect(new URL('.', asset).pathname).toBe(`${base}assets/`)
+  await access(join(outDir, decodeURIComponent(asset.pathname.slice(base.length))))
+}
+
+describe('slidev build', () => {
+  let dir: string
+
+  function buildWithArgs(extraArgs: string[], ...entries: string[]) {
+    return run(process.execPath, [
+      cli,
+      'build',
+      ...extraArgs,
+      ...entries,
+    ], { cwd: dir, timeout: 110_000 })
+  }
+
+  function build(...entries: string[]) {
+    return buildWithArgs([
+      '--base',
+      '/talks/',
+      '--out',
+      'dist/talks',
+    ], ...entries)
+  }
+
+  beforeEach(async () => {
+    dir = await realpath(await mkdtemp(join(tmpdir(), 'slidev-build-')))
+    await writeFile(join(dir, 'deck-one.md'), deck)
+    await writeFile(join(dir, 'vite.config.mjs'), viteConfig)
+    await writeFile(join(dir, 'entry.js'), 'document.body.textContent = "fixture deck"\n')
+  })
+
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  it('points each deck at the assets in its output subdirectory and generates a root index.html', async () => {
+    await writeFile(
+      join(dir, 'deck two.md'),
+      '---\ntheme: none\nmonaco: false\ntitle: "Deck Two & `<script>`"\n---\n\nHello\n',
+    )
+    await build('deck-one.md', 'deck two.md')
+
+    await expectBuiltAsset(join(dir, 'dist/talks/deck-one'), '/talks/deck-one/')
+    await expectBuiltAsset(join(dir, 'dist/talks/deck two'), '/talks/deck%20two/')
+
+    const indexHtml = await readFile(join(dir, 'dist/talks/index.html'), 'utf-8')
+    expect(indexHtml).toContain('href="/talks/deck-one/"')
+    expect(indexHtml).toContain('Test deck - Slidev')
+    expect(indexHtml).toContain('href="/talks/deck%20two/"')
+    expect(indexHtml).toContain('Deck Two &amp; &lt;script&gt; - Slidev')
+    expect(indexHtml).not.toContain('<script>')
+  }, 120_000)
+
+  it('generates relative hrefs without --base and falls back to deck name when untitled', async () => {
+    await writeFile(join(dir, 'untitled deck.md'), '---\ntheme: none\nmonaco: false\n---\n\nJust body text\n')
+    await buildWithArgs(['--out', 'dist/relative'], 'deck-one.md', 'untitled deck.md')
+
+    const indexHtml = await readFile(join(dir, 'dist/relative/index.html'), 'utf-8')
+    expect(indexHtml).toContain('href="./deck-one/"')
+    expect(indexHtml).toContain('href="./untitled%20deck/"')
+    expect(indexHtml).toContain('<span class="title">untitled deck</span>')
+  }, 120_000)
+
+  it('skips generating index.html when --no-index is passed', async () => {
+    await writeFile(join(dir, 'deck-two.md'), deck)
+    await buildWithArgs(['--out', 'dist/no-index', '--no-index'], 'deck-one.md', 'deck-two.md')
+
+    await expect(access(join(dir, 'dist/no-index/index.html'))).rejects.toThrow()
+  }, 120_000)
+
+  it('does not overwrite an existing index.html in the output directory', async () => {
+    await writeFile(join(dir, 'deck-two.md'), deck)
+    await mkdir(join(dir, 'dist/existing'), { recursive: true })
+    const customIndex = '<!doctype html><title>Custom</title>\n'
+    await writeFile(join(dir, 'dist/existing/index.html'), customIndex)
+
+    await buildWithArgs(['--out', 'dist/existing'], 'deck-one.md', 'deck-two.md')
+
+    expect(await readFile(join(dir, 'dist/existing/index.html'), 'utf-8')).toBe(customIndex)
+  }, 120_000)
+
+  it('uses the supplied base and output directory for a single deck', async () => {
+    await build('deck-one.md')
+
+    await expectBuiltAsset(join(dir, 'dist/talks'), '/talks/')
+  }, 120_000)
+})

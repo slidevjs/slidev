@@ -1,63 +1,53 @@
-import type { ResolvedSlidevOptions } from '@slidev/types'
+import type { ResolvedSlidevOptions, ShikiTransformersHook } from '@slidev/types'
 import type { ShikiTransformer } from 'shiki'
 import { isTruthy } from '@antfu/utils'
 import { fromAsyncCodeToHtml } from '@shikijs/markdown-it/async'
 
-export default async function MarkdownItShiki({ data: { config }, mode, utils: { shiki, shikiOptions } }: ResolvedSlidevOptions) {
-  async function getTwoslashTransformer() {
-    const [, , { transformerTwoslash }] = await Promise.all([
-      // trigger shiki to load the langs
-      shiki.codeToHast('', { lang: 'js', ...shikiOptions }),
-      shiki.codeToHast('', { lang: 'ts', ...shikiOptions }),
+export default async function MarkdownItShiki(
+  options: ResolvedSlidevOptions,
+  extraShikiHooks: (ShikiTransformersHook | false)[] = [],
+) {
+  const { utils: { shiki, shikiOptions } } = options
+  const hooks = extraShikiHooks.filter((h): h is ShikiTransformersHook => Boolean(h))
 
-      import('@shikijs/vitepress-twoslash'),
-    ])
-    return transformerTwoslash({
-      explicitTrigger: true,
-      twoslashOptions: {
-        compilerOptions: {
-          ignoreDeprecations: '6.0',
-        },
-        handbookOptions: {
-          noErrorValidation: true,
-        },
-      },
-    })
-  }
-
-  const transformers = [
-    ...shikiOptions.transformers || [],
-    (config.twoslash === true || config.twoslash === mode) && await getTwoslashTransformer(),
-    (config.twoslash === true || config.twoslash === mode) && transformerTwoslashConditional(),
-    {
-      pre(pre) {
-        this.addClassToHast(pre, 'slidev-code')
-        delete pre.properties.tabindex
-      },
-    } satisfies ShikiTransformer,
-  ].filter(isTruthy) as ShikiTransformer[]
-
-  return fromAsyncCodeToHtml(shiki.codeToHtml, {
-    ...shikiOptions,
-    transformers,
-  })
-}
-
-// Fix #2202
-function transformerTwoslashConditional(): ShikiTransformer {
-  return {
-    name: 'slidev:twoslash-conditional',
-    code: function applyConditionalFlag(this: any, node) {
-      if (node.tagName === 'v-menu') {
-        if (node.properties[':shown'] === 'true')
-          node.properties[':shown'] = '$nav.currentPage === $page'
-      }
-      else {
-        for (const child of node.children) {
-          if (child.type === 'element')
-            applyConditionalFlag(child)
-        }
-      }
+  const preTransformer: ShikiTransformer = {
+    pre(pre) {
+      this.addClassToHast(pre, 'slidev-code')
+      delete pre.properties.tabindex
     },
   }
+
+  const userTransformers = (shikiOptions.transformers || []).filter(isTruthy) as ShikiTransformer[]
+  const baseTransformers = [...userTransformers, preTransformer]
+
+  const codeToHtml: typeof shiki.codeToHtml = async (code, renderOptions) => {
+    if (hooks.length) {
+      const raw = typeof renderOptions.meta?.__raw === 'string'
+        ? renderOptions.meta.__raw
+        : undefined
+      const dynamic: ShikiTransformer[] = []
+      for (const hook of hooks) {
+        const res = await hook(options, { raw })
+        if (res?.length)
+          dynamic.push(...res)
+      }
+      if (dynamic.length) {
+        return shiki.codeToHtml(code, {
+          ...renderOptions,
+          transformers: [
+            ...userTransformers,
+            ...dynamic,
+            preTransformer,
+            ...(renderOptions.transformers?.slice(baseTransformers.length) || []),
+          ],
+        })
+      }
+    }
+    return shiki.codeToHtml(code, renderOptions)
+  }
+
+  return fromAsyncCodeToHtml(codeToHtml, {
+    ...shikiOptions,
+    transformers: baseTransformers,
+  })
 }

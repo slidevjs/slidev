@@ -4,7 +4,7 @@
   "displayName": "Slidev",
   "type": "module",
   "preview": true,
-  "version": "53.2.1",
+  "version": "53.3.1",
   "private": true,
   "description": "Slidev support for VS Code",
   "license": "MIT",
@@ -373,6 +373,12 @@
           "scope": "window",
           "description": "The default port of Slidev server",
           "default": 3030
+        },
+        "slidev.host": {
+          "type": "string",
+          "scope": "window",
+          "description": "The host of Slidev server. Change it when the server is running on another machine",
+          "default": "localhost"
         },
         "slidev.annotations": {
           "type": "boolean",

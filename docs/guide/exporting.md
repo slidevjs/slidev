@@ -46,6 +46,10 @@ $ bun add -D playwright-chromium
 $ deno add -D npm:playwright-chromium
 ```
 
+```bash [vlt]
+$ vlt install -D playwright-chromium
+```
+
 :::
 
 ## Formats
@@ -135,6 +139,10 @@ By default, Slidev exports one page per slide with clicks animations disabled (e
 ```bash
 $ slidev export --with-clicks
 ```
+
+To exclude individual slides from exports or choose the exported click steps per slide, use the `export` option in their frontmatter:
+
+<LinkCard link="features/slide-export" />
 
 ### Output Filename
 
@@ -254,6 +262,10 @@ Here is a basic example that covers all backgrounds in the application:
   background: transparent !important;
 }
 ```
+
+## Programmatic Export (`@slidev/export`) {#programmatic}
+
+The CLI export engine is published as a standalone package, [`@slidev/export`](https://www.npmjs.com/package/@slidev/export), with `playwright-chromium` as an optional peer dependency. It exports `exportSlides`, `exportNotes`, and `getExportOptions` if you want to invoke Slidev's PDF, PNG, PPTX, Editable PPTX, or Markdown exporter from custom Node scripts.
 
 ## Troubleshooting
 

@@ -247,6 +247,19 @@ You can also use `v-switch` to achieve the same effect:
 </v-switch>
 ```
 
+Use an open-ended range (`#N-`) to keep the final slot visible until the slide advances (including across subsequent `v-click` animations). A non-final `#N-` ends at the next template's start click:
+
+```md
+<v-switch>
+  <template #0>Introduction</template>
+  <template #1>Explanation</template>
+  <template #2->Conclusion</template>
+</v-switch>
+
+<v-click at="+1">Key takeaway</v-click>
+<v-click at="+1">Thank you!</v-click>
+```
+
 See [`VSwitch` Component](/builtin/components#vswitch) for more details.
 
 ### Mount on Click {#mount-on-click}
@@ -291,6 +304,27 @@ Positions work the same way as without `.mount`, including relative values and r
 > - Each root element of the content is animated on its own. Text is wrapped in a `<span>`. A component that renders several root nodes is still mounted and unmounted on the click, but it can't be animated.
 > - Click animations inside mounted content are registered too late to be counted, so don't nest `v-click` inside a `.mount` element.
 > - The slide can also be rendered in other places, such as the next-click preview in presenter mode and the overview, where the content is mounted for that preview too. Check [`$renderContext`](/guide/global-context#render-context) if your code should only run in the main slide.
+
+### Collapse Hidden Elements {#display-none}
+
+By default, a hidden `v-click` element keeps its space in the layout. Add the `.display-none` modifier (or the `display-none` prop on components) to collapse it with `display: none` while keeping it mounted in the DOM:
+
+```md
+<p>Before</p>
+<p v-click.display-none>Inserted on click</p>
+<p>After</p>
+
+<v-click display-none>Inserted on click</v-click>
+<v-after display-none>Shown together with the previous click</v-after>
+<v-clicks display-none>
+
+- Item 1
+- Item 2
+
+</v-clicks>
+```
+
+Following elements shift when the element appears and collapse back after its hide transition finishes. [Click animation presets](#click-animation-presets) still apply, and component state (such as form input values) is preserved while hidden because the element stays mounted. Use [`.mount`](#mount-on-click) instead when you want the element unmounted while hidden.
 
 ### Custom Total Clicks Count {#total}
 
@@ -400,6 +434,19 @@ To specify animations for only certain slides or layouts:
 ```
 
 Learn more about [customizing styles](/custom/directory-structure#style). To target whichever slide is currently visible instead of a fixed slide number, you can use `.slidev-page-active` (see [Targeting the Active Slide](/custom/directory-structure#targeting-the-active-slide)).
+
+### Styling by Click Count {#styling-by-click-count}
+
+Each slide wrapper (`.slidev-page`) exposes the slide's current click count on the `data-slidev-clicks` attribute. You can use CSS attribute selectors to style or animate elements based on the active click step without replacing DOM nodes:
+
+```css
+.slidev-page[data-slidev-clicks='2'] .my-diagram .node-b {
+  opacity: 1;
+  transform: scale(1.1);
+}
+```
+
+If a slide has no `v-click` elements of its own, set [`clicks`](#total) in frontmatter so Slidev steps through the click counts before advancing to the next slide. `data-slidev-clicks` stays in sync across Play, Presenter (including the Next preview), Overview, and Print/Export click steps.
 
 ## Motion {#motion}
 

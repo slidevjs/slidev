@@ -7,11 +7,11 @@ import type {
   SourceSlideInfo,
 } from '@slidev/types'
 import { existsSync } from 'node:fs'
-import { readFile, writeFile } from 'node:fs/promises'
-import { slash } from '@antfu/utils'
+import { glob, readFile, stat, writeFile } from 'node:fs/promises'
+import { slash, uniq } from '@antfu/utils'
 import { dirname, isAbsolute, relative, resolve } from 'pathe'
 import YAML from 'yaml'
-import { detectFeatures, parse, parseRangeString, stringify } from './core'
+import { detectFeatures, mergeSlideExport, parse, parseRangeString, stringify, validateSlideExport } from './core'
 
 /**
  * Whether `filePath` resolves inside any of `roots` (no `..` escape).
@@ -29,6 +29,35 @@ const RE_FRONTMATTER_START = /^\uFEFF?---(?:[^-].*)?$/
 const RE_BLANK_LINE = /^\s*$/
 const RE_FRONTMATTER_END = /^---$/
 const RE_CRLF = /\r?\n/g
+const RE_GLOB = /[*?[{]/
+
+const naturalCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+
+async function expandSrcGlob(pattern: string, cwd: string, excludePath: string): Promise<string[]> {
+  const matches: string[] = []
+  for await (const entry of glob(pattern, { cwd, withFileTypes: true })) {
+    const matchPath = slash(resolve(entry.parentPath, entry.name))
+    if (matchPath === excludePath)
+      continue
+    if (entry.isFile()) {
+      matches.push(matchPath)
+    }
+    else if (entry.isSymbolicLink()) {
+      try {
+        if ((await stat(matchPath)).isFile())
+          matches.push(matchPath)
+      }
+      catch {
+        // Ignore broken symlinks
+      }
+    }
+  }
+  return uniq(matches).sort((a, b) => naturalCollator.compare(a, b) || (a < b
+    ? -1
+    : a > b
+      ? 1
+      : 0))
+}
 
 export * from './core'
 
@@ -42,6 +71,11 @@ export interface LoadRootsInfo {
   roots: string[]
   userRoot: string
   /**
+   * Roots to look up `setup/*` files in. Defaults to `roots`. Optional for
+   * backward compatibility with other `@slidev/parser` consumers.
+   */
+  setupRoots?: string[]
+  /**
    * When provided, `src:` includes resolving outside these roots are
    * rejected (recorded as an error) instead of being loaded. Optional for
    * backward compatibility with other `@slidev/parser` consumers.
@@ -54,6 +88,30 @@ export interface LoadRootsInfo {
  * because config and themeMeta depends on the theme to be loaded.
  */
 export type LoadedSlidevData = Omit<SlidevData, 'config' | 'themeMeta'>
+
+/**
+ * Numbers in a `src:` range that point at no slide, such as `0` in `#0,2` or
+ * `1.5` in `#1.5`. `parseRangeString` skips those fragments, so they are read
+ * here as plain numbers to keep reporting them as missing slides.
+ */
+function findMissingSlideIndexes(total: number, range?: string) {
+  const missing: number[] = []
+  if (!range)
+    return missing
+  for (const part of range.split(/[,;]/g)) {
+    const [start, end] = part.split('-', 2)
+    const stop = !part.includes('-')
+      ? +start + 1
+      : end
+        ? +end + 1
+        : total + 1
+    for (let index = +start; index < stop && index <= total; index++) {
+      if (!Number.isInteger(index) || index < 1)
+        missing.push(index)
+    }
+  }
+  return missing
+}
 
 export async function load(
   options: LoadRootsInfo,
@@ -81,7 +139,7 @@ export async function load(
       hm = lines.slice(1, hEnd).join('\n')
     }
     const o = YAML.parse(hm) as Record<string, unknown> ?? {}
-    extensions = await preparserExtensionLoader(options.roots, o, filepath, mode)
+    extensions = await preparserExtensionLoader(options.setupRoots ?? options.roots, o, filepath, mode)
   }
 
   const markdownFiles: Record<string, SlidevMarkdown> = {}
@@ -98,11 +156,15 @@ export async function load(
     }
 
     const directImporter = importers?.at(-1)
-    for (const index of parseRangeString(md.slides.length, range)) {
+    const indexes = uniq([
+      ...parseRangeString(md.slides.length, range),
+      ...findMissingSlideIndexes(md.slides.length, range),
+    ]).sort((a, b) => a - b)
+    for (const index of indexes) {
       const subSlide = md.slides[index - 1]
       if (!subSlide) {
-        // `parseRangeString` only drops indexes above the total, so a range
-        // such as `#0` or `#-3` still reaches here and has no slide.
+        // Only indexes from `findMissingSlideIndexes`, such as `#0` or `#1.5`,
+        // reach here without a slide.
         md.errors ??= []
         md.errors.push({
           row: 0,
@@ -133,11 +195,12 @@ export async function load(
       return
     if (slide.frontmatter.src) {
       const [rawPath, rangeRaw] = slide.frontmatter.src.split('#')
-      const path = slash(
-        rawPath.startsWith('/')
-          ? resolve(options.userRoot, rawPath.substring(1))
-          : resolve(dirname(slide.filepath), rawPath),
-      )
+      const baseDir = rawPath.startsWith('/')
+        ? options.userRoot
+        : dirname(slide.filepath)
+      const relPath = rawPath.startsWith('/')
+        ? rawPath.substring(1)
+        : rawPath
 
       frontmatterOverride = {
         ...slide.frontmatter,
@@ -145,42 +208,82 @@ export async function load(
       }
       delete frontmatterOverride.src
 
-      const ancestorPaths = new Set((importChain ?? []).map(s => s.filepath))
-      if (path === slide.filepath || ancestorPaths.has(path)) {
+      const isGlob = RE_GLOB.test(rawPath)
+      const paths = isGlob
+        ? await expandSrcGlob(relPath, baseDir, slide.filepath)
+        : [
+            slash(resolve(baseDir, relPath)),
+          ]
+
+      if (isGlob && paths.length === 0) {
         md.errors ??= []
         md.errors.push({
           row: slide.start,
-          message: `Circular import detected for "${slide.frontmatter.src}" (${path})`,
+          message: `Imported markdown glob matched no files: ${slash(resolve(baseDir, relPath))}`,
         })
         return
       }
 
-      if (options.allowedRoots && !isPathInsideRoots(path, options.allowedRoots)) {
-        md.errors ??= []
-        md.errors.push({
-          row: slide.start,
-          message: `Imported markdown escapes the project root: ${path}`,
-        })
-      }
-      else if (!existsSync(path)) {
-        md.errors ??= []
-        md.errors.push({
-          row: slide.start,
-          message: `Imported markdown file not found: ${path}`,
-        })
-      }
-      else {
-        await loadMarkdown(path, rangeRaw, frontmatterOverride, importChain
-          ? [...importChain, slide]
-          : [slide])
+      const ancestorPaths = new Set((importChain ?? []).map(s => s.filepath))
+      const nextImportChain = importChain
+        ? [...importChain, slide]
+        : [slide]
+
+      for (const path of paths) {
+        if (path === slide.filepath || ancestorPaths.has(path)) {
+          md.errors ??= []
+          md.errors.push({
+            row: slide.start,
+            message: `Circular import detected for "${slide.frontmatter.src}" (${path})`,
+          })
+          continue
+        }
+
+        if (options.allowedRoots && !isPathInsideRoots(path, options.allowedRoots)) {
+          md.errors ??= []
+          md.errors.push({
+            row: slide.start,
+            message: `Imported markdown escapes the project root: ${path}`,
+          })
+        }
+        else if (!isGlob && !existsSync(path)) {
+          md.errors ??= []
+          md.errors.push({
+            row: slide.start,
+            message: `Imported markdown file not found: ${path}`,
+          })
+        }
+        else {
+          await loadMarkdown(path, rangeRaw, frontmatterOverride, nextImportChain)
+        }
       }
     }
     else {
+      const mergedExport = mergeSlideExport(slide.frontmatter.export, frontmatterOverride?.export)
+      const frontmatter: Record<string, any> = {
+        ...slide.frontmatter,
+        ...frontmatterOverride,
+        ...(mergedExport !== undefined
+          ? { export: mergedExport }
+          : {}),
+      }
+      for (const value of [
+        frontmatter.export,
+        typeof frontmatter.defaults === 'object' && frontmatter.defaults !== null && !Array.isArray(frontmatter.defaults)
+          ? (frontmatter.defaults as Record<string, unknown>).export
+          : undefined,
+      ]) {
+        const exportError = validateSlideExport(value)
+        if (exportError) {
+          md.errors ??= []
+          md.errors.push({
+            row: slide.start,
+            message: exportError,
+          })
+        }
+      }
       slides.push({
-        frontmatter: {
-          ...slide.frontmatter,
-          ...frontmatterOverride,
-        },
+        frontmatter,
         content: slide.content,
         revision: slide.revision,
         frontmatterRaw: slide.frontmatterRaw,
@@ -199,6 +302,23 @@ export async function load(
   const headmatter = { ...entry.slides[0]?.frontmatter }
   if (slides[0]?.title)
     headmatter.title ??= slides[0].title
+
+  // Nested slides continue down the current column; other slides start a new one.
+  let col = 0
+  let row = 0
+  for (let i = 0; i < slides.length; i++) {
+    if (i > 0) {
+      if (slides[i].frontmatter.nested) {
+        row++
+      }
+      else {
+        row = 0
+        col++
+      }
+    }
+    slides[i].gridCol = col
+    slides[i].gridRow = row
+  }
 
   return {
     slides,

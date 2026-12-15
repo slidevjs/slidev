@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { useVModel } from '@vueuse/core'
 import { nextTick } from 'vue'
-import { bitRate, frameRate, getFilename, mimeType, recordCamera, recorder, recordingName, resolution } from '../logic/recording'
+import { bitRate, frameRate, getFilename, mimeType, recordCamera, recorder, recordingName, resolution, supportedMimeTypes } from '../logic/recording'
 import DevicesSelectors from './DevicesSelectors.vue'
+import FormCheckbox from './FormCheckbox.vue'
 import Modal from './Modal.vue'
+import VideoFormat from './VideoFormat.vue'
 
 const props = defineProps({
   modelValue: {
@@ -41,91 +43,102 @@ async function start() {
 </script>
 
 <template>
-  <Modal v-model="value" class="px-6 py-4 recording-dialog flex flex-col gap-2">
-    <div class="flex gap-2 text-xl">
-      <div class="i-carbon:video my-auto" />Recording
+  <Modal v-model="value" class="recording-dialog flex flex-col gap-4 w-185 max-w-92vw !overflow-hidden">
+    <div class="flex items-center gap-2 text-xl shrink-0">
+      <div class="i-carbon:video my-auto" />
+      <span>Recording</span>
     </div>
-    <div class="grid grid-cols-2 gap-4">
-      <div class="flex flex-col gap-2 py-2">
-        <div class="form-text">
-          <label for="title">Recording Name</label>
-          <input
-            v-model="recordingName"
-            class="bg-transparent text-current"
-            name="title"
-            type="text"
-            placeholder="Enter the title..."
-          >
-          <div class="text-xs w-full opacity-50 py-2">
-            <div>This will be used in the output filename that might <br>help you better organize your recording chips.</div>
-          </div>
-        </div>
-
-        <div class="form-text">
-          <label for="framerate">Frame Rate</label>
-          <select
-            v-model="frameRate"
-            class="bg-transparent text-current border border-main rounded px-2 py-1"
-            name="framerate"
-          >
-            <option v-for="rate in frameRateOptions" :key="rate" :value="rate">
-              {{ rate }} fps
-            </option>
-          </select>
-        </div>
-
-        <div class="form-text">
-          <label for="resolution">Resolution</label>
-          <select
-            v-model="resolution"
-            class="bg-transparent text-current border border-main rounded px-2 py-1"
-            name="resolution"
-          >
-            <option v-for="res in resolutionOptions" :key="res.value" :value="res.value">
-              {{ res.label }}
-            </option>
-          </select>
-        </div>
-
-        <div class="form-text">
-          <label for="bitrate">Bitrate</label>
-          <div class="relative">
+    <div class="recording-dialog-body flex-1 min-h-0 overflow-y-auto -mx-1 px-1">
+      <div class="recording-dialog-grid grid gap-6">
+        <div class="flex flex-col gap-3.5 min-w-0">
+          <div class="form-text">
+            <label for="recording-title">Recording Name</label>
             <input
-              v-model.number="bitRate"
-              type="number"
-              min="1000"
-              step="1000"
-              class="bg-transparent text-current border border-main rounded px-2 py-1 w-full pr-12"
-              name="bitrate"
+              id="recording-title"
+              v-model="recordingName"
+              class="bg-transparent text-current"
+              name="title"
+              type="text"
+              placeholder="Enter the title..."
             >
-            <span class="absolute right-3 top-1/2 transform -translate-y-1/2 text-sm opacity-50">kbps</span>
+            <div class="text-xs opacity-50 leading-4 mt-1.5">
+              Used in the output filename to help organize your recording clips.
+            </div>
+          </div>
+
+          <div class="form-text">
+            <label for="recording-resolution">Resolution</label>
+            <select
+              id="recording-resolution"
+              v-model="resolution"
+              name="resolution"
+            >
+              <option v-for="res in resolutionOptions" :key="res.value" :value="res.value" class="bg-main text-main">
+                {{ res.label }}
+              </option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="form-text min-w-0">
+              <label for="recording-framerate">Frame Rate</label>
+              <select
+                id="recording-framerate"
+                v-model="frameRate"
+                name="framerate"
+              >
+                <option v-for="rate in frameRateOptions" :key="rate" :value="rate" class="bg-main text-main">
+                  {{ rate }} fps
+                </option>
+              </select>
+            </div>
+
+            <div class="form-text min-w-0">
+              <label for="recording-bitrate">Bitrate</label>
+              <div class="relative">
+                <input
+                  id="recording-bitrate"
+                  v-model.number="bitRate"
+                  type="number"
+                  min="1000"
+                  step="1000"
+                  class="w-full pr-11"
+                  name="bitrate"
+                >
+                <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs opacity-50 pointer-events-none">kbps</span>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="supportedMimeTypes.length" class="form-text">
+            <label>Video Format</label>
+            <VideoFormat class="!m-0 w-fit max-w-full" />
+          </div>
+
+          <label class="flex items-center justify-between gap-3 text-sm select-none cursor-pointer pt-0.5">
+            <span>Record camera separately</span>
+            <FormCheckbox v-model="recordCamera" class="shrink-0" />
+          </label>
+
+          <div class="text-xs opacity-50 flex flex-col gap-0.5 pt-2 border-t border-main">
+            <div class="uppercase tracking-widest mb-0.5">
+              Enumerated filenames
+            </div>
+            <div class="font-mono truncate" :title="getFilename('screen', mimeType)">
+              {{ getFilename('screen', mimeType) }}
+            </div>
+            <div v-if="recordCamera" class="font-mono truncate" :title="getFilename('camera', mimeType)">
+              {{ getFilename('camera', mimeType) }}
+            </div>
           </div>
         </div>
 
-        <div class="form-check">
-          <input
-            v-model="recordCamera"
-            name="record-camera"
-            type="checkbox"
-          >
-          <label for="record-camera" @click="recordCamera = !recordCamera">Record camera separately</label>
-        </div>
-
-        <div class="text-xs w-full opacity-50">
-          <div class="mt-2 opacity-50">
-            Enumerated filenames
-          </div>
-          <div class="font-mono">
-            {{ getFilename('screen', mimeType) }}
-          </div>
-          <div v-if="recordCamera" class="font-mono">
-            {{ getFilename('camera', mimeType) }}
-          </div>
+        <div class="recording-dialog-devices min-w-0">
+          <DevicesSelectors variant="dialog" />
         </div>
       </div>
-      <DevicesSelectors />
     </div>
-    <div class="flex my-1">
+    <div class="flex pt-2 border-t border-main shrink-0">
       <button class="slidev-form-button" @click="close">
         Cancel
       </button>
@@ -139,28 +152,39 @@ async function start() {
 
 <style lang="postcss">
 .recording-dialog {
+  padding: clamp(1rem, 3vw, 1.25rem) clamp(1rem, 3.5vw, 1.5rem);
+
+  .recording-dialog-body {
+    container-type: inline-size;
+  }
+
+  .recording-dialog-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @container (min-width: 36rem) {
+    .recording-dialog-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .recording-dialog-devices {
+      @apply border-l border-main pl-6;
+    }
+  }
+
   .form-text {
-    @apply flex flex-col;
+    @apply flex flex-col gap-1;
 
     label {
-      @apply text-xs uppercase opacity-50 tracking-widest py-1;
+      @apply text-xs uppercase opacity-50 tracking-widest;
     }
   }
 
-  .form-check {
-    @apply leading-5;
-
-    * {
-      @apply my-auto align-middle;
-    }
-
-    label {
-      @apply ml-1 text-sm select-none;
-    }
-  }
-
-  input[type='text'] {
-    @apply border border-main rounded px-2 py-1;
+  input[type='text'],
+  input[type='number'],
+  select {
+    @apply h-9 bg-transparent text-current text-sm border border-main rounded px-2.5 py-1.5;
+    @apply focus:(outline-none border-primary);
   }
 }
 </style>

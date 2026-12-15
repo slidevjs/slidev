@@ -4,6 +4,7 @@ import { computed, watchEffect } from 'vue'
 import {
   CLASS_VCLICK_ANIMATION_PREFIX,
   CLASS_VCLICK_CURRENT,
+  CLASS_VCLICK_DISPLAY_NONE,
   CLASS_VCLICK_HIDDEN,
   CLASS_VCLICK_HIDDEN_EXP,
   CLASS_VCLICK_PRIOR,
@@ -15,6 +16,49 @@ import { configs } from '../env'
 import { directiveInject } from '../utils'
 
 const RE_WHITESPACE_OR_COMMA = /[\s,]+/
+
+function setupClickWatch(
+  el: HTMLElement,
+  dir: DirectiveBinding<RawAtValue>,
+  resolved: NonNullable<ReturnType<typeof resolveClick>>,
+) {
+  const ctx = directiveInject(dir, injectionClicksContext)?.value
+  const displayNone = Boolean(dir.modifiers?.['display-none'])
+  let canAnimateEnter = false
+
+  // @ts-expect-error extra prop
+  el.watchStopHandle = watchEffect(() => {
+    const active = resolved.isActive.value
+    const current = resolved.isCurrent.value
+    const prior = active && !current
+    const hidden = !resolved.isShown.value
+
+    syncAnimationClasses(el, resolved.flagAnimations.value)
+
+    if (displayNone) {
+      if (hidden) {
+        if (ctx?.isMounted)
+          canAnimateEnter = true
+      }
+      else if (canAnimateEnter && el.classList.contains(CLASS_VCLICK_DISPLAY_NONE)) {
+        el.classList.remove(CLASS_VCLICK_DISPLAY_NONE)
+        // Flush hidden styles (`opacity: 0`, animation presets) before removing
+        // `slidev-vclick-hidden` so the enter transition plays after `display: none`.
+        el.getBoundingClientRect?.()
+      }
+      el.classList.toggle(CLASS_VCLICK_HIDDEN, hidden)
+      el.classList.toggle(CLASS_VCLICK_DISPLAY_NONE, hidden)
+    }
+    else {
+      el.classList.toggle(CLASS_VCLICK_HIDDEN, hidden)
+    }
+    if (resolved.flagHide)
+      el.classList.toggle(CLASS_VCLICK_HIDDEN_EXP, hidden)
+
+    el.classList.toggle(CLASS_VCLICK_CURRENT, current)
+    el.classList.toggle(CLASS_VCLICK_PRIOR, prior)
+  })
+}
 
 function syncAnimationClasses(el: HTMLElement, animations: string[]) {
   const targetClasses = animations.map(a => `${CLASS_VCLICK_ANIMATION_PREFIX}${a}`)
@@ -44,25 +88,7 @@ export function createVClickDirectives() {
           if (Number.isFinite(resolved.end))
             el.dataset.slidevClicksEnd = String(resolved.end)
 
-          // @ts-expect-error extra prop
-          el.watchStopHandle = watchEffect(() => {
-            const active = resolved.isActive.value
-            const current = resolved.isCurrent.value
-            const prior = active && !current
-
-            if (resolved.flagHide) {
-              el.classList.toggle(CLASS_VCLICK_HIDDEN, active)
-              el.classList.toggle(CLASS_VCLICK_HIDDEN_EXP, active)
-            }
-            else {
-              el.classList.toggle(CLASS_VCLICK_HIDDEN, !active)
-            }
-
-            syncAnimationClasses(el, resolved.flagAnimations.value)
-
-            el.classList.toggle(CLASS_VCLICK_CURRENT, current)
-            el.classList.toggle(CLASS_VCLICK_PRIOR, prior)
-          })
+          setupClickWatch(el, dir, resolved)
         },
         unmounted,
       })
@@ -77,26 +103,7 @@ export function createVClickDirectives() {
             return
 
           el.classList.toggle(CLASS_VCLICK_TARGET, true)
-
-          // @ts-expect-error extra prop
-          el.watchStopHandle = watchEffect(() => {
-            const active = resolved.isActive.value
-            const current = resolved.isCurrent.value
-            const prior = active && !current
-
-            if (resolved.flagHide) {
-              el.classList.toggle(CLASS_VCLICK_HIDDEN, active)
-              el.classList.toggle(CLASS_VCLICK_HIDDEN_EXP, active)
-            }
-            else {
-              el.classList.toggle(CLASS_VCLICK_HIDDEN, !active)
-            }
-
-            syncAnimationClasses(el, resolved.flagAnimations.value)
-
-            el.classList.toggle(CLASS_VCLICK_CURRENT, current)
-            el.classList.toggle(CLASS_VCLICK_PRIOR, prior)
-          })
+          setupClickWatch(el, dir, resolved)
         },
         unmounted,
       })
@@ -111,21 +118,7 @@ export function createVClickDirectives() {
             return
 
           el.classList.toggle(CLASS_VCLICK_TARGET, true)
-
-          // @ts-expect-error extra prop
-          el.watchStopHandle = watchEffect(() => {
-            const active = resolved.isActive.value
-            const current = resolved.isCurrent.value
-            const prior = active && !current
-
-            el.classList.toggle(CLASS_VCLICK_HIDDEN, active)
-            el.classList.toggle(CLASS_VCLICK_HIDDEN_EXP, active)
-
-            syncAnimationClasses(el, resolved.flagAnimations.value)
-
-            el.classList.toggle(CLASS_VCLICK_CURRENT, current)
-            el.classList.toggle(CLASS_VCLICK_PRIOR, prior)
-          })
+          setupClickWatch(el, dir, resolved)
         },
         unmounted,
       })
@@ -149,7 +142,7 @@ export function resolveClick(el: Element | string, dir: DirectiveBinding<any>, v
    * Priority: directive modifiers (stacked) > slide frontmatter > global config.
    * Modifiers allow composition, e.g., v-click.fade.up.scale.
    */
-  const elModifiers = Object.keys({ ...dir.modifiers }).filter(m => m !== 'hide')
+  const elModifiers = Object.keys({ ...dir.modifiers }).filter(m => m !== 'hide' && m !== 'display-none')
   const flagAnimations = computed(() => {
     if (elModifiers.length > 0)
       return elModifiers
