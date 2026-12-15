@@ -7,7 +7,7 @@ import { isNavigationFailure, NavigationFailureType, useRoute, useRouter } from 
 import { createFixedClicks } from '../composables/useClicks'
 import { useNav } from '../composables/useNav'
 import { CLICKS_MAX } from '../constants'
-import { pathPrefix, slideAspect, slidesTitle } from '../env'
+import { pathPrefix, slideAspect, slidesTitle, slideWidth } from '../env'
 import ClicksSlider from '../internals/ClicksSlider.vue'
 import DrawingPreview from '../internals/DrawingPreview.vue'
 import IconButton from '../internals/IconButton.vue'
@@ -18,6 +18,7 @@ import { isColorSchemaConfigured, isDark, toggleDark } from '../logic/dark'
 import { formatGridCoord } from '../logic/grid'
 import { getSlidePath } from '../logic/slides'
 import { windowSize } from '../state'
+import '../styles/overview.css'
 
 const cardWidth = 450
 
@@ -366,10 +367,16 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="overview-root w-full of-hidden flex">
+  <div
+    class="overview-root w-full of-hidden flex"
+    :style="{
+      '--overview-slide-aspect': slideAspect,
+      '--overview-slide-width': slideWidth,
+    }"
+  >
     <nav
       v-if="!isEmbedded"
-      class="grid grid-rows-[auto_max-content] border-r border-main select-none max-h-full h-full w-12 md:w-auto shrink-0"
+      class="print:hidden grid grid-rows-[auto_max-content] border-r border-main select-none max-h-full h-full w-12 md:w-auto shrink-0"
     >
       <div class="relative">
         <div class="absolute left-0 top-0 bottom-0 w-full md:w-200 flex flex-col flex-auto items-end group p-6px md:p-10px gap-1 max-h-full of-x-visible of-y-auto" style="direction:rtl">
@@ -475,7 +482,7 @@ onUnmounted(() => {
               {{ formatGridCoord(route.meta.slide?.gridCol, route.meta.slide?.gridRow) }}
             </div>
           </div>
-          <div class="overview-slide-actions flex flex-col gap-1 mx-1 items-end">
+          <div class="overview-slide-actions print:hidden flex flex-col gap-1 mx-1 items-end">
             <IconButton
               class="overview-slide-action mr--4 op0"
               :class="isPreviewMode ? 'text-lg' : ''"
@@ -518,7 +525,7 @@ onUnmounted(() => {
               resettable
               compact
               attached
-              class="ml-auto w-88 min-w-[70%] max-w-[calc(100%-3rem)]"
+              class="print:hidden ml-auto w-88 min-w-[70%] max-w-[calc(100%-3rem)]"
               @dblclick="toggleRoute(route)"
               @activate="activeSlide = route"
               @reset="activeSlide = undefined"
@@ -548,7 +555,7 @@ onUnmounted(() => {
             :active="activeSlide === route"
             :clicks-context="getClicksContext(route)"
             resettable
-            class="ml-1 w-[calc(100%-0.25rem)]"
+            class="print:hidden ml-1 w-[calc(100%-0.25rem)]"
             :class="isPreviewMode ? '' : 'mt-2'"
             @dblclick="toggleRoute(route)"
             @activate="activeSlide = route"
@@ -569,7 +576,7 @@ onUnmounted(() => {
         />
         <div
           v-if="!isPreviewMode && wordCounts[idx] > 0"
-          class="select-none absolute bottom-0 right-0 bg-main rounded-tl p2 op35 text-xs"
+          class="print:hidden select-none absolute bottom-0 right-0 bg-main rounded-tl p2 op35 text-xs"
         >
           {{ wordCounts[idx] }} words
         </div>
@@ -577,7 +584,7 @@ onUnmounted(() => {
     </main>
     <div
       v-if="!isEmbedded"
-      class="absolute z-2 top-0 right-0 px3 py1.5 border-b border-l rounded-lb bg-main/80 backdrop-blur border-main select-none"
+      class="print:hidden absolute z-2 top-0 right-0 px3 py1.5 border-b border-l rounded-lb bg-main/80 backdrop-blur border-main select-none"
     >
       <div class="text-xs op50">
         {{ slides.length }} slides ·
@@ -590,104 +597,3 @@ onUnmounted(() => {
     </div>
   </div>
 </template>
-
-<style scoped>
-.overview-root {
-  height: 100vh;
-  height: 100dvh;
-}
-
-.overview-main {
-  container-type: inline-size;
-}
-
-.overview-first-block {
-  padding-top: 0.5rem;
-}
-
-.overview-slide-nested {
-  padding-left: 3rem;
-}
-
-.overview-tree-v {
-  left: 1.5rem;
-}
-
-.overview-tree-h {
-  left: 1.5rem;
-  width: 1.25rem;
-}
-
-.overview-note {
-  font-size: clamp(0.95rem, 1.4cqi, 1.125rem);
-}
-
-.overview-slide-block:hover .overview-slide-action {
-  opacity: 0.6;
-}
-
-.overview-slide-action:hover {
-  opacity: 0.8;
-}
-
-@container (max-width: 767px) {
-  .overview-slide-block {
-    flex-direction: column;
-    gap: 0.5rem;
-    padding: 0.875rem;
-    padding-bottom: 1.75rem;
-  }
-
-  .overview-first-block {
-    padding-top: 2.5rem;
-  }
-
-  .overview-slide-nested {
-    padding-left: 1.75rem;
-  }
-
-  .overview-tree-v {
-    left: 0.875rem;
-  }
-
-  .overview-tree-h {
-    left: 0.875rem;
-    width: 0.75rem;
-    top: 1.5rem;
-  }
-
-  .overview-slide-meta {
-    width: 100%;
-    margin: 0;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .overview-slide-number {
-    margin: 0;
-    flex-direction: row;
-    gap: 0.5rem;
-  }
-
-  .overview-slide-number > :first-child {
-    font-size: 1.25rem;
-    line-height: 1.2;
-  }
-
-  .overview-slide-actions {
-    flex-direction: row;
-    margin: 0;
-  }
-
-  .overview-slide-action {
-    margin-right: 0;
-    opacity: 0.55;
-  }
-
-  .overview-slide-card {
-    margin-top: 0;
-    margin-bottom: 0;
-  }
-}
-</style>
