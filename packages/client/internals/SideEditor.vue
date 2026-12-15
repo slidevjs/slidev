@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { throttledWatch, useEventListener } from '@vueuse/core'
-import { computed, ref, watch } from 'vue'
+import { useEventListener } from '@vueuse/core'
+import { ref } from 'vue'
 import { useNav } from '../composables/useNav'
-import { useDynamicSlideInfo } from '../composables/useSlideInfo'
-import { parseSideEditorContent } from '../logic/sideEditor'
+import { useSideEditor } from '../composables/useSideEditor'
 import { activeElement, editorHeight, editorWidth, isInputting, showEditor, isEditorVertical as vertical } from '../state'
 import IconButton from './IconButton.vue'
 import ShikiEditor from './ShikiEditor.vue'
+import SlideLoading from './SlideLoading.vue'
 
 const props = defineProps<{
   resize?: boolean
@@ -15,38 +15,7 @@ const props = defineProps<{
 const { currentSlideNo, openInEditor } = useNav()
 
 const tab = ref<'content' | 'note'>('content')
-const content = ref('')
-const note = ref('')
-const dirty = ref(false)
-
-const { info, update } = useDynamicSlideInfo(currentSlideNo)
-
-watch(
-  info,
-  (v) => {
-    if (!isInputting.value) {
-      note.value = (v?.note || '').trim()
-      const frontmatterPart = v?.frontmatterRaw?.trim()
-        ? `---\n${v.frontmatterRaw.trim()}\n---\n\n`
-        : ''
-      content.value = frontmatterPart + (v?.source.contentRaw || '').trim()
-      dirty.value = false
-    }
-  },
-  { immediate: true },
-)
-
-async function save() {
-  dirty.value = false
-
-  const { content: contentOnly, frontmatterRaw } = parseSideEditorContent(content.value)
-
-  await update({
-    note: note.value || undefined,
-    content: contentOnly,
-    frontmatterRaw,
-  })
-}
+const { content, note, ready, save } = useSideEditor(currentSlideNo, isInputting)
 
 function close() {
   showEditor.value = false
@@ -57,23 +26,6 @@ useEventListener('keydown', (e) => {
     save()
     e.preventDefault()
   }
-})
-
-const contentRef = computed({
-  get() { return content.value },
-  set(v) {
-    if (content.value.trim() !== v.trim())
-      dirty.value = true
-    content.value = v
-  },
-})
-
-const noteRef = computed({
-  get() { return note.value },
-  set(v) {
-    note.value = v
-    dirty.value = true
-  },
 })
 
 const handlerDown = ref(false)
@@ -107,15 +59,6 @@ if (props.resize) {
     updateSize()
   })
 }
-
-throttledWatch(
-  [content, note],
-  () => {
-    if (dirty.value)
-      save()
-  },
-  { throttle: 500 },
-)
 </script>
 
 <template>
@@ -170,9 +113,10 @@ throttledWatch(
         <div class="i-carbon:close" />
       </IconButton>
     </div>
-    <div class="relative overflow-hidden rounded" style="background-color: var(--slidev-code-background)">
-      <ShikiEditor v-show="tab === 'content'" v-model="contentRef" placeholder="Create slide content..." />
-      <ShikiEditor v-show="tab === 'note'" v-model="noteRef" placeholder="Write some notes..." />
+    <SlideLoading v-if="!ready" />
+    <div v-show="ready" class="relative overflow-hidden rounded" style="background-color: var(--slidev-code-background)">
+      <ShikiEditor v-show="tab === 'content'" v-model="content" placeholder="Create slide content..." />
+      <ShikiEditor v-show="tab === 'note'" v-model="note" placeholder="Write some notes..." />
     </div>
   </div>
 </template>
