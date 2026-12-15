@@ -8,7 +8,7 @@ import { drawingState, onPatchDrawingState, patchDrawingState } from '../state/d
 import { useNav } from './useNav'
 
 export const useDrawings = createSharedComposable(() => {
-  const { currentSlideNo, isPresenter } = useNav()
+  const { currentSlideNo, isPresenter, isEmbedded, isPrintMode } = useNav()
 
   const brushColors = [
     '#ff595e',
@@ -34,6 +34,12 @@ export const useDrawings = createSharedComposable(() => {
   const canClear = ref(false)
 
   const _mode = ref<DrawingMode | 'arrow'>('stylus')
+  const drawingAllowed = computed(() =>
+    __SLIDEV_FEATURE_DRAWINGS__
+    && (!configs.drawings.presenterOnly || isPresenter.value)
+    && !isEmbedded.value
+    && !isPrintMode.value,
+  )
   const syncUp = computed(() => configs.drawings.syncAll || isPresenter.value)
   let disableDump = false
 
@@ -58,9 +64,13 @@ export const useDrawings = createSharedComposable(() => {
 
   const drauuOptions: DrauuOptions = reactive({
     brush,
-    acceptsInputTypes: computed(() => (drawingEnabled.value && (!configs.drawings.presenterOnly || isPresenter.value))
-      ? undefined
-      : ['pen' as const]),
+    acceptsInputTypes: computed(() => {
+      if (!drawingAllowed.value)
+        return []
+      return drawingEnabled.value
+        ? undefined
+        : ['pen' as const]
+    }),
     coordinateTransform: false,
   })
 
@@ -119,7 +129,7 @@ export const useDrawings = createSharedComposable(() => {
   drauu.on('end', () => isDrawing.value = false)
 
   window.addEventListener('keydown', (e) => {
-    if (!drawingEnabled.value || isInputting.value)
+    if (!drawingAllowed.value || !drawingEnabled.value || isInputting.value)
       return
 
     const noModifier = !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey
@@ -173,6 +183,7 @@ export const useDrawings = createSharedComposable(() => {
     clear: clearDrauu,
     drauu,
     drauuOptions,
+    drawingAllowed,
     drawingEnabled,
     drawingMode,
     drawingPinned,

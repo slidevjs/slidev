@@ -10,7 +10,8 @@ import { currentOverviewPage, downOverviewPage, nextOverviewPage, prevOverviewPa
 
 export default function setupShortcuts() {
   const { go, goFirst, goLast, next, nextSlide, prev, prevSlide, goLeft, goRight, goUp, goDown, hasGrid } = useNav()
-  const { drawingEnabled } = useDrawings()
+  const { drawingAllowed, drawingEnabled } = useDrawings()
+  const isDrawingActive = and(drawingAllowed, drawingEnabled)
   const { escape, space, shift, left, right, up, down, enter, d, g, o, '`': backtick } = magicKeys
 
   const context: NavOperations = {
@@ -28,7 +29,10 @@ export default function setupShortcuts() {
     downloadPDF,
     toggleDark,
     toggleOverview,
-    toggleDrawing: () => drawingEnabled.value = !drawingEnabled.value,
+    toggleDrawing: () => {
+      if (drawingAllowed.value)
+        drawingEnabled.value = !drawingEnabled.value
+    },
     escapeOverview: () => showOverview.value = false,
     showGotoDialog: () => showGotoDialog.value = !showGotoDialog.value,
   }
@@ -113,22 +117,22 @@ export default function setupShortcuts() {
     },
     {
       name: 'toggle_dark',
-      key: and(d, not(drawingEnabled)),
+      key: and(d, not(isDrawingActive)),
       fn: toggleDark,
     },
     {
       name: 'toggle_overview',
-      key: and(or(o, backtick), not(drawingEnabled)),
+      key: and(or(o, backtick), not(isDrawingActive)),
       fn: toggleOverview,
     },
     {
       name: 'hide_overview',
-      key: and(escape, not(drawingEnabled)),
+      key: and(escape, not(isDrawingActive)),
       fn: () => showOverview.value = false,
     },
     {
       name: 'goto',
-      key: and(g, not(drawingEnabled)),
+      key: and(g, not(isDrawingActive)),
       fn: () => showGotoDialog.value = !showGotoDialog.value,
     },
     {
