@@ -47,13 +47,31 @@ Options:
 | `--download` | false | Include PDF download |
 | `--theme` | - | Override theme |
 | `--without-notes` | false | Exclude presenter notes |
+| `--router-mode` | - | Override `routerMode` (`hash` / `history` / `memory`) |
+| `--serve` | false | Preview built output after building (single entry) |
 
 Examples:
 ```bash
 slidev build --base /my-repo/
 slidev build --download --out public
+slidev build --serve
 slidev build slides1.md slides2.md  # Multiple builds
 ```
+
+## Preview
+
+```bash
+slidev preview [entry]
+```
+
+Options:
+| Option | Default | Description |
+|--------|---------|-------------|
+| `--out` | dist | Output directory |
+| `--base` | auto | Base URL (inferred from built `index.html`, defaults to `/`) |
+| `--port`, `-p` | 3030 | Server port |
+| `--open`, `-o` | false | Open browser |
+| `--remote` | false | Listen on `0.0.0.0` and print network URLs |
 
 ## Export
 

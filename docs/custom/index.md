@@ -109,6 +109,7 @@ fonts:
   sans: Roboto
   serif: Roboto Slab
   mono: Fira Code
+  preload: true
 
 # default frontmatter applies to all slides
 defaults:
@@ -183,8 +184,8 @@ preload: true
 nested: false
 # create a route alias that can be used in the URL or with the <Link> component
 routeAlias: undefined # or string
-# includes a markdown file
-# Learn more: https://sli.dev/guide/syntax.html#importing-slides
+# includes one or more external markdown files (supports `#range` suffixes and glob patterns like `./pages/*.md`)
+# Learn more: https://sli.dev/features/importing-slides
 src: undefined # or string
 # override the title for the <TitleRenderer> and <Toc> components
 # only if `title` has also been declared
@@ -202,8 +203,10 @@ zoom: 1
 # overrides the deck-level camera for the fields that are set
 # Learn more: https://sli.dev/features/recording.html#camera-view
 camera:
-  position: undefined # top-left | top-right | bottom-left | bottom-right
+  x: undefined # number (canvas px), or top-left | top-right | bottom-left | bottom-right
+  y: undefined # number (canvas px)
   size: undefined # number (canvas px)
+  position: undefined # top-left | top-right | bottom-left | bottom-right
 # used as positions of draggable elements
 # Learn more: https://sli.dev/features/draggable.html
 dragPos: {} # type: Record<string, string>

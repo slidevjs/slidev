@@ -41,7 +41,8 @@ Options:
 - `--port`, `-p` (`number`, default: `3030`): port number.
 - `--base` (`string`, default: `/`): base URL (see https://vitejs.dev/config/shared-options.html#base).
 - `--open`, `-o` (`boolean`, default: `false`): open in the browser.
-- `--remote [password]` (`string`): listen to the public host and enable remote control, if a value is passed then the presenter mode is private and only accessible by passing the given password in the URL query `password` parameter.
+- `--remote [password]` (`string`): listen to the public host and enable remote control, if a value is passed then the presenter mode, clicker mode, and overview are private and only accessible by passing the given password in the URL query `password` parameter.
+- `--tunnel` (`boolean`, default: `false`): open a Cloudflare Quick Tunnel to expose the server publicly (requires `--remote`).
 - `--bind` (`string`, default: `0.0.0.0`): specify which IP addresses the server should listen on in the remote mode.
 - `--log` (`'error', 'warn', 'info', 'silent'`, default: `'warn'`): Log level.
 - `--force`, `-f` (`boolean`, default: `false`): force the optimizer to ignore the cache and re-bundle.
@@ -60,7 +61,8 @@ Options:
 - `--download` (`boolean`, default: `false`): allow the download of the slides as a PDF inside the SPA
 - `--theme`, `-t` (`string`): override theme
 - `--without-notes` (`boolean`, default: `false`): exclude speaker notes from the SPA
-- `--serve` (`boolean`, default: `false`): preview the built output after building
+- `--router-mode` (`'hash' | 'history' | 'memory'`): override `routerMode` in the built output
+- `--serve` (`boolean`, default: `false`): preview the built output after building (single-entry builds only)
 
 ## `slidev preview [entry]` {#preview}
 
@@ -104,6 +106,7 @@ Options:
 - `--output` (`string`, default: `[exportFilename]-notes.pdf` if `exportFilename` is configured, otherwise `[entry]-export-notes.pdf`): path to the output. The `.pdf` extension is added if omitted.
 - `--timeout` (`number`, default: `30000`): timeout in milliseconds for rendering the print page.
 - `--wait` (`number`, default: `0`): extra delay in milliseconds before exporting.
+- `--theme`, `-t` (`string`): override theme.
 
 ## `slidev format [entry]` {#format}
 

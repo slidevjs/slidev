@@ -2,6 +2,7 @@
 relates:
   - features/monaco-write
   - features/monaco-editor
+  - features/vscode-extension#snippet-navigation
 since: v0.47.0
 tags: [codeblock, syntax]
 description: |

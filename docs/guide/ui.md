@@ -63,7 +63,7 @@ To enter the presenter mode, you can click the <carbon-user-speaker class="inlin
 
 When giving a presentation, it's recommended to open two browser windows - one in the play mode for the audience, and another one in the presenter mode for you. Then you can share the first screen to the audience and keep the second screen for yourself.
 
-Whenever you navigate through the slides in the presenter mode, all other opened pages will automatically follow this navigation to stay in sync with the presenter.
+Whenever you navigate through the slides in the presenter mode, all other opened pages will automatically follow this navigation to stay in sync with the presenter. Speaker notes support syntax-highlighted code blocks and a **Rendered / Source** toggle (see <LinkInline link="features/notes-rendered-source" />).
 
 ![](/screenshots/presenter-mode.png)
 
@@ -89,11 +89,15 @@ Click the "Screen Mirror" option in the presenter view's segment control, then s
 
 ## Clicker Mode {#clicker-mode}
 
-Slidev provides a simplified, mobile-first clicker view at `http://localhost:<port>/clicker` (or from the `/entry` portal when running with `--remote`).
-
-Designed for smartphones and tablets, Clicker Mode offers two large touch buttons (**Next** and **Previous**) along with an interactive elapsed timer, slide and click progress, and a collapsible speaker notes drawer. It syncs live with both Play mode and Presenter mode (including `v-click` animations), keeps the screen awake with Wake Lock, provides subtle haptic feedback on supported mobile devices, and supports keyboard or Bluetooth clicker navigation (`ArrowRight` / `PageDown` / `Space` and `ArrowLeft` / `PageUp`).
+Slidev provides a simplified, mobile-first clicker view at `http://localhost:<port>/clicker` (or from the `/entry` portal when running with `--remote`) for controlling presentations from a phone or tablet.
 
 ![](/screenshots/clicker-mode.png)
+
+<LinkCard link="features/clicker-mode" />
+
+## Responsive Layout {#responsive-layout}
+
+Slidev's client views — Play, Presenter, Overview, Notes, Clicker, Entry, and Browser Exporter — adapt across mobile, tablet, and desktop viewports without horizontal overflow. On narrow screens, Presenter mode switches to a stacked layout, the Overview navigation rail collapses cleanly, and modals, popovers, the recording dialog, and floating toolbars clamp within the viewport.
 
 ## Slide Overview {#slides-overview}
 

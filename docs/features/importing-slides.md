@@ -1,6 +1,7 @@
 ---
 relates:
   - features/frontmatter-merging
+  - features/nested-slides
 tags: [syntax]
 description: |
   Split your `slides.md` into multiple files for better reusability and organization.
@@ -74,7 +75,7 @@ src: ./pages/*.md
 ---
 ```
 
-Matched files are sorted in natural numeric order (so `2-intro.md` comes before `10-end.md`), and the importing file itself is automatically excluded if matched by a broad pattern like `*.md`. Glob imports also work with `#range` suffixes, `nested: true`, and frontmatter merging.
+Matched files are sorted in natural numeric order (so `2-intro.md` comes before `10-end.md`), and the importing file itself is automatically excluded if matched by a broad pattern like `*.md`. Glob imports also work with `#range` suffixes, `nested: true` (<LinkInline link="features/nested-slides" />), and frontmatter merging.
 
 ## Frontmatter Merging
 
