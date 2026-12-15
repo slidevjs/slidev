@@ -6,7 +6,7 @@ import * as parser from '@slidev/parser/fs'
 import equal from 'fast-deep-equal'
 import MarkdownExit from 'markdown-exit'
 import YAML from 'yaml'
-import { createDataUtils } from '../options'
+import setupIndexHtml from '../setups/indexHtml'
 import setupTransformers from '../setups/transformers'
 import markdownItLink from '../syntax/link'
 import { applyNotesAutoRuby, createMakeAbsoluteImportGlob, getBodyJson, resolveFrontmatterBaseUrl, updateFrontmatterPatch } from '../utils'
@@ -59,6 +59,7 @@ export function createSlidesLoader(
     frontmatter: string[]
   }
   let sourceIds = resolveSourceIds(data)
+  let pendingUpdate: symbol | undefined
 
   function resolveSourceIds(data: SlidevData) {
     const ids: ResolvedSourceIds = {
@@ -148,6 +149,11 @@ export function createSlidesLoader(
           const body: SlidePatch = await getBodyJson(req)
           const slide = targetSlide
 
+          // An older load could publish stale data before the file watcher
+          // sees this save, even when the editor requests a normal HMR update.
+          if (pendingUpdate)
+            pendingUpdate = Symbol('slide save')
+
           if (body.content && body.content !== slide.source.content)
             hmrSlidesIndexes.add(idx)
 
@@ -203,6 +209,9 @@ export function createSlidesLoader(
       if (!forceChangedSlides)
         return
 
+      const canSkip = !pendingUpdate
+      const id = Symbol(ctx.file)
+      pendingUpdate = id
       for (const index of forceChangedSlides) {
         hmrSlidesIndexes.add(index)
       }
@@ -211,15 +220,27 @@ export function createSlidesLoader(
         [ctx.file]: await ctx.read(),
       })
 
-      if (!newData)
+      if (!newData || id !== pendingUpdate)
         return []
 
-      if (skipHmr && newData.markdownFiles[skipHmr.filePath]?.raw === skipHmr.fileContent) {
+      if (skipHmr?.filePath === ctx.file && newData.markdownFiles[ctx.file]?.raw === skipHmr.fileContent) {
         skipHmr = null
-        return []
+        // A drag save can also supersede a pending edit to another watched file.
+        if (canSkip) {
+          pendingUpdate = undefined
+          return []
+        }
       }
 
+      // Build the next HTML without publishing the new slide data or re-running
+      // server setup (Shiki, etc.) on every edit.
+      const indexHtml = await setupIndexHtml({ ...options, data: newData })
+      if (id !== pendingUpdate)
+        return []
+
       const moduleIds = new Set<string>()
+      const changedSlides = new Set(hmrSlidesIndexes)
+      const updates: (() => void)[] = []
 
       const newSourceIds = resolveSourceIds(newData)
       for (const type of ['md', 'frontmatter'] as const) {
@@ -231,7 +252,6 @@ export function createSlidesLoader(
           }
         }
       }
-      sourceIds = newSourceIds
 
       if (data.slides.length !== newData.slides.length) {
         moduleIds.add(templateSlides.id)
@@ -243,17 +263,13 @@ export function createSlidesLoader(
         || !equal(data.headmatter.export, newData.headmatter.export)
       ) {
         moduleIds.add(templateSlides.id)
-        range(data.slides.length).map(i => hmrSlidesIndexes.add(i))
+        range(data.slides.length).map(i => changedSlides.add(i))
       }
 
       if (!equal(data.config, newData.config))
         moduleIds.add(templateConfigs.id)
 
-      if (!equal(data.features, newData.features)) {
-        setTimeout(() => {
-          ctx.server.hot.send({ type: 'full-reload' })
-        }, 1)
-      }
+      const featuresChanged = !equal(data.features, newData.features)
 
       const length = Math.min(data.slides.length, newData.slides.length)
 
@@ -271,7 +287,7 @@ export function createSlidesLoader(
           moduleIds.add(templateSlides.id)
 
         if (
-          !hmrSlidesIndexes.has(i)
+          !changedSlides.has(i)
           && a.content.trim() === b.content.trim()
           && a.title?.trim() === b.title?.trim()
           && equal(a.frontmatter, b.frontmatter)
@@ -279,27 +295,21 @@ export function createSlidesLoader(
           && a.gridRow === b.gridRow
         ) {
           if (a.note !== b.note) {
-            ctx.server.hot.send(
-              'slidev:update-note',
-              {
-                no: i + 1,
-                note: b!.note || '',
-                noteHTML: await renderNote(b!.note || ''),
-              },
-            )
+            const note = b.note || ''
+            const noteHTML = await renderNote(note)
+            updates.push(() => ctx.server.hot.send('slidev:update-note', { no: i + 1, note, noteHTML }))
           }
           continue
         }
 
-        ctx.server.hot.send(
-          'slidev:update-slide',
-          {
-            no: i + 1,
-            data: await withRenderedNote(newData.slides[i]),
-          },
-        )
-        hmrSlidesIndexes.add(i)
+        const slide = await withRenderedNote(b)
+        updates.push(() => ctx.server.hot.send('slidev:update-slide', { no: i + 1, data: slide }))
+        changedSlides.add(i)
       }
+
+      // A newer save may have finished while rendering notes.
+      if (id !== pendingUpdate)
+        return []
 
       // Snippet imports (`<<<` and inside magic-move) add their files to `watchFiles`
       // when a slide is rendered, not when it is parsed, so the reloaded data does
@@ -310,18 +320,26 @@ export function createSlidesLoader(
       }
 
       Object.assign(data, newData)
-      Object.assign(utils, createDataUtils(options))
+      utils.indexHtml = indexHtml
+      sourceIds = newSourceIds
+      hmrSlidesIndexes.clear()
+      pendingUpdate = undefined
+
+      for (const send of updates)
+        send()
+      if (featuresChanged)
+        ctx.server.hot.send({ type: 'full-reload' })
 
       if (titlesChanged)
         moduleIds.add(templateTitleRendererMd.id)
 
-      for (const idx of hmrSlidesIndexes) {
+      for (const idx of changedSlides) {
         moduleIds.add(sourceIds.frontmatter[idx])
       }
 
       const reloadBeforeOthers: ModuleNode[] = []
       const vueModules: ModuleNode[] = []
-      for (const idx of hmrSlidesIndexes) {
+      for (const idx of changedSlides) {
         const main = ctx.server.moduleGraph.getModuleById(sourceIds.md[idx])
         if (main) {
           const styles = [...main.clientImportedModules].filter(m => m.id?.includes(`&type=style`))
@@ -336,8 +354,6 @@ export function createSlidesLoader(
           }
         }
       }
-
-      hmrSlidesIndexes.clear()
 
       await Promise.all(reloadBeforeOthers.map(m => ctx.server.reloadModule(m)))
 
