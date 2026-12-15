@@ -58,6 +58,19 @@ $$
 
 The `at` and `finally` options of [code blocks](#line-highlighting) are also available for LaTeX blocks.
 
+## Fenced `katex` Code Blocks
+
+You can also render KaTeX display math with a fenced `katex` code block (with optional line-highlighting ranges), which works even when `math: typst` or `math: false` is set in headmatter so `katex` and `typst` blocks can coexist in the same deck:
+
+````md
+```katex {1|2|all}
+\begin{aligned}
+a &= 1 \\
+b &= 2
+\end{aligned}
+```
+````
+
 ## Chemical equations
 
 To enable the rendering of chemical equations, the [mhchem](https://github.com/KaTeX/KaTeX/tree/main/contrib/mhchem)

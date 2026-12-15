@@ -358,6 +358,28 @@ describe('detectBuiltinAddons (mermaid, plantuml, katex)', () => {
     })).map(a => a.id)).toEqual(['katex'])
   })
 
+  it('allows fenced ```katex and ```typst blocks to coexist under math: katex, typst, and false', () => {
+    const bothBlocks = makeSlides('```katex\n\\frac{a}{b}\n```\n\n```typst\n#rect()\n```')
+
+    for (const math of ['katex', 'typst', false] as const) {
+      expect(detectBuiltinAddons(makeContext({
+        config: { math },
+        slides: bothBlocks,
+      })).map(a => a.id)).toEqual(['katex', 'typst'])
+    }
+
+    // Under math: typst, ```katex still activates katex unless katex: false
+    expect(detectBuiltinAddons(makeContext({
+      config: { math: 'typst' },
+      slides: makeSlides('```katex\nx^2\n```'),
+    })).map(a => a.id)).toEqual(['katex', 'typst'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { math: 'typst' },
+      headmatter: { katex: false },
+      slides: makeSlides('```katex\nx^2\n```'),
+    })).map(a => a.id)).toEqual(['typst'])
+  })
   it('activates typst for typst fences, <TypstBlockWrapper>, headmatter, addons, and setup/typst.ts, and coexists with katex', async () => {
     expect(detectBuiltinAddons(makeContext({
       features: { katex: true },
@@ -534,7 +556,6 @@ describe('detectBuiltinAddons (mermaid, plantuml, katex)', () => {
       'twoslash',
     ])
   })
-
   it.each([
     ['backtick twoslash fence', '```ts twoslash\nconst a = 1\n```'],
     ['tilde twoslash fence', '~~~ts twoslash\nconst a = 1\n~~~'],

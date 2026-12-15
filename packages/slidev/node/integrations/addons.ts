@@ -7,6 +7,7 @@ import { version } from '../../package.json'
 import { createResolver, findOptionalPkgRoot, getRoots, promptForOptionalInstallation, resolveSourceFiles } from '../resolver'
 
 const RE_PLANTUML = /^[ \t]*(?:`{3,}|~{3,})plantuml\b|<PlantUml\b/m
+const RE_KATEX_BLOCK = /^[ \t]*(?:`{3,}|~{3,})katex\b/m
 const RE_KATEX_TAG = /<KaTexBlockWrapper\b/
 const RE_TYPST_BLOCK = /^[ \t]*(?:`{3,}|~{3,})typst\b/m
 const RE_TYPST_TAG = /<TypstBlockWrapper\b/
@@ -122,17 +123,18 @@ export const BUILTIN_ADDONS: BuiltinAddonDefinition[] = [
     optional: true,
     purpose: 'KaTeX math rendering',
     shouldActivate({ config, headmatter, features, slides, isExplicit, hasUserSetup }) {
-      if (config.math === 'typst' || config.math === false)
-        return false
       const katexConfig = headmatter.katex ?? (headmatter.config as Record<string, unknown> | undefined)?.katex
       if (katexConfig === false)
         return false
+      const hasKatexBlockOrTag = hasSlideMatch(slides, RE_KATEX_BLOCK) || hasSlideMatch(slides, RE_KATEX_TAG)
+      if (config.math === 'typst' || config.math === false)
+        return Boolean(hasKatexBlockOrTag || isExplicit)
       return Boolean(
         features.katex
+        || hasKatexBlockOrTag
         || isExplicit
         || hasUserSetup
-        || katexConfig !== undefined
-        || hasSlideMatch(slides, RE_KATEX_TAG),
+        || katexConfig !== undefined,
       )
     },
   },

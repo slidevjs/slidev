@@ -1,8 +1,10 @@
+import type { CodeblockTransformContext, ResolvedSlidevOptions } from '@slidev/types'
 import type { TypstCompilerLike } from './typst'
 import { NodeCompiler } from '@myriaddreamin/typst-ts-node-compiler'
 import MarkdownExit from 'markdown-exit'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { compileTemplate } from 'vue/compiler-sfc'
+import { setupTransformers, typstCodeblockTransformer } from './index'
 import MarkdownItTypstMath, {
   detectMathMLSupport,
   renderTypstCodeblock,
@@ -181,5 +183,63 @@ describe('native MathML path (Typst >=0.15)', () => {
     const withFontCss = resolveTypstMathCss(mathMLCompiler, ['"STIX Two Math"', 'math'])
     expect(withFontCss).toContain('mtable.multiline-equation')
     expect(withFontCss).toContain('.slidev-layout math { font-family: "STIX Two Math", math; }')
+  })
+})
+
+describe('setupTransformers math gating & ```typst coexistence', () => {
+  function makeSlidevOptions(math: 'katex' | 'typst' | false, typst: boolean | null = null) {
+    return {
+      roots: [],
+      setupRoots: [],
+      data: {
+        headmatter: {},
+        config: {
+          math,
+          typst,
+          fonts: { math: [] },
+        },
+      },
+      utils: {},
+    } as unknown as ResolvedSlidevOptions
+  }
+
+  function makeCodeblockCtx(info: string, code: string, options: ResolvedSlidevOptions) {
+    return { info, code, options } as CodeblockTransformContext
+  }
+
+  it('renders fenced ```typst blocks under math: katex, typst, and false while gating $...$ strictly on math: typst', async () => {
+    const transformers = await setupTransformers()
+
+    for (const mode of ['katex', 'typst', false] as const) {
+      const options = makeSlidevOptions(mode)
+      const block = await typstCodeblockTransformer(makeCodeblockCtx(
+        'typst',
+        '#html.frame(rect(width: 10pt, height: 10pt))',
+        options,
+      ))
+      expect(block).toContain('class="slidev-typst-doc"')
+      expect(block).toContain('<svg')
+
+      const md = MarkdownExit({ html: true })
+      for (const plugin of transformers.markdown ?? []) {
+        if (plugin)
+          await plugin(md, options, { target: 'slide' })
+      }
+      const html = await md.renderAsync('Inline $a^2 + b^2$')
+      if (mode === 'typst') {
+        expect(html).toMatch(/<math|<svg/)
+      }
+      else {
+        expect(html).toContain('$a^2 + b^2$')
+        expect(html).not.toMatch(/<math|<svg/)
+      }
+    }
+
+    // typst: false disables fenced ```typst rendering
+    expect(await typstCodeblockTransformer(makeCodeblockCtx(
+      'typst',
+      '#rect()',
+      makeSlidevOptions('typst', false),
+    ))).toBeUndefined()
   })
 })

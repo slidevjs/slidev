@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useDrawings } from '../composables/useDrawings'
 import { useSlideContext } from '../context'
 
-const { drauu, drawingEnabled, loadCanvas } = useDrawings()
+const { drauu, drawingAllowed, drawingEnabled, loadCanvas } = useDrawings()
+const isActive = computed(() => drawingAllowed.value && drawingEnabled.value)
 
 const scale = useSlideContext().$scale
 const svg = ref<SVGSVGElement>()
@@ -23,6 +24,6 @@ onBeforeUnmount(() => {
   <svg
     ref="svg"
     class="w-full h-full absolute top-0"
-    :class="{ 'pointer-events-none': !drawingEnabled, 'touch-none': drawingEnabled }"
+    :class="{ 'pointer-events-none': !isActive, 'touch-none': isActive }"
   />
 </template>
