@@ -3,12 +3,11 @@ import type { ScreenshotSession } from '../logic/screenshot'
 import { sleep } from '@antfu/utils'
 import { getExportClickSteps, parseRangeString, resolveSlideExport } from '@slidev/parser/utils'
 import { useHead } from '@unhead/vue'
-import { provideLocal, useElementSize, useStyleTag, watchDebounced } from '@vueuse/core'
+import { provideLocal, useDebounceFn, useElementSize, useStyleTag } from '@vueuse/core'
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDarkMode } from '../composables/useDarkMode'
 import { useNav } from '../composables/useNav'
-import { patchMonacoColors } from '../composables/usePrintStyles'
 import { injectionSlideScale } from '../constants'
 import { configs, slideHeight, slidesTitle, slideWidth } from '../env'
 import ExportPdfTip from '../internals/ExportPdfTip.vue'
@@ -53,18 +52,35 @@ function pdf() {
 }
 
 function doPrint() {
-  patchMonacoColors()
   setTimeout(window.print, 100)
 }
 
-// slides with `export: false` are excluded; slides with `export: { clicks: false | 'last' }`
-// only have their final state (see SlidesShow.vue), so only a list of steps needs filtering here
+const updatePrintRange = useDebounceFn(() => {
+  printRange.value = parseRangeString(slides.value.length, rangesRaw.value)
+}, 300)
+watch([slides, rangesRaw], updatePrintRange, { flush: 'sync' })
+
+function getSlideExport(no: number) {
+  const route = slides.value[no - 1]
+  if (!route)
+    return null
+  const resolved = resolveSlideExport(route.meta.slide?.frontmatter.export, isPrintWithClicks.value)
+  if (!resolved.enabled || (Array.isArray(resolved.clicks) && !resolved.clicks.length))
+    return null
+  return resolved
+}
+
+const noSlidesToExport = computed(() =>
+  !updatePrintRange.isPending.value && !printRange.value.some(getSlideExport),
+)
+
 function shouldCaptureClick() {
-  const route = slides.value[currentSlideNo.value - 1]
-  const resolved = resolveSlideExport(route?.meta.slide.frontmatter.export, isPrintWithClicks.value)
-  if (!resolved.enabled)
+  if (!printRange.value.includes(currentSlideNo.value))
     return false
-  if (typeof resolved.clicks === 'boolean')
+  const resolved = getSlideExport(currentSlideNo.value)
+  if (!resolved)
+    return false
+  if (resolved.clicks === true)
     return true
   const { clicksStart, total } = clicksContext.value
   return getExportClickSteps(resolved.clicks, clicksStart, total).includes(clicks.value)
@@ -75,6 +91,9 @@ async function capturePngs() {
     screenshotSession.value.dispose()
     screenshotSession.value = null
   }
+  updatePrintRange.flush()
+  if (noSlidesToExport.value)
+    return []
   if (capturedImages.value)
     return capturedImages.value
   try {
@@ -124,7 +143,7 @@ async function capturePngs() {
 
 async function pptx() {
   const pngs = await capturePngs()
-  if (!pngs)
+  if (!pngs?.length)
     return
   const pptx = await import('pptxgenjs')
     .then(r => r.default)
@@ -168,7 +187,7 @@ async function pptx() {
 
 async function pngsGz() {
   const pngs = await capturePngs()
-  if (!pngs)
+  if (!pngs?.length)
     return
   const { createTarGzip } = await import('nanotar')
   const data = await createTarGzip(
@@ -207,12 +226,7 @@ watch(
     isPrintWithClicks,
   ],
   () => capturedImages.value = null,
-)
-
-watchDebounced(
-  [slides, rangesRaw],
-  () => printRange.value = parseRangeString(slides.value.length, rangesRaw.value),
-  { debounce: 300 },
+  { flush: 'sync' },
 )
 
 // clear captured images when HMR
@@ -282,11 +296,14 @@ if (import.meta.hot) {
             If you encounter issues, please use a modern Chromium-based browser,
             or export via the CLI.
           </div>
+          <div v-if="noSlidesToExport" role="status" class="p-2 bg-orange/10 rounded text-sm">
+            No slides to export. Check the range and slide export settings.
+          </div>
           <div class="flex flex-col gap-2">
-            <button class="slidev-form-button" @click="pptx">
+            <button class="slidev-form-button" :disabled="noSlidesToExport" @click="pptx">
               PPTX
             </button>
-            <button class="slidev-form-button" @click="pngsGz">
+            <button class="slidev-form-button" :disabled="noSlidesToExport" @click="pngsGz">
               PNGs.gz
             </button>
           </div>
@@ -297,7 +314,7 @@ if (import.meta.hot) {
                 <span class="i-carbon:trash-can inline-block text-xl shrink-0" />
                 Clear Captured Images
               </button>
-              <button v-else class="slidev-form-button flex justify-center items-center gap-2" @click="capturePngs">
+              <button v-else class="slidev-form-button flex justify-center items-center gap-2" :disabled="noSlidesToExport" @click="capturePngs">
                 <div class="i-carbon:drop-photo inline-block text-xl shrink-0" />
                 Pre-capture slides as Images
               </button>
@@ -322,7 +339,6 @@ if (import.meta.hot) {
         </div>
       </div>
     </div>
-    <div id="twoslash-container" />
     <ExportPdfTip v-model="showExportPdfTip" @print="doPrint" />
   </div>
 </template>
@@ -375,6 +391,10 @@ label {
 
 h2 {
   --uno: font-500 op-70;
+}
+
+.slidev-form-button:disabled {
+  --uno: cursor-not-allowed opacity-50;
 }
 
 #export-content {

@@ -1,7 +1,9 @@
 import type { VirtualModuleTemplate } from './types'
 import { join } from 'pathe'
 
-function createSetupTemplate(name: string): VirtualModuleTemplate {
+const RE_SETUP_VIRTUAL_ID = /^\/@slidev\/setups\/([\w-]+)$/
+
+export function createSetupTemplate(name: string): VirtualModuleTemplate {
   const id = `/@slidev/setups/${name}`
   return {
     id,
@@ -18,18 +20,9 @@ function createSetupTemplate(name: string): VirtualModuleTemplate {
   }
 }
 
-// setups
-const setupModules = [
-  'shiki',
-  'code-runners',
-  'monaco',
-  'mermaid',
-  'mermaid-renderer',
-  'main',
-  'root',
-  'routes',
-  'shortcuts',
-  'context-menu',
-]
-
-export const templateSetups = setupModules.map(createSetupTemplate)
+export function resolveSetupTemplate(id: string): VirtualModuleTemplate | undefined {
+  const match = id.match(RE_SETUP_VIRTUAL_ID)
+  if (!match)
+    return undefined
+  return createSetupTemplate(match[1])
+}

@@ -11,39 +11,8 @@ const RE_MD_QUERY_VUE = /\.md\?vue/
 const RE_JSX_TSX = /\.[jt]sx(?:$|[?&])/
 const RE_JSX_SSR_HELPER = /^\/__vue-jsx-ssr-register-helper$/
 
-const customElements = new Set([
-  // katex
-  'annotation',
-  'math',
-  'menclose',
-  'mfrac',
-  'mglyph',
-  'mi',
-  'mlabeledtr',
-  'mn',
-  'mo',
-  'mover',
-  'mpadded',
-  'mphantom',
-  'mroot',
-  'mrow',
-  'mspace',
-  'msqrt',
-  'mstyle',
-  'msub',
-  'msubsup',
-  'msup',
-  'mtable',
-  'mtd',
-  'mtext',
-  'mtr',
-  'munder',
-  'munderover',
-  'semantics',
-])
-
 export async function createVuePlugin(
-  _options: ResolvedSlidevOptions,
+  options: ResolvedSlidevOptions,
   pluginOptions: SlidevPluginOptions,
 ): Promise<Plugin[]> {
   const {
@@ -70,7 +39,10 @@ export async function createVuePlugin(
           ...vueOptions?.template?.compilerOptions?.nodeTransforms ?? [],
         ],
         isCustomElement(tag) {
-          return customElements.has(tag) || vueOptions?.template?.compilerOptions?.isCustomElement?.(tag)
+          return Boolean(
+            options.utils?.vueCustomElements?.has(tag)
+            || vueOptions?.template?.compilerOptions?.isCustomElement?.(tag),
+          )
         },
       },
     },

@@ -11,7 +11,6 @@ const DEFAULT_LANGS = [
   'css',
 ]
 const DEFAULT_THEMES = ['vitesse-dark', 'vitesse-light']
-const RE_MONACO_BLOCK_LANG = /^`{3,}([^`\s{]+)(?:[ \t][^{\n]*)?\{[^}\n]*\bmonaco(?:-run|-diff)?\b/gm
 
 let langByName: Map<string, (typeof bundledLanguagesInfo)[number]> | undefined
 let themeIds: Set<string> | undefined
@@ -36,16 +35,14 @@ function getShikiLookups() {
  */
 export const templateShikiBundled: VirtualModuleTemplate = {
   id: '/@slidev/shiki-bundled',
-  async getContent({ data, utils }) {
+  async getContent(options) {
+    const { utils } = options
     const { langByName, themeIds } = getShikiLookups()
     const requestedLangs = new Set<string>(utils.shikiLanguageNames ?? DEFAULT_LANGS)
-    for (const slide of data.slides) {
-      const raw = slide.source?.raw
-      if (!raw)
-        continue
-      for (const match of raw.matchAll(RE_MONACO_BLOCK_LANG)) {
-        if (match[1])
-          requestedLangs.add(match[1])
+    for (const extractLangs of utils.shikiBundledLangs ?? []) {
+      for (const lang of extractLangs(options)) {
+        if (lang)
+          requestedLangs.add(lang)
       }
     }
 

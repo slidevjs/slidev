@@ -2,6 +2,7 @@
 relates:
   - features/monaco-write
   - features/monaco-editor
+  - features/vscode-extension#snippet-navigation
 since: v0.47.0
 tags: [codeblock, syntax]
 description: |
@@ -32,7 +33,7 @@ To explicitly specify the language of the imported code, you can add a language 
 <<< @/snippets/snippet.js ts
 ```
 
-Any code block features like [line highlighting](#line-highlighting) and [Monaco editor](#monaco-editor) are also supported:
+Any code block features like [line highlighting](/features/line-highlighting) and [Monaco editor](/features/monaco-editor) are also supported:
 
 ```md
 <<< @/snippets/snippet.js {2,3|5}{lines:true}

@@ -102,7 +102,10 @@ describe('dir in headmatter HMR', () => {
             name: 'slidev-dir-hmr-capture',
             hotUpdate: {
               order: 'post',
-              handler: () => void updates++,
+              handler() {
+                if (this.environment.name === 'client')
+                  updates++
+              },
             },
           },
         ],

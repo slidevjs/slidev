@@ -27,14 +27,27 @@
     "dev": "nr build --watch",
     "prepublishOnly": "npm run build"
   },
+  "peerDependencies": {
+    "katex": "*",
+    "mermaid": "*",
+    "monaco-editor": "*"
+  },
+  "peerDependenciesMeta": {
+    "katex": {
+      "optional": true
+    },
+    "mermaid": {
+      "optional": true
+    },
+    "monaco-editor": {
+      "optional": true
+    }
+  },
   "dependencies": {
     "@antfu/utils": "catalog:frontend",
     "@shikijs/markdown-it": "catalog:frontend",
     "@vitejs/plugin-vue": "catalog:prod",
     "@vitejs/plugin-vue-jsx": "catalog:prod",
-    "katex": "catalog:frontend",
-    "mermaid": "catalog:frontend",
-    "monaco-editor": "catalog:monaco",
     "shiki": "catalog:frontend",
     "unocss": "catalog:prod",
     "unplugin-icons": "catalog:prod",
@@ -47,6 +60,9 @@
     "vue-router": "catalog:frontend"
   },
   "devDependencies": {
+    "katex": "catalog:frontend",
+    "mermaid": "catalog:frontend",
+    "monaco-editor": "catalog:monaco",
     "tsdown-stale-guard": "catalog:dev"
   }
 }
