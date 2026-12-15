@@ -233,7 +233,7 @@ export function createSlidesLoader(
       }
 
       // Build the next HTML without publishing the new slide data or re-running
-      // server setup (Shiki, KaTeX, etc.) on every edit.
+      // server setup (Shiki, etc.) on every edit.
       const indexHtml = await setupIndexHtml({ ...options, data: newData })
       if (id !== pendingUpdate)
         return []

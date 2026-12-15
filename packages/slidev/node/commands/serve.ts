@@ -27,13 +27,5 @@ export async function createServer(
     serverOptions,
   )
 
-  if (options.mode === 'dev' && inlineConfig.server?.watch !== null) {
-    // Chokidar otherwise drops subsequent changes to the same file for 50ms.
-    // Wait briefly for the last write instead, unless configured by the user.
-    const server = inlineConfig.server ??= {}
-    const watch = server.watch ??= {}
-    watch.awaitWriteFinish ??= { stabilityThreshold: 5, pollInterval: 5 }
-  }
-
   return await createViteServer(inlineConfig)
 }

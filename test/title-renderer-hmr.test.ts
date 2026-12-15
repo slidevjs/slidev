@@ -230,6 +230,8 @@ describe('title-renderer and served HTML HMR (#2784, #2957)', () => {
     await save(ENTRY_MD.replace('title: Initial', 'title: Slow'))
     await started.promise
     try {
+      // Wait past Chokidar's 50ms per-file change throttle while the slow load is paused.
+      await new Promise(r => setTimeout(r, 100))
       await save(ENTRY_MD.replace('title: Initial', 'title: Last'))
       await waitFor(() => capture.completed === 1)
     }
