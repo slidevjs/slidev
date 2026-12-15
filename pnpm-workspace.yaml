@@ -98,6 +98,7 @@ catalogs:
     '@vueuse/core': ^15.1.0
     '@vueuse/math': ^15.1.0
     '@vueuse/motion': ^3.0.3
+    animejs: ^4.5.0
     drauu: ^1.0.0
     file-saver: ^2.0.5
     fitty: ^2.4.2

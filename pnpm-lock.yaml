@@ -319,6 +319,9 @@ catalogs:
     '@vueuse/motion':
       specifier: ^3.0.3
       version: 3.0.3
+    animejs:
+      specifier: ^4.5.0
+      version: 4.5.0
     drauu:
       specifier: ^1.0.0
       version: 1.0.0
@@ -963,6 +966,28 @@ importers:
         specifier: workspace:*
         version: link:../../../packages/types
 
+  packages/addon-anime:
+    dependencies:
+      '@slidev/types':
+        specifier: workspace:*
+        version: link:../types
+      animejs:
+        specifier: catalog:frontend
+        version: 4.5.0
+    devDependencies:
+      '@slidev/client':
+        specifier: workspace:*
+        version: link:../client
+      tsdown:
+        specifier: catalog:dev
+        version: 0.23.10(@volar/typescript@2.4.33(typescript@6.0.3))(@vue/language-core@3.4.1)(tsx@4.23.16)(typescript@6.0.3)(vue-tsc@3.4.1(typescript@6.0.3))
+      vite:
+        specifier: catalog:prod
+        version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1)
+      vue:
+        specifier: catalog:frontend
+        version: 3.5.47(typescript@6.0.3)
+
   packages/addon-katex:
     dependencies:
       '@slidev/parser':
@@ -1116,6 +1141,28 @@ importers:
         specifier: catalog:prod
         version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1)
 
+  packages/addon-vueuse-motion:
+    dependencies:
+      '@slidev/types':
+        specifier: workspace:*
+        version: link:../types
+      '@vueuse/motion':
+        specifier: catalog:frontend
+        version: 3.0.3(vue@3.5.47(typescript@6.0.3))
+    devDependencies:
+      '@slidev/client':
+        specifier: workspace:*
+        version: link:../client
+      tsdown:
+        specifier: catalog:dev
+        version: 0.23.10(@volar/typescript@2.4.33(typescript@6.0.3))(@vue/language-core@3.4.1)(tsx@4.23.16)(typescript@6.0.3)(vue-tsc@3.4.1(typescript@6.0.3))
+      vite:
+        specifier: catalog:prod
+        version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1)
+      vue:
+        specifier: catalog:frontend
+        version: 3.5.47(typescript@6.0.3)
+
   packages/client:
     dependencies:
       '@antfu/utils':
@@ -1169,9 +1216,6 @@ importers:
       '@vueuse/math':
         specifier: catalog:frontend
         version: 15.1.0(vue@3.5.47(typescript@6.0.3))
-      '@vueuse/motion':
-        specifier: catalog:frontend
-        version: 3.0.3(vue@3.5.47(typescript@6.0.3))
       ansis:
         specifier: catalog:prod
         version: 4.5.0
@@ -1355,6 +1399,9 @@ importers:
       '@shikijs/markdown-it':
         specifier: catalog:frontend
         version: 4.6.1
+      '@slidev/addon-anime':
+        specifier: workspace:*
+        version: link:../addon-anime
       '@slidev/addon-katex':
         specifier: workspace:*
         version: link:../addon-katex
@@ -1373,6 +1420,9 @@ importers:
       '@slidev/addon-twoslash':
         specifier: workspace:*
         version: link:../addon-twoslash
+      '@slidev/addon-vueuse-motion':
+        specifier: workspace:*
+        version: link:../addon-vueuse-motion
       '@slidev/client':
         specifier: workspace:*
         version: link:../client
@@ -5190,6 +5240,17 @@ packages:
 
   alien-signals@3.2.1:
     resolution: {integrity: sha512-I8FjmltrfnDFoZedi5CG8DghVYNhzb/Ijluz7tCSJH0xpd0484Kowhbb1XDYOxfJpU1p5wnM2X54dA+IfGyD1g==}
+
+  animejs@4.5.0:
+    resolution: {integrity: sha512-NQimYX+lz8WaXonGS9zVVoviCIAjONeJayxacUditaivYLqyXgGjFKjuyl0aUUhFKm5MriX9ty1TGovNzoJQWA==}
+    peerDependencies:
+      '@types/three': '>=0.150.0'
+      three: '>=0.150.0'
+    peerDependenciesMeta:
+      '@types/three':
+        optional: true
+      three:
+        optional: true
 
   ansi-regex@5.0.1:
     resolution: {integrity: sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ==}
@@ -12540,6 +12601,8 @@ snapshots:
       require-from-string: 2.0.2
 
   alien-signals@3.2.1: {}
+
+  animejs@4.5.0: {}
 
   ansi-regex@5.0.1: {}
 

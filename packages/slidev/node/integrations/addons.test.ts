@@ -395,6 +395,58 @@ describe('detectBuiltinAddons (mermaid, plantuml, katex)', () => {
       slides,
     })).map(a => a.id)).toEqual(['twoslash'])
   })
+
+  it('activates vueuse-motion only when slides use v-motion or addons lists it explicitly', () => {
+    expect(detectBuiltinAddons(makeContext({
+      slides: makeSlides('# Plain Slide\n\nNo motion here'),
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      slides: makeSlides('<div v-motion :initial="{ x: -80 }" :enter="{ x: 0 }">Hi</div>'),
+    })).map(a => a.id)).toEqual(['vueuse-motion'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['vueuse-motion'],
+      },
+    })).map(a => a.id)).toEqual(['vueuse-motion'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['@slidev/addon-vueuse-motion'],
+      },
+    })).map(a => a.id)).toEqual(['vueuse-motion'])
+  })
+
+  it('activates anime only when slides use v-anime, import @slidev/addon-anime, or addons lists it explicitly', () => {
+    expect(detectBuiltinAddons(makeContext({
+      slides: makeSlides('# Plain Slide\n\nNo anime here'),
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      slides: makeSlides('<div v-anime="{ x: [-80, 0] }">Hi</div>'),
+    })).map(a => a.id)).toEqual(['anime'])
+
+    expect(detectBuiltinAddons(makeContext({
+      slides: makeSlides('<script setup>\nimport { useAnime } from \'@slidev/addon-anime\'\n</script>'),
+    })).map(a => a.id)).toEqual(['anime'])
+
+    expect(detectBuiltinAddons(makeContext({
+      slides: makeSlides('<script setup>\nimport { stagger } from "@slidev/addon-anime"\n</script>'),
+    })).map(a => a.id)).toEqual(['anime'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['anime'],
+      },
+    })).map(a => a.id)).toEqual(['anime'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['@slidev/addon-anime'],
+      },
+    })).map(a => a.id)).toEqual(['anime'])
+  })
 })
 
 describe('dynamic virtual setups & multi-extension loadSetups', () => {
