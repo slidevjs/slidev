@@ -95,6 +95,7 @@ Options:
 - `--with-clicks`, `-c` (`boolean`, default: `true` for PPTX formats, `false` otherwise): export pages for every click animation (see https://sli.dev/guide/animations.html#click-animation). Can be overridden per slide (see https://sli.dev/features/slide-export).
 - `--theme`, `-t` (`string`): override theme.
 - `--omit-background` (`boolean`, default: `false`): remove the default browser background
+- `--tagged` / `--no-tagged` (`boolean`, default: `true`): generate a tagged (accessible) PDF (not preserved when merging pages with `--per-slide`).
 
 ## `slidev export-notes [...entry]` {#export-notes}
 
@@ -107,6 +108,7 @@ Options:
 - `--output` (`string`, default: `[exportFilename]-notes.pdf` if `exportFilename` is configured, otherwise `[entry]-export-notes.pdf`): path to the output. The `.pdf` extension is added if omitted.
 - `--timeout` (`number`, default: `30000`): timeout in milliseconds for rendering the print page.
 - `--wait` (`number`, default: `0`): extra delay in milliseconds before exporting.
+- `--tagged` / `--no-tagged` (`boolean`, default: `true`): generate a tagged (accessible) PDF.
 - `--theme`, `-t` (`string`): override theme.
 
 ## `slidev format [entry]` {#format}

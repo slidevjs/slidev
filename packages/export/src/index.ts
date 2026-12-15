@@ -34,12 +34,18 @@ export interface ExportOptions {
   executablePath?: string
   withToc?: boolean
   /**
-   * Render slides slide by slide. Works better with global components, but will break cross slide links and TOC in PDF.
+   * Render slides slide by slide. Works better with global components, but will break cross slide links, TOC, and PDF tags in PDF.
    * @default false
    */
   perSlide?: boolean
   scale?: number
   omitBackground?: boolean
+  /**
+   * Generate tagged (accessible) PDF.
+   * PDF tags are not preserved when merging multiple pages with `perSlide: true`.
+   * @default true
+   */
+  tagged?: boolean
   userRoot?: string
   userWorkspaceRoot?: string
 }
@@ -115,6 +121,11 @@ export interface ExportNotesOptions {
   output?: string
   timeout?: number
   wait?: number
+  /**
+   * Generate tagged (accessible) PDF.
+   * @default true
+   */
+  tagged?: boolean
   userRoot?: string
   userWorkspaceRoot?: string
 }
@@ -174,6 +185,7 @@ export async function exportNotes({
   output = 'notes',
   timeout = 30000,
   wait = 0,
+  tagged = true,
   userRoot,
   userWorkspaceRoot,
 }: ExportNotesOptions): Promise<string> {
@@ -207,6 +219,7 @@ export async function exportNotes({
       },
       printBackground: true,
       preferCSSPageSize: true,
+      tagged,
     })
   }
   finally {
@@ -239,6 +252,7 @@ export async function exportSlides({
   scale = 1,
   waitUntil,
   omitBackground = false,
+  tagged = true,
   userRoot,
   userWorkspaceRoot,
 }: ExportOptions) {
@@ -448,6 +462,7 @@ export async function exportSlides({
         pageRanges: '1',
         printBackground: true,
         preferCSSPageSize: true,
+        tagged,
       })
       buffers.push(pdf)
     }
@@ -457,6 +472,7 @@ export async function exportSlides({
       progress.update(++idx)
     }
 
+    // Note: pdf-lib's `copyPages()` does not merge `/StructTreeRoot`, so PDF accessibility tags are not preserved across merged per-slide pages.
     let mergedPdf = await PDFDocument.create({})
     for (const pdfBytes of buffers) {
       const pdf = await PDFDocument.load(pdfBytes)
@@ -490,6 +506,7 @@ export async function exportSlides({
       },
       printBackground: true,
       preferCSSPageSize: true,
+      tagged,
     })
 
     // Edit generated PDF: add metadata and (optionally) TOC
@@ -730,6 +747,7 @@ export function getExportOptions(args: ExportArgs, options: ResolvedSlidevOption
     perSlide,
     scale,
     omitBackground,
+    tagged,
   } = config
   outFilename = output || outFilename || options.data.config.exportFilename || `${path.basename(entry, '.md')}-export`
   return {
@@ -759,6 +777,7 @@ export function getExportOptions(args: ExportArgs, options: ResolvedSlidevOption
     perSlide: perSlide || false,
     scale: scale || 2,
     omitBackground: omitBackground ?? false,
+    tagged: tagged ?? true,
     userRoot: options.userRoot,
     userWorkspaceRoot: options.userWorkspaceRoot,
   }
