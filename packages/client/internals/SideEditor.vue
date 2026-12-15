@@ -114,7 +114,7 @@ if (props.resize) {
       </IconButton>
     </div>
     <SlideLoading v-if="!ready" />
-    <div v-else class="relative overflow-hidden rounded" style="background-color: var(--slidev-code-background)">
+    <div v-show="ready" class="relative overflow-hidden rounded" style="background-color: var(--slidev-code-background)">
       <ShikiEditor v-show="tab === 'content'" v-model="content" placeholder="Create slide content..." />
       <ShikiEditor v-show="tab === 'note'" v-model="note" placeholder="Write some notes..." />
     </div>

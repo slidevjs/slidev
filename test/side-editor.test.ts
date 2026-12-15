@@ -77,7 +77,13 @@ describe('side editor saves', () => {
     const scope = effectScope()
     onTestFinished(() => scope.stop())
     const editor = scope.run(() => useSideEditor(current, focused))!
-    return { ...editor, current, focused, post }
+    return {
+      ...editor,
+      current,
+      focused,
+      post,
+      scope,
+    }
   }
 
   it.each(['old note', ''])('omits untouched notes on load and content-only saves (note: "%s")', async (initialNote) => {
@@ -176,5 +182,31 @@ describe('side editor saves', () => {
     await vi.advanceTimersByTimeAsync(501)
     expect(post).toHaveBeenCalledTimes(3)
     expect(post).toHaveBeenNthCalledWith(3, firstUrl, { content: '# One', note: 'updated first note' })
+  })
+
+  it('trims whitespace-only clears to empty string and ignores no-op note updates', async () => {
+    const { note, post } = await setup()
+    await vi.advanceTimersByTimeAsync(501)
+    note.value = 'old note'
+    await vi.advanceTimersByTimeAsync(501)
+    expect(post).not.toHaveBeenCalled()
+
+    note.value = '   \n'
+    await vi.advanceTimersByTimeAsync(501)
+    expect(post).toHaveBeenCalledExactlyOnceWith(url, { ...slide, note: '' })
+  })
+
+  it('flushes a throttled clear when the editor closes', async () => {
+    const { note, post, scope } = await setup()
+    await vi.advanceTimersByTimeAsync(501)
+    note.value = 'edited note'
+    await nextTick()
+    note.value = ''
+    await nextTick()
+    scope.stop()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(post).toHaveBeenCalledTimes(2)
+    expect(post).toHaveBeenNthCalledWith(1, url, { ...slide, note: 'edited note' })
+    expect(post).toHaveBeenNthCalledWith(2, url, { ...slide, note: '' })
   })
 })

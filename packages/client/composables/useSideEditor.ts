@@ -1,6 +1,6 @@
 import type { Ref } from 'vue'
 import { throttledWatch } from '@vueuse/core'
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import { parseSideEditorContent } from '../logic/sideEditor'
 import { useDynamicSlideInfo } from './useSlideInfo'
 
@@ -22,7 +22,11 @@ export function useSideEditor(currentSlideNo: Ref<number>, isInputting: Ref<bool
       return
 
     const previous = pending.get(no)
-    const draft = { content: content.value, note: note.value, noteDirty }
+    const draft = {
+      content: content.value,
+      note: note.value.trim(),
+      noteDirty,
+    }
     pending.set(no, draft)
     dirty = noteDirty = false
 
@@ -78,8 +82,9 @@ export function useSideEditor(currentSlideNo: Ref<number>, isInputting: Ref<bool
   const noteRef = computed({
     get() { return note.value },
     set(v) {
+      if (note.value.trim() !== v.trim())
+        dirty = noteDirty = true
       note.value = v
-      dirty = noteDirty = true
     },
   })
 
@@ -91,6 +96,11 @@ export function useSideEditor(currentSlideNo: Ref<number>, isInputting: Ref<bool
     },
     { throttle: 500 },
   )
+
+  onScopeDispose(() => {
+    if (dirty)
+      save()
+  })
 
   return {
     content: contentRef,
