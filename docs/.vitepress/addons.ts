@@ -87,6 +87,30 @@ export const official: AddonInfo[] = [
     },
     repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-pwa',
   },
+  {
+    id: '@slidev/addon-anime',
+    name: 'Anime.js',
+    description: 'Declarative v-anime directive and Slidev-aware composables powered by Anime.js v4.',
+    tags: ['Animation'],
+    link: '/features/anime',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-anime',
+  },
+  {
+    id: '@slidev/addon-vueuse-motion',
+    name: 'VueUse Motion',
+    description: 'Compatibility addon providing the legacy v-motion directive powered by @vueuse/motion.',
+    tags: ['Animation'],
+    link: '/guide/animations#motion',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-vueuse-motion',
+  },
 ]
 
 // Please add your addon to the end of the list.

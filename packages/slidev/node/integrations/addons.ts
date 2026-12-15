@@ -12,6 +12,8 @@ const RE_KATEX_TAG = /<KaTexBlockWrapper\b/
 const RE_TYPST_BLOCK = /^[ \t]*(?:`{3,}|~{3,})typst\b/m
 const RE_TYPST_TAG = /<TypstBlockWrapper\b/
 const RE_TWOSLASH_BLOCK = /^[ \t]*(?:`{3}|~{3}|<<<)[^\n]*\btwoslash\b/m
+const RE_V_MOTION = /\bv-motion\b/
+const RE_ANIME = /\bv-anime\b|['"]@slidev\/addon-anime['"]/
 
 export interface BuiltinAddonContext {
   config: SlidevConfig
@@ -174,6 +176,22 @@ export const BUILTIN_ADDONS: BuiltinAddonDefinition[] = [
       if (config.pwa === false)
         return false
       return Boolean(matchMode(config.pwa, mode) || isExplicit)
+    },
+  },
+  {
+    id: 'vueuse-motion',
+    packageName: '@slidev/addon-vueuse-motion',
+    shouldActivate({ slides, isExplicit }) {
+      return isExplicit || hasSlideMatch(slides, RE_V_MOTION)
+    },
+  },
+  {
+    id: 'anime',
+    packageName: '@slidev/addon-anime',
+    optional: true,
+    purpose: 'Anime.js animations (`v-anime` / `@slidev/addon-anime`)',
+    shouldActivate({ slides, isExplicit }) {
+      return isExplicit || hasSlideMatch(slides, RE_ANIME)
     },
   },
 ]

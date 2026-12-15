@@ -6,7 +6,6 @@ import setups from '#slidev/setups/main'
 import { createVClickDirectives } from '../modules/v-click'
 import { createVDragDirective } from '../modules/v-drag'
 import { createVMarkDirective } from '../modules/v-mark'
-import { createVMotionDirectives } from '../modules/v-motion'
 import setupRoutes from '../setup/routes'
 import '../styles'
 
@@ -33,7 +32,6 @@ export default async function setupMain(app: App) {
   app.use(createVClickDirectives())
   app.use(createVMarkDirective())
   app.use(createVDragDirective())
-  app.use(createVMotionDirectives())
 
   const context: AppContext = {
     app,

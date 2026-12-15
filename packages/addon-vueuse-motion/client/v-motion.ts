@@ -1,12 +1,12 @@
 import type { ClicksInfo } from '@slidev/types'
 import type { App, ObjectDirective } from 'vue'
+import { useNav } from '@slidev/client'
+import { injectionClicksContext, injectionCurrentPage, injectionRenderContext } from '@slidev/client/constants.ts'
+import { makeId } from '@slidev/client/logic/utils.ts'
+import { resolvedClickMap } from '@slidev/client/modules/v-click.ts'
+import { directiveInject } from '@slidev/client/utils.ts'
 import { MotionDirective } from '@vueuse/motion'
 import { watch } from 'vue'
-import { useNav } from '../composables/useNav'
-import { injectionClicksContext, injectionCurrentPage, injectionRenderContext } from '../constants'
-import { makeId } from '../logic/utils'
-import { directiveInject } from '../utils'
-import { resolvedClickMap } from './v-click'
 
 export function createVMotionDirectives() {
   return {
