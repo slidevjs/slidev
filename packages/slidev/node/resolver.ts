@@ -3,7 +3,7 @@ import { existsSync, lstatSync, readdirSync, readlinkSync, realpathSync } from '
 import { copyFile, readFile } from 'node:fs/promises'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { parseNi, run } from '@antfu/ni'
+import { detect, parseNi, run, serializeCommand } from '@antfu/ni'
 import { ensurePrefix, slash } from '@antfu/utils'
 import { underline, yellow } from 'ansis'
 import globalDirs from 'global-directory'
@@ -225,36 +225,94 @@ export async function importOptionalDependency<T = any>(name: string): Promise<T
 }
 
 /**
+ * Build the human-readable CLI command to install an optional package with the
+ * detected package manager (e.g. `pnpm add -D vite-plugin-pwa`).
+ */
+export async function getOptionalInstallCommand(pkgName: string, cwd?: string): Promise<string> {
+  const args = isInstalledGlobally.value
+    ? ['-g', pkgName]
+    : ['-D', pkgName]
+  try {
+    const agent = (await detect({ cwd, programmatic: true })) || 'npm'
+    const resolved = await parseNi(agent, args)
+    const serialized = serializeCommand(resolved)
+    if (serialized)
+      return serialized
+  }
+  catch { }
+  return isInstalledGlobally.value
+    ? `npm i -g ${pkgName}`
+    : `npm i -D ${pkgName}`
+}
+
+/**
+ * Install an optional package using `@antfu/ni`, globally when Slidev itself is
+ * installed globally, or as a dev dependency in the user's project otherwise.
+ */
+export async function installOptionalPackage(pkgName: string, cwd?: string): Promise<void> {
+  const args = isInstalledGlobally.value
+    ? ['-g', pkgName]
+    : ['-D', pkgName]
+  await run(parseNi, args, cwd
+    ? { cwd }
+    : undefined)
+}
+
+export interface PromptOptionalInstallHooks {
+  isTTY?: boolean
+  prompt?: (message: string) => Promise<boolean>
+  install?: (pkgName: string) => Promise<void>
+  exit?: (code: number) => never | void
+  logError?: (message: string) => void
+  cwd?: string
+}
+
+/**
  * Prompt the user to install a missing optional dependency, then install it
  * with the detected package manager. Exits the process when the user declines
  * or when stdin isn't interactive (so it can't prompt).
  *
  * `purpose` describes why the package is needed, e.g. `The "pwa" option`.
  */
-export async function promptForOptionalInstallation(pkgName: string, purpose: string): Promise<void> {
+export async function promptForOptionalInstallation(
+  pkgName: string,
+  purpose: string,
+  hooks: PromptOptionalInstallHooks = {},
+): Promise<void> {
+  const isTTY = hooks.isTTY ?? Boolean(process.stdin.isTTY)
+  const exit = hooks.exit ?? (code => process.exit(code))
+  const logError = hooks.logError ?? (msg => console.error(msg))
+
   // Check if stdin is available for prompts (i.e., is a TTY)
-  if (!process.stdin.isTTY) {
-    console.error(
+  if (!isTTY) {
+    const command = await getOptionalInstallCommand(pkgName, hooks.cwd)
+    logError(
       `${purpose} requires the "${pkgName}" package, which is not installed, and cannot prompt for installation. `
-      + `Install it with \`npm i -D ${pkgName}\` (or your package manager's equivalent) and try again.`,
+      + `Install it with \`${command}\` and try again.`,
     )
-    process.exit(1)
+    exit(1)
+    return
   }
 
-  const { confirm } = await prompts({
-    name: 'confirm',
-    initial: 'Y',
-    type: 'confirm',
-    message: `${purpose} requires the "${yellow(pkgName)}" package, which is not installed ${underline(isInstalledGlobally.value ? 'globally' : 'in your project')}. Install it now?`,
-  })
+  const message = `${purpose} requires the "${yellow(pkgName)}" package, which is not installed ${underline(isInstalledGlobally.value ? 'globally' : 'in your project')}. Install it now?`
+  const confirm = hooks.prompt
+    ? await hooks.prompt(message)
+    : Boolean((await prompts({
+        name: 'confirm',
+        initial: 'Y',
+        type: 'confirm',
+        message,
+      })).confirm)
 
-  if (!confirm)
-    process.exit(1)
+  if (!confirm) {
+    exit(1)
+    return
+  }
 
-  if (isInstalledGlobally.value)
-    await run(parseNi, ['-g', pkgName])
+  if (hooks.install)
+    await hooks.install(pkgName)
   else
-    await run(parseNi, [pkgName])
+    await installOptionalPackage(pkgName, hooks.cwd)
 }
 
 /**
@@ -392,8 +450,13 @@ export function createResolver(type: 'theme' | 'addon', officials: Record<string
         )
       }
 
+      const officialPkgs = new Set(Object.values(officials))
+
       for (const pkgName of possiblePkgNames) {
         const pkgRoot = await findPkgRoot(pkgName, importer)
+          ?? (officialPkgs.has(pkgName)
+            ? await findPkgRoot(pkgName, cliRoot)
+            : undefined)
         if (pkgRoot)
           return [pkgName, pkgRoot]
       }

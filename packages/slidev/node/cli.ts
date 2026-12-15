@@ -22,7 +22,10 @@ async function ensurePreparser() {
 }
 
 const CONFIG_RESTART_FIELDS: (keyof SlidevConfig)[] = [
+  'addons',
   'monaco',
+  'pwa',
+  'twoslash',
   'routerMode',
   'fonts',
   'css',
@@ -32,15 +35,15 @@ const CONFIG_RESTART_FIELDS: (keyof SlidevConfig)[] = [
   'seoMeta',
 ]
 
-// Watched under `setupRoots`, which also covers the project root
-const SETUP_FILES_CHANGE_RESTART = [
-  'setup/shiki.ts',
-  'setup/katex.ts',
-  'setup/preparser.ts',
-  'setup/transformers.ts',
-  'setup/unocss.ts',
-  'setup/vite-plugins.ts',
+// Core Node setup stems watched under `setupRoots` (built-in addon setup stems are appended dynamically)
+const CORE_SETUP_STEMS_CHANGE_RESTART = [
+  'shiki',
+  'preparser',
+  'transformers',
+  'unocss',
+  'vite-plugins',
 ]
+const SETUP_EXTENSIONS = ['ts', 'mts', 'js', 'mjs']
 
 // Watched under `roots` only
 const FILES_CHANGE_RESTART = [
@@ -117,6 +120,7 @@ cli.command(
       { default: equal },
       { getPort },
       { createServer },
+      { BUILTIN_ADDONS, detectBuiltinAddons },
       { getThemeMeta },
       { resolveOptions },
       { parser },
@@ -125,6 +129,7 @@ cli.command(
       import('fast-deep-equal'),
       import('get-port-please'),
       import('./commands/serve'),
+      import('./integrations/addons'),
       import('./integrations/themes'),
       import('./options'),
       import('./parser'),
@@ -181,6 +186,7 @@ cli.command(
           base,
         },
         {
+          onRestart: () => restartServer(),
           async loadData(loadedSource) {
             const { data: oldData, entry } = options
             const loaded = await parser.load(options, entry, loadedSource, 'dev')
@@ -207,7 +213,18 @@ cli.command(
               return false
             }
 
-            if ((newData.features.katex && !oldData.features.katex) || (newData.features.monaco && !oldData.features.monaco)) {
+            const newBuiltinAddons = detectBuiltinAddons({
+              config: newData.config,
+              headmatter: newData.headmatter,
+              features: newData.features,
+              mode: 'dev',
+              setupRoots: options.setupRoots ?? options.roots,
+              userPkgJson: options.userPkgJson,
+              slides: newData.slides,
+            }).map(a => a.id)
+            const prevBuiltinAddons = options.builtinAddons ?? []
+
+            if (newBuiltinAddons.some(id => !prevBuiltinAddons.includes(id))) {
               console.log(yellow('\n  restarting on feature change\n'))
               restartServer()
               return false
@@ -365,13 +382,17 @@ cli.command(
     // Start watcher to restart server on file changes
     const { watch } = await import('chokidar')
     const isWatchable = (root: string) => !root.includes('node_modules')
+    const setupWatchFiles = Array.from(new Set([
+      ...CORE_SETUP_STEMS_CHANGE_RESTART,
+      ...BUILTIN_ADDONS.flatMap(a => a.setupFiles ?? []),
+    ])).flatMap(stem => SETUP_EXTENSIONS.map(ext => `setup/${stem}.${ext}`))
     const watchGlobs = Array.from(new Set([
       ...roots
         .filter(isWatchable)
         .flatMap(root => FILES_CHANGE_RESTART.map(i => path.join(root, i))),
       ...setupRoots
         .filter(isWatchable)
-        .flatMap(root => SETUP_FILES_CHANGE_RESTART.map(i => path.join(root, i))),
+        .flatMap(root => setupWatchFiles.map(i => path.join(root, i))),
     ]))
     const watcher = watch(watchGlobs, {
       ignored: ['node_modules', '.git'],

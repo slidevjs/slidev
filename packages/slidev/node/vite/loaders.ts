@@ -7,13 +7,12 @@ import equal from 'fast-deep-equal'
 import MarkdownExit from 'markdown-exit'
 import YAML from 'yaml'
 import { createDataUtils } from '../options'
-import MarkdownItKatex from '../syntax/katex'
+import setupTransformers from '../setups/transformers'
 import markdownItLink from '../syntax/link'
 import { applyNotesAutoRuby, createMakeAbsoluteImportGlob, getBodyJson, resolveFrontmatterBaseUrl, updateFrontmatterPatch } from '../utils'
 import { templates } from '../virtual'
 import { templateConfigs } from '../virtual/configs'
-import { templateMonacoRunDeps } from '../virtual/monaco-deps'
-import { templateMonacoTypes } from '../virtual/monaco-types'
+import { resolveSetupTemplate } from '../virtual/setups'
 import { templateSlides, VIRTUAL_SLIDE_PREFIX } from '../virtual/slides'
 import { templateTitleRendererMd } from '../virtual/titles'
 import { regexSlideFacadeId, regexSlideReqPath, regexSlideSourceId } from './common'
@@ -29,13 +28,25 @@ export function createSlidesLoader(
 ): Plugin {
   const { data, mode, utils, withoutNotes } = options
 
-  const notesMd = MarkdownExit({
-    html: true,
-    highlight: createNoteHighlight(utils.shiki, utils.shikiOptions),
-  })
-  notesMd.use(markdownItLink)
-  if (data.features.katex)
-    notesMd.use(MarkdownItKatex, utils.katexOptions)
+  let notesMdPromise: Promise<MarkdownExit> | undefined
+  function getNotesMd() {
+    if (!notesMdPromise) {
+      notesMdPromise = (async () => {
+        const md = MarkdownExit({
+          html: true,
+          highlight: createNoteHighlight(utils.shiki, utils.shikiOptions),
+        })
+        md.use(markdownItLink)
+        const extras = await setupTransformers(options.setupRoots ?? options.roots ?? [])
+        for (const plugin of extras.markdown ?? []) {
+          if (plugin)
+            await plugin(md, options, { target: 'note' })
+        }
+        return md
+      })()
+    }
+    return notesMdPromise
+  }
 
   const hmrSlidesIndexes = new Set<number>()
   let server: ViteDevServer | undefined
@@ -331,7 +342,7 @@ export function createSlidesLoader(
       await Promise.all(reloadBeforeOthers.map(m => ctx.server.reloadModule(m)))
 
       const moduleEntries = [
-        ...ctx.modules.filter(i => i.id === templateMonacoRunDeps.id || i.id === templateMonacoTypes.id),
+        ...ctx.modules.filter(i => i.id && options.utils?.hmrVirtualModules?.has(i.id)),
         ...vueModules,
         ...Array.from(moduleIds).map(id => ctx.server.moduleGraph.getModuleById(id)),
       ]
@@ -367,7 +378,7 @@ export function createSlidesLoader(
     load: {
       filter: { id: RE_SLIDEV_LOAD },
       async handler(id): Promise<Rolldown.LoadResult> {
-        const template = templateMap.get(id)
+        const template = templateMap.get(id) ?? resolveSetupTemplate(id)
         if (template) {
           const templateContext: VirtualModuleContext = {
             resolve: this.resolve.bind(this),
@@ -478,7 +489,7 @@ export function createSlidesLoader(
   }
 
   async function renderNote(text: string = '') {
-    if (withoutNotes)
+    if (withoutNotes || !text)
       return ''
 
     let clickCount = 0
@@ -492,6 +503,7 @@ export function createSlidesLoader(
         return `<span class="slidev-note-click-mark" data-clicks="${clickCount}"></span>`
       })
 
+    const notesMd = await getNotesMd()
     return notesMd.renderAsync(applyNotesAutoRuby(md, notesAutoRuby))
   }
 
