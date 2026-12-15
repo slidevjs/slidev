@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import { useSlideContext } from '@slidev/client'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useDrawings } from '../composables/useDrawings'
-import { useSlideContext } from '../context'
+import { useDrawings } from './useDrawings'
 
 const { drauu, drawingAllowed, drawingEnabled, loadCanvas } = useDrawings()
 const isActive = computed(() => drawingAllowed.value && drawingEnabled.value)

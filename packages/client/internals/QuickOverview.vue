@@ -10,7 +10,6 @@ import { currentOverviewPage, overviewRowCount } from '../logic/overview'
 import { isScreenshotSupported } from '../logic/screenshot'
 import { snapshotManager } from '../logic/snapshot'
 import { breakpoints, showOverview, windowSize } from '../state'
-import DrawingPreview from './DrawingPreview.vue'
 import IconButton from './IconButton.vue'
 import SlideContainer from './SlideContainer.vue'
 import SlideWrapper from './SlideWrapper.vue'
@@ -197,7 +196,6 @@ watchEffect(() => {
                     :route="route"
                     render-context="overview"
                   />
-                  <DrawingPreview :page="route.no" />
                 </SlideContainer>
               </div>
             </div>
@@ -232,7 +230,6 @@ watchEffect(() => {
                 :route="route"
                 render-context="overview"
               />
-              <DrawingPreview :page="route.no" />
             </SlideContainer>
           </div>
           <div

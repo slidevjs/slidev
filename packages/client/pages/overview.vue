@@ -9,7 +9,6 @@ import { useNav } from '../composables/useNav'
 import { CLICKS_MAX } from '../constants'
 import { pathPrefix, slideAspect, slidesTitle, slideWidth } from '../env'
 import ClicksSlider from '../internals/ClicksSlider.vue'
-import DrawingPreview from '../internals/DrawingPreview.vue'
 import IconButton from '../internals/IconButton.vue'
 import NoteEditable from '../internals/NoteEditable.vue'
 import SlideContainer from '../internals/SlideContainer.vue'
@@ -547,7 +546,6 @@ onUnmounted(() => {
                 :route="route"
                 render-context="overview"
               />
-              <DrawingPreview :page="route.no" />
             </SlideContainer>
           </div>
           <ClicksSlider

@@ -214,6 +214,7 @@ export async function createDataUtils(resolved: Omit<ResolvedSlidevOptions, 'uti
     vueCustomElements: new Set<string>(),
     shikiBundledLangs: [],
     hmrVirtualModules: new Set<string>(),
+    serverRefs: new Map(),
     createAddonDepsConfig: addonConfig => createAddonDepsConfig(resolved, addonConfig),
     loadSetups: (filename, args) => loadSetups(setupRoots, filename, args),
     importOptionalDependency,

@@ -24,6 +24,7 @@ async function ensurePreparser() {
 
 const CONFIG_RESTART_FIELDS: (keyof SlidevConfig)[] = [
   'addons',
+  'drawings',
   'monaco',
   'pwa',
   'twoslash',

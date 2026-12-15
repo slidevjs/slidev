@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { useDrawings } from '../composables/useDrawings'
+import { drawingState } from './state'
 
 defineProps<{ page: number }>()
-
-const { drawingState } = useDrawings()
 </script>
 
 <template>

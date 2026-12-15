@@ -13,7 +13,6 @@ import { preloadDeclaredFonts } from '../logic/fonts'
 import { getSlidePath } from '../logic/slides'
 import { makeId } from '../logic/utils'
 import { hmrSkipTransition, syncDirections } from '../state'
-import { initDrawingState } from '../state/drawings'
 import { initSharedState, onPatch, patch, sharedState } from '../state/shared'
 
 export default function setupRoot() {
@@ -59,7 +58,6 @@ export default function setupRoot() {
   preloadDeclaredFonts(configs.fonts)
 
   initSharedState(`${slidesTitle} - shared`)
-  initDrawingState(`${slidesTitle} - drawings`)
 
   const id = `${location.origin}_${makeId()}`
   const syncType = computed(() => isPresenter.value ? 'presenter' : 'viewer')

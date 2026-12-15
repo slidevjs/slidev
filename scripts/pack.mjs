@@ -8,6 +8,7 @@ const PKG_ROOT = resolve(WORKSPACE_ROOT, argv._[0])
 const packages = {
   'types': './packages/types',
   'parser': './packages/parser',
+  'addon-drawing': './packages/addon-drawing',
   'addon-katex': './packages/addon-katex',
   'addon-mermaid': './packages/addon-mermaid',
   'addon-monaco': './packages/addon-monaco',

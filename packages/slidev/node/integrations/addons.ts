@@ -125,6 +125,19 @@ export const BUILTIN_ADDONS: BuiltinAddonDefinition[] = [
       return Boolean(matchMode(config.pwa, mode) || isExplicit)
     },
   },
+  {
+    id: 'drawing',
+    packageName: '@slidev/addon-drawing',
+    shouldActivate({ config, mode, isExplicit }) {
+      if (config.drawings?.enabled === false)
+        return false
+      return Boolean(
+        matchMode(config.drawings?.enabled, mode)
+        || config.drawings?.persist
+        || isExplicit,
+      )
+    },
+  },
 ]
 
 export const OFFICIAL_ADDONS: Record<string, string> = Object.fromEntries(

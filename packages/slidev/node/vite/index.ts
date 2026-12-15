@@ -20,31 +20,35 @@ import { createStaticCopyPlugin } from './staticCopy'
 import { createUnocssPlugin } from './unocss'
 import { createVuePlugin } from './vue'
 
-export function ViteSlidevPlugin(
+export async function ViteSlidevPlugin(
   options: ResolvedSlidevOptions,
   pluginOptions: SlidevPluginOptions = {},
   serverOptions: SlidevServerOptions = {},
 ): Promise<PluginOption[]> {
-  return Promise.all([
-    createSlidesLoader(options, serverOptions),
-    createMcpPlugin(options),
-    createMarkdownPlugin(options, pluginOptions),
-    createLayoutWrapperPlugin(options),
-    createContextInjectionPlugin(),
-    createVuePlugin(options, pluginOptions),
-    createSlideImportGuardPlugin(),
-    createHmrPatchPlugin(),
-    createComponentsPlugin(options, pluginOptions),
-    createIconsPlugin(options, pluginOptions),
-    createRemoteAssetsPlugin(options, pluginOptions),
-    createServerRefPlugin(options, pluginOptions),
-    createConfigPlugin(options),
-    createVueCompilerFlagsPlugin(options),
-    createUnocssPlugin(options, pluginOptions),
-    createStaticCopyPlugin(options, pluginOptions),
-    createInspectPlugin(options, pluginOptions),
-    createOptionalDepsPlugin(options, serverOptions),
+  const addonPlugins = await setupVitePlugins(options)
 
-    setupVitePlugins(options),
-  ])
+  return [
+    ...await Promise.all([
+      createSlidesLoader(options, serverOptions),
+      createMcpPlugin(options),
+      createMarkdownPlugin(options, pluginOptions),
+      createLayoutWrapperPlugin(options),
+      createContextInjectionPlugin(),
+      createVuePlugin(options, pluginOptions),
+      createSlideImportGuardPlugin(),
+      createHmrPatchPlugin(),
+      createComponentsPlugin(options, pluginOptions),
+      createIconsPlugin(options, pluginOptions),
+      createRemoteAssetsPlugin(options, pluginOptions),
+      createServerRefPlugin(options, pluginOptions),
+      createConfigPlugin(options),
+      createVueCompilerFlagsPlugin(options),
+      createUnocssPlugin(options, pluginOptions),
+      createStaticCopyPlugin(options, pluginOptions),
+      createInspectPlugin(options, pluginOptions),
+      createOptionalDepsPlugin(options, serverOptions),
+    ]),
+
+    addonPlugins,
+  ]
 }

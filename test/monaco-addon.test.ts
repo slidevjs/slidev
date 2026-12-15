@@ -45,23 +45,36 @@ describe('auto-detected built-in addons integration', () => {
     }
   }
 
-  it('loads zero built-in addons when slides have no Monaco, Mermaid, PlantUML, KaTeX, or TwoSlash usage', async () => {
-    const { options, pluginNames } = await resolveDeck('---\ntheme: none\n---\n\n# Plain Slide\n\n```ts\nconst a = 1\n```\n')
+  it('loads only @slidev/addon-drawing by default and zero built-in addons when drawings are disabled', async () => {
+    const plain = await resolveDeck('---\ntheme: none\n---\n\n# Plain Slide\n\n```ts\nconst a = 1\n```\n')
 
-    expect(options.builtinAddons).toEqual([])
-    expect(options.addonRoots).toEqual([])
-    expect(pluginNames.filter(n => n.includes('monaco') || n.includes('mermaid') || n.includes('twoslash'))).toEqual([])
-    expect(options.utils.indexHtml).not.toContain('mermaid-rendering-container')
-    expect(options.utils.indexHtml).not.toContain('twoslash-container')
-    expect(options.utils.vueCustomElements?.size).toBe(0)
-    expect(options.utils.hmrVirtualModules?.size).toBe(0)
-    expect(options.utils.shikiBundledLangs).toEqual([])
+    expect(plain.options.builtinAddons).toEqual(['drawing'])
+    expect(plain.options.addonRoots.some(r => r.endsWith('addon-drawing'))).toBe(true)
+    expect(plain.pluginNames).toContain('slidev:addon-drawing-config')
+    expect(plain.options.utils.serverRefs?.has('drawings')).toBe(true)
+    expect(plain.pluginNames.filter(n => n.includes('monaco') || n.includes('mermaid') || n.includes('twoslash'))).toEqual([])
+    expect(plain.options.utils.indexHtml).not.toContain('mermaid-rendering-container')
+    expect(plain.options.utils.indexHtml).not.toContain('twoslash-container')
+    expect(plain.options.utils.vueCustomElements?.size).toBe(0)
+    expect(plain.options.utils.hmrVirtualModules?.size).toBe(0)
+    expect(plain.options.utils.shikiBundledLangs).toEqual([])
+
+    const disabled = await resolveDeck('---\ntheme: none\ndrawings:\n  enabled: false\n---\n\n# Plain Slide\n')
+    expect(disabled.options.builtinAddons).toEqual([])
+    expect(disabled.options.addonRoots).toEqual([])
+    expect(disabled.pluginNames.filter(n => n.includes('drawing'))).toEqual([])
+    expect(disabled.options.utils.serverRefs?.size).toBe(0)
+
+    const devOnlyInBuild = await resolveDeck('---\ntheme: none\ndrawings:\n  enabled: dev\n---\n\n# Plain Slide\n', 'build')
+    expect(devOnlyInBuild.options.builtinAddons).toEqual([])
+    expect(devOnlyInBuild.options.addonRoots).toEqual([])
+    expect(devOnlyInBuild.options.utils.serverRefs?.size).toBe(0)
   })
 
   it('auto-activates @slidev/addon-monaco and mounts its Vite plugins when slides use {monaco}', async () => {
     const { options, pluginNames } = await resolveDeck('---\ntheme: none\n---\n\n```ts {monaco}\nconsole.log(1)\n```\n')
 
-    expect(options.builtinAddons).toEqual(['monaco'])
+    expect(options.builtinAddons).toEqual(['monaco', 'drawing'])
     expect(options.addonRoots.some(r => r.endsWith('addon-monaco'))).toBe(true)
     expect(pluginNames).toEqual(expect.arrayContaining([
       'slidev:addon-monaco-config',
@@ -76,7 +89,7 @@ describe('auto-detected built-in addons integration', () => {
   })
 
   it('suppresses @slidev/addon-monaco when monaco: false even if slides contain {monaco}', async () => {
-    const { options, pluginNames } = await resolveDeck('---\ntheme: none\nmonaco: false\n---\n\n```ts {monaco}\nconsole.log(1)\n```\n')
+    const { options, pluginNames } = await resolveDeck('---\ntheme: none\nmonaco: false\ndrawings:\n  enabled: false\n---\n\n```ts {monaco}\nconsole.log(1)\n```\n')
 
     expect(options.builtinAddons).toEqual([])
     expect(options.addonRoots).toEqual([])
@@ -86,7 +99,7 @@ describe('auto-detected built-in addons integration', () => {
   it('auto-activates @slidev/addon-mermaid and injects #mermaid-rendering-container via addon index.html', async () => {
     const { options, pluginNames } = await resolveDeck('---\ntheme: none\n---\n\n```mermaid\ngraph TD\n  A --> B\n```\n')
 
-    expect(options.builtinAddons).toEqual(['mermaid'])
+    expect(options.builtinAddons).toEqual(['mermaid', 'drawing'])
     expect(options.addonRoots.some(r => r.endsWith('addon-mermaid'))).toBe(true)
     expect(pluginNames).toContain('slidev:addon-mermaid-config')
     expect(options.utils.indexHtml).toContain('id="mermaid-rendering-container"')
@@ -95,7 +108,7 @@ describe('auto-detected built-in addons integration', () => {
   it('auto-activates @slidev/addon-plantuml when slides contain a plantuml block', async () => {
     const { options } = await resolveDeck('---\ntheme: none\nplantUmlServer: https://puml.example.com\n---\n\n```plantuml\n@startuml\nAlice -> Bob\n@enduml\n```\n')
 
-    expect(options.builtinAddons).toEqual(['plantuml'])
+    expect(options.builtinAddons).toEqual(['plantuml', 'drawing'])
     expect(options.addonRoots.some(r => r.endsWith('addon-plantuml'))).toBe(true)
 
     const rendered = await plantUmlTransformer({
@@ -112,12 +125,12 @@ describe('auto-detected built-in addons integration', () => {
 
   it('auto-activates @slidev/addon-katex for math syntax (including speaker notes), registers MathML vueCustomElements, and suppresses it when katex: false', async () => {
     const active = await resolveDeck('---\ntheme: none\n---\n\nInline $x^2$ math\n\n<!--\nNote math $y^2$\n-->\n')
-    expect(active.options.builtinAddons).toEqual(['katex'])
+    expect(active.options.builtinAddons).toEqual(['katex', 'drawing'])
     expect(active.options.addonRoots.some(r => r.endsWith('addon-katex'))).toBe(true)
     expect(active.options.utils.vueCustomElements?.has('math')).toBe(true)
     expect(active.options.utils.vueCustomElements?.has('mrow')).toBe(true)
 
-    const disabled = await resolveDeck('---\ntheme: none\nkatex: false\n---\n\nInline $x^2$ math\n')
+    const disabled = await resolveDeck('---\ntheme: none\nkatex: false\ndrawings:\n  enabled: false\n---\n\nInline $x^2$ math\n')
     expect(disabled.options.builtinAddons).toEqual([])
     expect(disabled.options.addonRoots).toEqual([])
     expect(disabled.options.utils.vueCustomElements?.size).toBe(0)
@@ -125,12 +138,12 @@ describe('auto-detected built-in addons integration', () => {
 
   it('auto-activates @slidev/addon-twoslash, injects #twoslash-container, and suppresses it when twoslash: false', async () => {
     const active = await resolveDeck('---\ntheme: none\n---\n\n```ts twoslash\nconst a = 1\n```\n')
-    expect(active.options.builtinAddons).toEqual(['twoslash'])
+    expect(active.options.builtinAddons).toEqual(['twoslash', 'drawing'])
     expect(active.options.addonRoots.some(r => r.endsWith('addon-twoslash'))).toBe(true)
     expect(active.pluginNames).toContain('slidev:addon-twoslash-config')
     expect(active.options.utils.indexHtml).toContain('id="twoslash-container"')
 
-    const disabled = await resolveDeck('---\ntheme: none\ntwoslash: false\n---\n\n```ts twoslash\nconst a = 1\n```\n')
+    const disabled = await resolveDeck('---\ntheme: none\ntwoslash: false\ndrawings:\n  enabled: false\n---\n\n```ts twoslash\nconst a = 1\n```\n')
     expect(disabled.options.builtinAddons).toEqual([])
     expect(disabled.options.addonRoots).toEqual([])
     expect(disabled.pluginNames.filter(n => n.includes('twoslash'))).toEqual([])
@@ -139,14 +152,14 @@ describe('auto-detected built-in addons integration', () => {
 
   it('activates @slidev/addon-pwa only when pwa is enabled and handles missing vite-plugin-pwa in dev', async () => {
     const off = await resolveDeck('---\ntheme: none\n---\n\n# Plain\n')
-    expect(off.options.builtinAddons).toEqual([])
+    expect(off.options.builtinAddons).toEqual(['drawing'])
     expect(off.pluginNames.filter(n => n.includes('pwa'))).toEqual([])
     expect(off.pluginNames).toContain('slidev:optional-deps')
     expect(off.options.utils.optionalDeps?.list()).toEqual([])
 
     // When vite-plugin-pwa is installed, VitePWA plugins are mounted
     const active = await resolveDeck('---\ntheme: none\npwa: true\n---\n\n# Offline Deck\n')
-    expect(active.options.builtinAddons).toEqual(['pwa'])
+    expect(active.options.builtinAddons).toEqual(['pwa', 'drawing'])
     expect(active.options.addonRoots.some(r => r.endsWith('addon-pwa'))).toBe(true)
     expect(active.pluginNames.some(n => n.includes('pwa'))).toBe(true)
 

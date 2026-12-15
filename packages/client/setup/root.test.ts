@@ -79,9 +79,6 @@ vi.mock('../state', () => ({
   get hmrSkipTransition() { return mocks.hmrSkipTransition },
   get syncDirections() { return mocks.syncDirections },
 }))
-vi.mock('../state/drawings', () => ({
-  initDrawingState: vi.fn(),
-}))
 vi.mock('../state/shared', () => ({
   initSharedState: vi.fn(),
   onPatch: (fn: (state: SharedState) => void) => mocks.onPatchImpl(fn),

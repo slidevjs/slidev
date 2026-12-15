@@ -3,7 +3,6 @@ import { useHead } from '@unhead/vue'
 import { useEventListener, useLocalStorage, useMediaQuery, useWindowFocus } from '@vueuse/core'
 import { computed, onMounted, ref, shallowRef, watch, watchEffect } from 'vue'
 import { createClicksContextBase } from '../composables/useClicks'
-import { useDrawings } from '../composables/useDrawings'
 import { useMousePosInSlide } from '../composables/useMousePosInSlide'
 import { useNav } from '../composables/useNav'
 import { useSwipeControls } from '../composables/useSwipeControls'
@@ -12,7 +11,6 @@ import { slidesTitle } from '../env'
 import ClicksSlider from '../internals/ClicksSlider.vue'
 import ContextMenu from '../internals/ContextMenu.vue'
 import CurrentProgressBar from '../internals/CurrentProgressBar.vue'
-import DrawingControls from '../internals/DrawingControls.vue'
 import Goto from '../internals/Goto.vue'
 import IconButton from '../internals/IconButton.vue'
 import LaserPointer from '../internals/LaserPointer.vue'
@@ -30,6 +28,7 @@ import TimerInlined from '../internals/TimerInlined.vue'
 import { onContextMenu } from '../logic/contextMenu'
 import { registerShortcuts } from '../logic/shortcuts'
 import { cursorStyle, decreasePresenterFontSize, increasePresenterFontSize, presenterLayout, presenterNotesFontSize, showEditor, showPresenterCursor } from '../state'
+import { isDrawing } from '../state/drawings'
 import { sharedState } from '../state/shared'
 
 const inFocus = useWindowFocus()
@@ -52,7 +51,6 @@ const {
   slides,
   getPrimaryClicks,
 } = useNav()
-const { isDrawing } = useDrawings()
 
 useHead({ title: `Presenter - ${slidesTitle}` })
 
@@ -430,7 +428,6 @@ onMounted(() => {
         <div flex-auto />
         <TimerInlined />
       </div>
-      <DrawingControls v-if="__SLIDEV_FEATURE_DRAWINGS__" />
     </div>
   </div>
   <Goto />

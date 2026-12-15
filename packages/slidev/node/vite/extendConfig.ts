@@ -43,7 +43,6 @@ const EXCLUDE_GLOBAL = [
   '@vueuse/math',
   '@vueuse/motion',
   '@vueuse/shared',
-  'drauu',
   'floating-vue',
   'fuse.js',
   'shiki',

@@ -7,6 +7,8 @@
     "moduleResolution": "bundler",
     "paths": {
       "vitepress/dist/client/theme-default/components/VPMenuLink.vue": ["./docs/.vitepress/shims/VPMenuLink.ts"],
+      "@slidev/addon-drawing": ["./packages/addon-drawing/node/index.ts"],
+      "@slidev/addon-drawing/*": ["./packages/addon-drawing/*"],
       "@slidev/addon-katex": ["./packages/addon-katex/node/index.ts"],
       "@slidev/addon-katex/*": ["./packages/addon-katex/*"],
       "@slidev/addon-mermaid": ["./packages/addon-mermaid/node/index.ts"],

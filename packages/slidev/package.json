@@ -63,6 +63,7 @@
     "@modelcontextprotocol/server": "catalog:prod",
     "@shikijs/magic-move": "catalog:frontend",
     "@shikijs/markdown-it": "catalog:frontend",
+    "@slidev/addon-drawing": "workspace:*",
     "@slidev/addon-katex": "workspace:*",
     "@slidev/addon-mermaid": "workspace:*",
     "@slidev/addon-monaco": "workspace:*",
