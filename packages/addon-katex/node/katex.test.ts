@@ -1,8 +1,10 @@
+import type { CodeblockTransformContext, ResolvedSlidevOptions } from '@slidev/types'
 import type { KatexOptions } from 'katex'
 import katex from 'katex'
 import MarkdownExit from 'markdown-exit'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { compileTemplate } from 'vue/compiler-sfc'
+import { katexCodeblockTransformer, setupTransformers } from './index'
 import MarkdownItKatex from './katex'
 
 function compileSlideTemplate(html: string) {
@@ -260,5 +262,75 @@ describe('options handling', () => {
     const result = await md.renderAsync('Inline $x^2$ and block:\n\n$$\ny^2\n$$')
     expect(result).toContain('class="katex"')
     expect(result).toContain('katex-display')
+  })
+})
+
+describe('fenced ```katex code blocks and math mode gating', () => {
+  function makeSlidevOptions(math: 'katex' | 'typst' | false, headmatter: Record<string, unknown> = {}) {
+    return {
+      roots: [],
+      setupRoots: [],
+      data: {
+        headmatter,
+        config: { math },
+      },
+      utils: {},
+    } as unknown as ResolvedSlidevOptions
+  }
+
+  function makeCodeblockCtx(info: string, code: string, options: ResolvedSlidevOptions) {
+    return { info, code, options } as CodeblockTransformContext
+  }
+
+  it('renders fenced ```katex blocks with optional line highlighting and options', async () => {
+    const options = makeSlidevOptions('typst')
+
+    const plain = await katexCodeblockTransformer(makeCodeblockCtx('katex', '\\frac{a}{b}', options))
+    expect(plain).toContain('<KaTexBlockWrapper  :ranges=\'[]\'>')
+    expect(plain).toContain('class="katex-display"')
+    expect(compileSlideTemplate(plain!).errors).toEqual([])
+
+    const ranged = await katexCodeblockTransformer(makeCodeblockCtx(
+      'katex {1|2|all} {at: 2}',
+      '\\begin{aligned}\na &= 1 \\\\\nb &= 2\n\\end{aligned}',
+      options,
+    ))
+    expect(ranged).toContain('<KaTexBlockWrapper v-bind="{at: 2}" :ranges=\'["1","2","all"]\'>')
+    expect(ranged).toContain('class="katex-display"')
+    expect(compileSlideTemplate(ranged!).errors).toEqual([])
+
+    // Non-katex fences and katex: false are untouched
+    expect(await katexCodeblockTransformer(makeCodeblockCtx('typst', '$x$', options))).toBeUndefined()
+    expect(await katexCodeblockTransformer(makeCodeblockCtx(
+      'katex',
+      'x^2',
+      makeSlidevOptions('katex', { katex: false }),
+    ))).toBeUndefined()
+  })
+
+  it('escapes HTML and Vue mustaches on invalid fenced ```katex blocks', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const html = await katexCodeblockTransformer(makeCodeblockCtx(
+      'katex',
+      '\\badcmd{a<b {{x}}}',
+      makeSlidevOptions('typst'),
+    ))
+    expect(html).toContain('\\badcmd{a&lt;b &lbrace;&lbrace;x}}}')
+    expect(compileSlideTemplate(html!).errors).toEqual([])
+    expect(warn).toHaveBeenCalledTimes(1)
+  })
+
+  it('skips $...$ and $$...$$ markdown parsing when math is typst or false', async () => {
+    const transformers = await setupTransformers()
+    for (const mode of ['typst', false] as const) {
+      const md = MarkdownExit({ html: true })
+      for (const plugin of transformers.markdown ?? []) {
+        if (plugin)
+          await plugin(md, makeSlidevOptions(mode), { target: 'slide' })
+      }
+      const html = await md.renderAsync('Inline $x^2$\n\n$$\ny^2\n$$')
+      expect(html).not.toContain('class="katex"')
+      expect(html).toContain('$x^2$')
+    }
   })
 })

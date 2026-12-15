@@ -74,6 +74,11 @@ wakeLock: true
 # enable PWA support to precache assets for offline use, can be boolean, 'dev' or 'build'
 # Learn more: https://sli.dev/features/pwa.html
 pwa: false
+# math renderer for $...$ and $$...$$ expressions: 'katex' (default), 'typst', or false
+# Learn more: https://sli.dev/features/typst.html
+math: katex
+# configure Typst prelude/inputs, or set to false to disable typst code block rendering
+typst: null
 # router mode for vue-router, can be "history", "hash", or "memory"
 routerMode: history
 # ignore duplicate forward navigation within this many milliseconds (0 disables it)

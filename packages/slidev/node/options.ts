@@ -120,7 +120,11 @@ export async function resolveOptions(
         : { ...slide, index }))
   }
 
-  const { ids: builtinAddons, roots: builtinAddonRoots } = await resolveBuiltinAddons({
+  const {
+    ids: builtinAddons,
+    roots: builtinAddonRoots,
+    missingOptionalAddons = [],
+  } = await resolveBuiltinAddons({
     config,
     headmatter: loaded.headmatter,
     features: loaded.features,
@@ -186,9 +190,13 @@ export async function resolveOptions(
     setupRoots,
   }
 
+  const utils = await createDataUtils(resolved)
+  for (const missing of missingOptionalAddons)
+    await utils.requestOptionalDependency?.(missing.packageName, missing.purpose)
+
   return {
     ...resolved,
-    utils: await createDataUtils(resolved),
+    utils,
   }
 }
 

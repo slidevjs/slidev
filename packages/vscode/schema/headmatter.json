@@ -501,6 +501,36 @@
           "markdownDescription": "Enable PWA support: a service worker precaches all deck assets on first\nload so a served deck works fully offline afterward. Heavy; opt-in.",
           "default": false
         },
+        "math": {
+          "type": [
+            "string",
+            "boolean"
+          ],
+          "enum": [
+            "katex",
+            "typst",
+            false
+          ],
+          "description": "Math renderer for `$...$` and `$$...$$` expressions.\n\n- `'katex'` (default): LaTeX math rendered with KaTeX (`@slidev/addon-katex`)\n- `'typst'`: Typst math rendered with `@slidev/addon-typst`\n- `false`: disable math rendering",
+          "markdownDescription": "Math renderer for `$...$` and `$$...$$` expressions.\n\n- `'katex'` (default): LaTeX math rendered with KaTeX (`@slidev/addon-katex`)\n- `'typst'`: Typst math rendered with `@slidev/addon-typst`\n- `false`: disable math rendering",
+          "default": "katex"
+        },
+        "typst": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/TypstConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Configure Typst rendering for ```` ```typst ```` code blocks and Typst math, or set to `false` to disable automatic ```` ```typst ```` code block rendering.",
+          "markdownDescription": "Configure Typst rendering for ```` ```typst ```` code blocks and Typst math,\nor set to `false` to disable automatic ```` ```typst ```` code block rendering.",
+          "default": null
+        },
         "exportFilename": {
           "type": [
             "string",
@@ -879,6 +909,21 @@
           "description": "Monospace fonts, for code blocks and etc.",
           "markdownDescription": "Monospace fonts, for code blocks and etc."
         },
+        "math": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
+          "description": "Math fonts, for browser-rendered MathML. Excluded from webfont provider requests by default.",
+          "markdownDescription": "Math fonts, for browser-rendered MathML.\nExcluded from webfont provider requests by default."
+        },
         "body": {
           "type": "string",
           "enum": [
@@ -1012,6 +1057,24 @@
           "description": "Sync drawing for all instances",
           "markdownDescription": "Sync drawing for all instances",
           "default": true
+        }
+      }
+    },
+    "TypstConfig": {
+      "type": "object",
+      "properties": {
+        "prelude": {
+          "type": "string",
+          "description": "Typst code prepended before every compiled Typst block or math expression.",
+          "markdownDescription": "Typst code prepended before every compiled Typst block or math expression."
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Key-value inputs passed to Typst via `sys.inputs`.",
+          "markdownDescription": "Key-value inputs passed to Typst via `sys.inputs`."
         }
       }
     },

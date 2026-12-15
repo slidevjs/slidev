@@ -28,8 +28,8 @@ jobs:
           './packages/addon-katex' './packages/addon-mermaid'
           './packages/addon-monaco' './packages/addon-plantuml'
           './packages/addon-pwa' './packages/addon-twoslash'
-          './packages/create-app' './packages/client' './packages/create-theme'
-          './packages/export' './packages/parser' './packages/slidev'
-          './packages/types' --pnpm
+          './packages/addon-typst' './packages/create-app' './packages/client'
+          './packages/create-theme' './packages/export' './packages/parser'
+          './packages/slidev' './packages/types' --pnpm
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

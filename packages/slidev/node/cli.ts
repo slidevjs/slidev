@@ -27,6 +27,8 @@ const CONFIG_RESTART_FIELDS: (keyof SlidevConfig)[] = [
   'drawings',
   'monaco',
   'pwa',
+  'math',
+  'typst',
   'twoslash',
   'routerMode',
   'fonts',

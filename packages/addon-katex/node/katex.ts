@@ -28,6 +28,44 @@ function escapeVueInCode(md: string) {
   return md.replace(/\{\{/g, '&lbrace;&lbrace;')
 }
 
+function defaultEscapeHtml(text: string) {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+export function renderKatexString(
+  latex: string,
+  displayMode: boolean,
+  katexOptions: KatexOptions = {},
+  escapeHtml = defaultEscapeHtml,
+) {
+  try {
+    return escapeVueInCode(katex.renderToString(latex, { ...katexOptions, displayMode }))
+  }
+  catch (error) {
+    if (katexOptions.throwOnError !== false)
+      console.warn(error)
+    return escapeVueInCode(escapeHtml(latex))
+  }
+}
+
+export function renderKatexBlock(
+  latex: string,
+  info = '',
+  katexOptions: KatexOptions = {},
+  escapeHtml = defaultEscapeHtml,
+) {
+  const [, rangeStr, options] = RE_KATEX_BLOCK_INFO.exec(info.trim()) || []
+  const ranges = normalizeRangeStr(rangeStr)
+  const optionsProp = options
+    ? `v-bind="${options}"`
+    : ''
+  return `<KaTexBlockWrapper ${optionsProp} :ranges='${JSON.stringify(ranges)}'><p>${renderKatexString(latex, true, katexOptions, escapeHtml)}</p></KaTexBlockWrapper>\n`
+}
+
 // Test if potential opening or closing delimiter
 // Assumes that there is a "$" at state.src[pos]
 function isValidDelim(state: any, pos: number) {
@@ -228,30 +266,13 @@ const math_block: RuleBlock = function (state, start, end, silent) {
 export default function MarkdownItKatex(md: MarkdownExit, options: KatexOptions = {}) {
   const katexOptions = options ?? {}
 
-  // set KaTeX as the renderer for markdown-it-simplemath
-  const renderKatex = function (latex: string, displayMode: boolean) {
-    try {
-      return escapeVueInCode(katex.renderToString(latex, { ...katexOptions, displayMode }))
-    }
-    catch (error) {
-      if (katexOptions.throwOnError !== false)
-        console.warn(error)
-      return escapeVueInCode(md.utils.escapeHtml(latex))
-    }
-  }
-
   const inlineRenderer = function (tokens: any, idx: number) {
-    return renderKatex(tokens[idx].content, false)
+    return renderKatexString(tokens[idx].content, false, katexOptions, md.utils.escapeHtml)
   }
 
   const blockRenderer = function (tokens: Token[], idx: number) {
     const token = tokens[idx]
-    const [, rangeStr, options] = RE_KATEX_BLOCK_INFO.exec(token.info) || []
-    const ranges = normalizeRangeStr(rangeStr)
-    const optionsProp = options
-      ? `v-bind="${options}"`
-      : ''
-    return `<KaTexBlockWrapper ${optionsProp} :ranges='${JSON.stringify(ranges)}'><p>${renderKatex(tokens[idx].content, true)}</p></KaTexBlockWrapper>\n`
+    return renderKatexBlock(token.content, token.info, katexOptions, md.utils.escapeHtml)
   }
 
   md.inline.ruler.after('escape', 'math_inline', math_inline)

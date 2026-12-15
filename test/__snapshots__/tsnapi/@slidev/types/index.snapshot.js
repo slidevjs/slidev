@@ -21,6 +21,7 @@ export var defineRoutesSetup /* const */
 export var defineShikiSetup /* const */
 export var defineShortcutsSetup /* const */
 export var defineTransformersSetup /* const */
+export var defineTypstSetup /* const */
 export var defineUnoSetup /* const */
 export var defineVitePluginsSetup /* const */
 // #endregion

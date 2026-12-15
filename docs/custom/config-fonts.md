@@ -13,6 +13,8 @@ fonts:
   serif: Robot Slab
   # for code blocks, inline code, etc.
   mono: Fira Code
+  # for browser-rendered MathML (excluded from webfont requests)
+  math: STIX Two Math
 ---
 ```
 

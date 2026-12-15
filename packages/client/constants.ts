@@ -88,6 +88,8 @@ export const HEADMATTER_FIELDS = [
   'contextMenu',
   'wakeLock',
   'pwa',
+  'math',
+  'typst',
   'seoMeta',
   'notesAutoRuby',
   'magicMoveDuration',
