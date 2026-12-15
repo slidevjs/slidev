@@ -131,6 +131,17 @@ export interface OptionalDepsManager {
   setOnInstalled: (handler: ((packageName: string) => void) | undefined) => void
 }
 
+export interface ServerRefEntry<T = any> {
+  /**
+   * Initial value (or async loader) for this server-ref key.
+   */
+  initial: T | (() => T | Promise<T>)
+  /**
+   * Called whenever a client updates this server-ref key.
+   */
+  onChanged?: (data: T, patch: any, timestamp: number) => void | Promise<void>
+}
+
 export interface ResolvedSlidevUtils {
   shiki: ShorthandsBundle<string, string>
   shikiOptions: MarkdownItShikiOptions & CodeOptionsThemes
@@ -160,6 +171,10 @@ export interface ResolvedSlidevUtils {
    * Addon virtual module IDs preserved during slide markdown HMR updates in `slidev:loader`.
    */
   hmrVirtualModules?: Set<string>
+  /**
+   * Extra server-ref entries registered by addons for `vite-plugin-vue-server-ref`.
+   */
+  serverRefs?: Map<string, ServerRefEntry>
   /**
    * Build Vite `optimizeDeps` and global-install `resolve.alias` config for an addon's dependencies.
    */

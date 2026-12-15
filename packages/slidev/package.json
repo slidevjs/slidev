@@ -112,6 +112,7 @@
     "@iconify-json/svg-spinners": "catalog:icons",
     "@shikijs/magic-move": "catalog:frontend",
     "@shikijs/markdown-it": "catalog:frontend",
+    "@slidev/addon-drawing": "workspace:*",
     "@slidev/addon-plantuml": "workspace:*",
     "@slidev/addon-pwa": "workspace:*",
     "@slidev/client": "workspace:*",

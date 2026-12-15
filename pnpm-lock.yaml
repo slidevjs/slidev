@@ -1036,6 +1036,37 @@ importers:
         specifier: catalog:frontend
         version: 3.5.47(typescript@6.0.3)
 
+  packages/addon-drawing:
+    dependencies:
+      '@slidev/types':
+        specifier: workspace:*
+        version: link:../types
+      '@vueuse/core':
+        specifier: catalog:frontend
+        version: 15.1.0(vue@3.5.47(typescript@6.0.3))
+      '@vueuse/math':
+        specifier: catalog:frontend
+        version: 15.1.0(vue@3.5.47(typescript@6.0.3))
+      drauu:
+        specifier: catalog:frontend
+        version: 1.0.0
+      fast-glob:
+        specifier: catalog:prod
+        version: 3.3.3
+      floating-vue:
+        specifier: catalog:frontend
+        version: 5.4.0(@nuxt/kit@3.21.11)(vue@3.5.47(typescript@6.0.3))
+      pathe:
+        specifier: catalog:prod
+        version: 2.0.3
+      vue:
+        specifier: catalog:frontend
+        version: 3.5.47(typescript@6.0.3)
+    devDependencies:
+      vite:
+        specifier: catalog:prod
+        version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1)
+
   packages/addon-katex:
     dependencies:
       '@slidev/parser':
@@ -1289,9 +1320,6 @@ importers:
       ansis:
         specifier: catalog:prod
         version: 4.5.0
-      drauu:
-        specifier: catalog:frontend
-        version: 1.0.0
       file-saver:
         specifier: catalog:frontend
         version: 2.0.5
@@ -1460,6 +1488,9 @@ importers:
       '@shikijs/markdown-it':
         specifier: catalog:frontend
         version: 4.6.1
+      '@slidev/addon-drawing':
+        specifier: workspace:*
+        version: link:../addon-drawing
       '@slidev/addon-plantuml':
         specifier: workspace:*
         version: link:../addon-plantuml

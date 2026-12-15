@@ -12,6 +12,7 @@ relates:
   - features/typst
   - features/twoslash
   - features/pwa
+  - features/drawing
 tags: [addon, build]
 description: |
   Auto-detected official addons and interactive installation for optional peer dependencies.
@@ -36,6 +37,7 @@ To keep `@slidev/cli` fast and lightweight to install, heavyweight and optional 
 | `@slidev/addon-pwa`           | `pwa`           | Bundled (thin) | `pwa: true`, `pwa: 'dev'`, or `pwa: 'build'` in headmatter _(requires optional `vite-plugin-pwa`)_                                      | `pwa: false` (default)         |
 | `@slidev/addon-anime`         | `anime`         | Optional peer  | `v-anime` directive or `@slidev/addon-anime` imports in slides                                                                          | —                              |
 | `@slidev/addon-vueuse-motion` | `vueuse-motion` | Optional peer  | `v-motion` directive in slides (soft-deprecated compatibility addon)                                                                    | —                              |
+| `@slidev/addon-drawing`       | `drawing`       | Bundled        | Enabled by default (`drawings.enabled: true` / `'dev'` / `'build'`, or `drawings.persist` set)                                          | `drawings.enabled: false`      |
 
 You can also list any built-in addon explicitly in `addons` (by short ID or full package name) to force activation:
 

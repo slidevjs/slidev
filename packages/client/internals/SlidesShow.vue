@@ -2,7 +2,7 @@
 import type { SlideRoute } from '@slidev/types'
 import { resolveSlideExport } from '@slidev/parser/utils'
 import { recomputeAllPoppers } from 'floating-vue'
-import { computed, shallowRef, TransitionGroup, watchEffect } from 'vue'
+import { computed, TransitionGroup, watchEffect } from 'vue'
 import { GlobalBottom, GlobalTop } from '#slidev/global-layers'
 import { createFixedClicks } from '../composables/useClicks'
 import { useNav } from '../composables/useNav'
@@ -55,10 +55,6 @@ watchEffect((onCleanup) => {
 usePreloadImages(currentSlideRoute, prevRoute, nextRoute, slides)
 
 const hasViewTransition = useViewTransition()
-
-const DrawingLayer = shallowRef<any>()
-if (__SLIDEV_FEATURE_DRAWINGS__ || __SLIDEV_FEATURE_DRAWINGS_PERSIST__)
-  import('./DrawingLayer.vue').then(v => DrawingLayer.value = v.default)
 
 const loadedRoutes = computed(() => isPrintMode.value
   ? printRange.value.map(no => slides.value[no - 1])
@@ -114,10 +110,6 @@ function onAfterLeave() {
 
   <!-- Global Top -->
   <GlobalTop />
-
-  <template v-if="(__SLIDEV_FEATURE_DRAWINGS__ || __SLIDEV_FEATURE_DRAWINGS_PERSIST__) && DrawingLayer">
-    <DrawingLayer />
-  </template>
 </template>
 
 <style scoped>

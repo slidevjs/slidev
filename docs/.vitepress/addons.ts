@@ -111,6 +111,18 @@ export const official: AddonInfo[] = [
     },
     repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-vueuse-motion',
   },
+  {
+    id: '@slidev/addon-drawing',
+    name: 'Drawing',
+    description: 'Draw and annotate slides in real time with SVG persistence, powered by drauu.',
+    tags: ['Tool', 'Drawing'],
+    link: '/features/drawing',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-drawing',
+  },
 ]
 
 // Please add your addon to the end of the list.

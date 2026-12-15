@@ -121,15 +121,45 @@ async function setup(options: SetupOptions = {}) {
     },
   }))
 
-  vi.doMock('../env', () => ({
-    configs: {
-      drawings: {
-        enabled: featureDrawings,
-        persist: false,
-        presenterOnly,
-        syncAll,
-      },
+  const navMock = {
+    currentSlideNo,
+    isPresenter: isPresenterRef,
+    isEmbedded: isEmbeddedRef,
+    isPrintMode: isPrintModeRef,
+    go: vi.fn(),
+    goFirst: vi.fn(),
+    goLast: vi.fn(),
+    next: vi.fn(),
+    nextSlide: vi.fn(),
+    prev: vi.fn(),
+    prevSlide: vi.fn(),
+    goLeft: vi.fn(),
+    goRight: vi.fn(),
+    goUp: vi.fn(),
+    goDown: vi.fn(),
+    hasGrid: ref(false),
+  }
+
+  const configsMock = {
+    drawings: {
+      enabled: featureDrawings,
+      persist: false,
+      presenterOnly,
+      syncAll,
     },
+  }
+
+  vi.doMock('@slidev/client', () => ({
+    configs: configsMock,
+    slidesTitle: 'Test Deck',
+    useNav: () => navMock,
+    useSlideContext: () => ({
+      $scale: ref(1),
+    }),
+  }))
+
+  vi.doMock('../../client/env', () => ({
+    configs: configsMock,
   }))
 
   const magicKeys = {
@@ -147,67 +177,39 @@ async function setup(options: SetupOptions = {}) {
     '`': ref(false),
   }
 
-  vi.doMock('../state', () => ({
+  const stateMock = {
     activeDragElement: ref(null),
     isInputting: isInputtingRef,
     magicKeys,
     showGotoDialog: ref(false),
     showOverview: ref(false),
     toggleOverview: vi.fn(),
-  }))
+  }
 
-  vi.doMock('../state/drawings', () => ({
+  vi.doMock('@slidev/client/state/index.ts', () => stateMock)
+  vi.doMock('../../client/state', () => stateMock)
+
+  vi.doMock('../client/state', () => ({
     drawingState,
+    initDrawingState: vi.fn(),
+    onDrawingUpdate: vi.fn(),
     onPatchDrawingState: vi.fn(),
     patchDrawingState,
   }))
 
-  vi.doMock('./useNav', () => ({
-    useNav: () => ({
-      currentSlideNo,
-      isPresenter: isPresenterRef,
-      isEmbedded: isEmbeddedRef,
-      isPrintMode: isPrintModeRef,
-      go: vi.fn(),
-      goFirst: vi.fn(),
-      goLast: vi.fn(),
-      next: vi.fn(),
-      nextSlide: vi.fn(),
-      prev: vi.fn(),
-      prevSlide: vi.fn(),
-      goLeft: vi.fn(),
-      goRight: vi.fn(),
-      goUp: vi.fn(),
-      goDown: vi.fn(),
-      hasGrid: ref(false),
-    }),
+  vi.doMock('../../client/composables/useNav', () => ({
+    useNav: () => navMock,
   }))
 
-  vi.doMock('../context', () => ({
-    useSlideContext: () => ({
-      $scale: ref(1),
-    }),
-  }))
-
-  let capturedContext: NavOperations | undefined
-  vi.doMock('#slidev/setups/shortcuts', () => ({
-    default: [
-      (ctx: NavOperations, shortcuts: ShortcutOptions[]) => {
-        capturedContext = ctx
-        return shortcuts
-      },
-    ],
-  }))
-
-  vi.doMock('../logic/dark', () => ({
+  vi.doMock('../../client/logic/dark', () => ({
     toggleDark: vi.fn(),
   }))
 
-  vi.doMock('../utils', () => ({
+  vi.doMock('../../client/utils', () => ({
     downloadPDF: vi.fn(),
   }))
 
-  vi.doMock('../logic/overview', () => ({
+  vi.doMock('../../client/logic/overview', () => ({
     currentOverviewPage: ref(1),
     downOverviewPage: vi.fn(),
     nextOverviewPage: vi.fn(),
@@ -215,9 +217,26 @@ async function setup(options: SetupOptions = {}) {
     upOverviewPage: vi.fn(),
   }))
 
-  const { useDrawings } = await import('./useDrawings')
-  const { default: DrawingLayer } = await import('../internals/DrawingLayer.vue')
-  const { default: setupShortcuts } = await import('../setup/shortcuts')
+  const { default: setupAddonRoot } = await import('../setup/root')
+  const { default: setupAddonShortcuts } = await import('../setup/shortcuts')
+
+  let capturedContext: NavOperations | undefined
+  vi.doMock('#slidev/setups/shortcuts', () => ({
+    default: [
+      setupAddonShortcuts,
+      (ctx: NavOperations, shortcuts: ShortcutOptions[]) => {
+        capturedContext = ctx
+        return shortcuts
+      },
+    ],
+  }))
+
+  const { useDrawings } = await import('../client/useDrawings')
+  const { default: DrawingLayer } = await import('../client/DrawingLayer.vue')
+  const { default: setupShortcuts } = await import('../../client/setup/shortcuts')
+
+  // Register the addon provider with @slidev/client (just like app boot does)
+  await setupAddonRoot()
 
   const scope = effectScope()
   const drawings = scope.run(() => useDrawings())!

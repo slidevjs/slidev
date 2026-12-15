@@ -90,6 +90,8 @@ if (__SLIDEV_FEATURE_DRAWINGS__) setupDrawings()
       '/project/node_modules/@slidev/client/setup/main.ts',
       '/project/node_modules/@slidev/cli/node_modules/@slidev/client/App.vue',
       '/project/node_modules/.pnpm/@slidev+client@53.2.0/node_modules/@slidev/client/App.vue',
+      '/project/node_modules/@slidev/addon-drawing/client/useDrawings.ts',
+      '/project/node_modules/.pnpm/@slidev+addon-drawing@53.4.0/node_modules/@slidev/addon-drawing/client/state.ts',
     ])
       expect(transformCode(DEFINE, code, id), id).toBe(expected)
   })
