@@ -802,6 +802,11 @@ cli.command(
       type: 'number',
       describe: 'wait for the specified ms before exporting',
     })
+    .option('tagged', {
+      default: true,
+      type: 'boolean',
+      describe: 'generate tagged (accessible) PDF (use --no-tagged to disable)',
+    })
     .strict()
     .help(),
   async ({
@@ -810,6 +815,7 @@ cli.command(
     output,
     timeout,
     wait,
+    tagged,
   }) => {
     const [
       ,
@@ -849,6 +855,7 @@ cli.command(
             : `${path.basename(entryFile, '.md')}-export-notes`),
           timeout,
           wait,
+          tagged,
           userRoot: options.userRoot,
           userWorkspaceRoot: options.userWorkspaceRoot,
         })
@@ -947,7 +954,7 @@ function exportOptions<T>(args: Argv<T>) {
     })
     .option('per-slide', {
       type: 'boolean',
-      describe: 'slide slides slide by slide. Works better with global components, but will break cross slide links and TOC in PDF',
+      describe: 'render slides slide by slide. Works better with global components, but will break cross slide links, TOC, and PDF tags in PDF',
     })
     .option('scale', {
       type: 'number',
@@ -956,6 +963,10 @@ function exportOptions<T>(args: Argv<T>) {
     .option('omit-background', {
       type: 'boolean',
       describe: 'export png pages without the default browser background',
+    })
+    .option('tagged', {
+      type: 'boolean',
+      describe: 'generate tagged (accessible) PDF (use --no-tagged to disable)',
     })
 }
 

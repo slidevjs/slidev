@@ -75,6 +75,8 @@ $ slidev export
 
 By default, the PDF will be placed at `./slides-export.pdf`.
 
+Slidev generates **tagged (accessible) PDFs** by default, preserving semantic structure such as headings, lists, links, and image `alt` text for screen readers. Pass `--no-tagged` if you want to disable PDF tagging (for example, to produce a slightly smaller untagged PDF). Note that `--per-slide` does not preserve PDF accessibility tags when merging per-slide pages.
+
 ### PPTX
 
 Slidev can also export your slides as a PPTX file:
@@ -131,7 +133,7 @@ To print your presenter notes separately from the slides, use [`slidev export-no
 $ slidev export-notes
 ```
 
-By default, this creates `./slides-export-notes.pdf`. The PDF includes the notes, slide titles, and slide numbers for slides with notes. Slides without notes and slide previews are not included.
+By default, this creates `./slides-export-notes.pdf` as a tagged (accessible) PDF. The PDF includes the notes, slide titles, and slide numbers for slides with notes. Slides without notes and slide previews are not included. Pass `--no-tagged` to disable PDF tagging.
 
 To use a different entry file or output filename:
 

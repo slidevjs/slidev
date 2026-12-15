@@ -1,4 +1,4 @@
-import type { SlideInfo } from '@slidev/types'
+import type { ResolvedSlidevOptions, SlideInfo } from '@slidev/types'
 import { Buffer } from 'node:buffer'
 import fs from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -19,6 +19,7 @@ const state = {
   pptxAddedSlides: 0,
   pptxAddedNotes: [] as string[],
   outlineReceived: '' as string,
+  pdfCalls: [] as { path?: string, tagged?: boolean }[],
 }
 
 async function createMinimalPdfBytes(pageCount = 1) {
@@ -113,7 +114,8 @@ vi.mock('playwright-chromium', () => {
             waitForTimeout: async () => {},
             frames: () => [],
             locator: (selector: string) => makeLocator(selector),
-            pdf: async (opts?: { path?: string }) => {
+            pdf: async (opts?: { path?: string, tagged?: boolean }) => {
+              state.pdfCalls.push(opts ?? {})
               const bytes = await createMinimalPdfBytes(Math.max(1, state.printContainerIds.length || 1))
               if (opts?.path)
                 await fs.writeFile(opts.path, bytes)
@@ -128,7 +130,7 @@ vi.mock('playwright-chromium', () => {
   }
 })
 
-const { exportSlides } = await import('./index')
+const { exportNotes, exportSlides, getExportOptions } = await import('./index')
 
 const tempRoots: string[] = []
 
@@ -139,6 +141,7 @@ afterEach(async () => {
   state.pptxAddedSlides = 0
   state.pptxAddedNotes = []
   state.outlineReceived = ''
+  state.pdfCalls = []
   await Promise.all(tempRoots.splice(0).map(root => fs.rm(root, { recursive: true, force: true })))
 })
 
@@ -332,5 +335,105 @@ describe('exportSlides with export frontmatter option', () => {
     })
 
     expect(await fs.readdir(pngDir)).toEqual(['3.png'])
+  })
+})
+
+describe('tagged PDF export option', () => {
+  it('passes tagged: true by default and tagged: false when opted out for one-piece PDF', async () => {
+    const dir = await makeTempDir()
+    const slides = makeSlides()
+    state.printContainerIds = ['1']
+
+    await exportSlides({
+      output: join(dir, 'default.pdf'),
+      format: 'pdf',
+      slides,
+      total: slides.length,
+      waitUntil: undefined,
+    })
+    expect(state.pdfCalls).toHaveLength(1)
+    expect(state.pdfCalls[0].tagged).toBe(true)
+
+    state.pdfCalls = []
+    await exportSlides({
+      output: join(dir, 'untagged.pdf'),
+      format: 'pdf',
+      tagged: false,
+      slides,
+      total: slides.length,
+      waitUntil: undefined,
+    })
+    expect(state.pdfCalls).toHaveLength(1)
+    expect(state.pdfCalls[0].tagged).toBe(false)
+  })
+
+  it('passes tagged option to page.pdf in per-slide PDF export', async () => {
+    const dir = await makeTempDir()
+    const slides = makeSlides().slice(0, 1)
+
+    await exportSlides({
+      output: join(dir, 'per-slide-default.pdf'),
+      format: 'pdf',
+      perSlide: true,
+      slides,
+      total: slides.length,
+      waitUntil: undefined,
+    })
+    expect(state.pdfCalls).toHaveLength(1)
+    expect(state.pdfCalls[0].tagged).toBe(true)
+
+    state.pdfCalls = []
+    await exportSlides({
+      output: join(dir, 'per-slide-untagged.pdf'),
+      format: 'pdf',
+      perSlide: true,
+      tagged: false,
+      slides,
+      total: slides.length,
+      waitUntil: undefined,
+    })
+    expect(state.pdfCalls).toHaveLength(1)
+    expect(state.pdfCalls[0].tagged).toBe(false)
+  })
+
+  it('passes tagged: true by default and tagged: false when opted out for exportNotes', async () => {
+    const dir = await makeTempDir()
+
+    await exportNotes({
+      output: join(dir, 'notes-default.pdf'),
+    })
+    expect(state.pdfCalls).toHaveLength(1)
+    expect(state.pdfCalls[0].tagged).toBe(true)
+
+    state.pdfCalls = []
+    await exportNotes({
+      output: join(dir, 'notes-untagged.pdf'),
+      tagged: false,
+    })
+    expect(state.pdfCalls).toHaveLength(1)
+    expect(state.pdfCalls[0].tagged).toBe(false)
+  })
+
+  it('resolves tagged default and CLI/headmatter precedence in getExportOptions', () => {
+    const makeResolvedOptions = (exportConfig: Record<string, any> = {}) => ({
+      userRoot: '/tmp',
+      userWorkspaceRoot: '/tmp',
+      data: {
+        slides: [],
+        headmatter: {},
+        config: {
+          export: exportConfig,
+          colorSchema: 'auto',
+          routerMode: 'history',
+          canvasWidth: 980,
+          aspectRatio: 16 / 9,
+        },
+      },
+    }) as unknown as ResolvedSlidevOptions
+
+    expect(getExportOptions({ entry: 'slides.md' }, makeResolvedOptions()).tagged).toBe(true)
+    expect(getExportOptions({ entry: 'slides.md', tagged: false }, makeResolvedOptions()).tagged).toBe(false)
+    expect(getExportOptions({ entry: 'slides.md' }, makeResolvedOptions({ tagged: false })).tagged).toBe(false)
+    expect(getExportOptions({ entry: 'slides.md', tagged: true }, makeResolvedOptions({ tagged: false })).tagged).toBe(true)
   })
 })
