@@ -127,6 +127,7 @@ Basic Markdown and HTML are also supported in notes and will be rendered.
 
 <SeeAlso :links="[
   'features/click-marker',
+  'features/notes-rendered-source',
 ]" />
 
 ## Code Blocks {#code-block}

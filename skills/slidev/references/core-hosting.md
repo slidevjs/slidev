@@ -22,6 +22,8 @@ slidev build --base /talks/my-talk/    # Custom base path
 slidev build --out public              # Custom output dir
 slidev build --download                # Include PDF
 slidev build --without-notes           # Exclude notes
+slidev build --serve                   # Build and preview locally
+slidev preview                         # Preview existing build
 ```
 
 ### Multiple Presentations
@@ -132,10 +134,15 @@ For subdirectory deployment:
 ```bash
 # Build
 slidev build --base /my-slides/
+```
 
-# Or in headmatter
+Use `${BASE_URL}` in frontmatter or headmatter to resolve files from `public/` against `--base`:
+
+```yaml
 ---
-base: /my-slides/
+background: ${BASE_URL}/cover.jpg
+image:
+  src: ${BASE_URL}/hero.png
 ---
 ```
 

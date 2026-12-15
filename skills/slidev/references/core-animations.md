@@ -87,14 +87,29 @@ Show with previous element:
 
 ### v-switch
 
-Conditional rendering by click:
+Conditional rendering by click (use `#N-` for an open-ended range that stays visible through later clicks):
 
 ```md
 <v-switch>
   <template #1>First state</template>
   <template #2>Second state</template>
-  <template #3>Third state</template>
+  <template #3->Stays visible until slide advances</template>
 </v-switch>
+```
+
+### Collapse Hidden Elements (`v-click.display-none`)
+
+Collapse hidden elements with `display: none` while keeping them mounted in the DOM (preserving state and animation presets):
+
+```md
+<p v-click.display-none>Inserted on click</p>
+<v-click display-none>Inserted on click</v-click>
+<v-clicks display-none>
+
+- Item 1
+- Item 2
+
+</v-clicks>
 ```
 
 ## Custom Click Count

@@ -263,6 +263,10 @@ Here is a basic example that covers all backgrounds in the application:
 }
 ```
 
+## Programmatic Export (`@slidev/export`) {#programmatic}
+
+The CLI export engine is published as a standalone package, [`@slidev/export`](https://www.npmjs.com/package/@slidev/export), with `playwright-chromium` as an optional peer dependency. It exports `exportSlides`, `exportNotes`, and `getExportOptions` if you want to invoke Slidev's PDF, PNG, PPTX, Editable PPTX, or Markdown exporter from custom Node scripts.
+
 ## Troubleshooting
 
 ### Missing Content or Animation not Finished

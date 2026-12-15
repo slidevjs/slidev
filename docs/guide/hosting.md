@@ -14,7 +14,23 @@ You can build the slides into a static [Single-page application (SPA)](https://d
 $ slidev build
 ```
 
-By default, the generated files are placed in the `dist` folder. You can test the built version of you slides by running: `npx vite preview` or any other static server.
+By default, the generated files are placed in the `dist` folder.
+
+### Preview Locally {#preview}
+
+You can preview the built output locally with [`slidev preview`](/builtin/cli#preview):
+
+```bash
+$ slidev preview
+```
+
+Or build and start the preview server in one step:
+
+```bash
+$ slidev build --serve
+```
+
+`slidev preview` automatically infers `--base` from the built `index.html` when omitted and serves SPA fallbacks for direct slide routes (such as `/2` or `/presenter/1`). Pass `--out`, `--port`, `--open`, or `--remote` as needed. Note that `--serve` is supported for single-entry builds only.
 
 ### Base Path {#base}
 

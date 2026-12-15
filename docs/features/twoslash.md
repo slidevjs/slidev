@@ -2,6 +2,7 @@
 depends:
   - guide/syntax#code-block
 relates:
+  - features/builtin-addons
   - TwoSlash: https://twoslash.netlify.app/
 since: v0.46.0
 tags: [codeblock]

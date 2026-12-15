@@ -39,7 +39,7 @@ Pattern: `./layouts/*.{vue,js,ts,jsx,tsx}`
 
 Pattern: `./public/*`
 
-Assets in this directory will be served at root path `/` during dev, and copied to the root of the dist directory as-is. Read more about [Assets Handling](../guide/faq#assets-handling).
+Assets in this directory will be served at root path `/` during dev, and copied to the root of the dist directory as-is. When referencing `public/` files inside frontmatter or headmatter under a custom `--base` path, prefix them with `${BASE_URL}` (see [Base Path](../guide/hosting#base)). Read more about [Assets Handling](../guide/faq#assets-handling).
 
 ## Style
 

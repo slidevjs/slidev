@@ -1,5 +1,6 @@
 ---
 relates:
+  - custom/config-unocss#custom-icon-collections
   - Iconify: https://iconify.design/
   - Icones: https://icones.js.org/
   - unplugin-icons: https://github.com/antfu/unplugin-icons
@@ -64,3 +65,7 @@ You can style the icons just like other HTML elements. For example:
 <uim-rocket />
 <uim-rocket class="text-3xl text-red-400 mx-2" />
 <uim-rocket class="text-3xl text-orange-400 animate-ping ml-2" />
+
+### Custom Icon Collections
+
+To register custom SVG icon collections (such as brand logos or local SVGs) via `@unocss/preset-icons` in `uno.config.ts`, see [Custom Icon Collections](/custom/config-unocss#custom-icon-collections).
