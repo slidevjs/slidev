@@ -131,17 +131,17 @@ image: https://cover.sli.dev
 
 Use code snippets and get automatic highlighting, and even types hover![^1]
 
-```ts {all|5|7|7-8|10|all} twoslash
-// TwoSlash enables TypeScript hover information
-// and errors in markdown code blocks
-// More at https://shiki.style/packages/twoslash
+```ts {all|5|7|7-8|10|all}
+// Highlight specific lines per click
+// Add @slidev/addon-twoslash for TypeScript type hovers
+// More at https://sli.dev/features/twoslash
 
 import { computed, ref } from 'vue'
 
 const count = ref(0)
 const doubled = computed(() => count.value * 2)
 
-doubled.value = 2
+console.log(doubled.value)
 ```
 
 <arrow v-click="[4, 5]" x1="350" y1="310" x2="195" y2="334" color="#953" width="2" arrowSize="1" />
@@ -239,18 +239,16 @@ Read more about [How to use a theme](https://sli.dev/guide/theme-addon#use-theme
 check out the [Awesome Themes Gallery](https://sli.dev/resources/theme-gallery).
 
 ---
-preload: false
----
 
 # Animations
 
-Animations are powered by [@vueuse/motion](https://motion.vueuse.org/).
+Animations are powered by [Anime.js v4](https://animejs.com/) via `@slidev/addon-anime` and the `v-anime` directive.
 
 ```html
 <div
-  v-motion
-  :initial="{ x: -80 }"
-  :enter="{ x: 0 }">
+  v-anime
+  :initial="{ x: -80, opacity: 0 }"
+  :enter="{ x: 0, opacity: 1, duration: 600, ease: 'outBack' }">
   Slidev
 </div>
 ```
@@ -258,24 +256,24 @@ Animations are powered by [@vueuse/motion](https://motion.vueuse.org/).
 <div class="w-60 relative mt-6">
   <div class="relative w-40 h-40">
     <img
-      v-motion
-      :initial="{ x: 800, y: -100, scale: 1.5, rotate: -50 }"
+      v-anime
+      :initial="{ x: 300, y: -60, scale: 1.4, rotate: -40, opacity: 0 }"
       :enter="final"
       class="absolute top-0 left-0 right-0 bottom-0"
       src="https://sli.dev/logo-square.png"
       alt=""
     />
     <img
-      v-motion
-      :initial="{ y: 500, x: -100, scale: 2 }"
+      v-anime
+      :initial="{ y: 200, x: -60, scale: 1.6, opacity: 0 }"
       :enter="final"
       class="absolute top-0 left-0 right-0 bottom-0"
       src="https://sli.dev/logo-circle.png"
       alt=""
     />
     <img
-      v-motion
-      :initial="{ x: 600, y: 400, scale: 2, rotate: 100 }"
+      v-anime
+      :initial="{ x: 240, y: 180, scale: 1.6, rotate: 80, opacity: 0 }"
       :enter="final"
       class="absolute top-0 left-0 right-0 bottom-0"
       src="https://sli.dev/logo-triangle.png"
@@ -285,9 +283,9 @@ Animations are powered by [@vueuse/motion](https://motion.vueuse.org/).
 
   <div
     class="text-5xl absolute top-14 left-40 text-[#2B90B6] -z-1"
-    v-motion
-    :initial="{ x: -80, opacity: 0}"
-    :enter="{ x: 0, opacity: 1, transition: { delay: 2000, duration: 1000 } }">
+    v-anime
+    :initial="{ x: -80, opacity: 0 }"
+    :enter="{ x: 0, opacity: 1, delay: 700, duration: 700, ease: 'outQuad' }">
     Slidev
   </div>
 </div>
@@ -299,51 +297,20 @@ const final = {
   y: 0,
   rotate: 0,
   scale: 1,
-  transition: {
-    type: 'spring',
-    damping: 10,
-    stiffness: 20,
-    mass: 2
-  }
+  opacity: 1,
+  duration: 900,
+  ease: 'outBack',
 }
 </script>
 
 <div
-  v-motion
-  :initial="{ x:35, y: 40, opacity: 0}"
-  :enter="{ y: 0, opacity: 1, transition: { delay: 3500 } }">
+  v-anime
+  :initial="{ y: 20, opacity: 0 }"
+  :enter="{ y: 0, opacity: 1, delay: 1100, duration: 500 }">
 
-[Learn More](https://sli.dev/guide/animations.html#motion)
+[Learn More](https://sli.dev/features/anime)
 
 </div>
-
----
-
-# LaTeX
-
-LaTeX is supported out-of-box powered by [KaTeX](https://katex.org/).
-
-<br>
-
-Inline $\sqrt{3x-1}+(1+x)^2$
-
-Block
-$$ {1|3|all}
-\begin{array}{c}
-
-\nabla \times \vec{\mathbf{B}} -\, \frac1c\, \frac{\partial\vec{\mathbf{E}}}{\partial t} &
-= \frac{4\pi}{c}\vec{\mathbf{j}}    \nabla \cdot \vec{\mathbf{E}} & = 4 \pi \rho \\
-
-\nabla \times \vec{\mathbf{E}}\, +\, \frac1c\, \frac{\partial\vec{\mathbf{B}}}{\partial t} & = \vec{\mathbf{0}} \\
-
-\nabla \cdot \vec{\mathbf{B}} & = 0
-
-\end{array}
-$$
-
-<br>
-
-[Learn more](https://sli.dev/guide/syntax#latex)
 
 ---
 
@@ -422,6 +389,20 @@ database "MySql" {
 </div>
 
 [Learn More](https://sli.dev/guide/syntax.html#diagrams)
+
+---
+
+# Optional Addons
+
+Heavy integrations are **opt-in** so your project stays lightweight. Slidev prompts to install them automatically whenever your slides use them:
+
+- **LaTeX Math** (`@slidev/addon-katex`)
+- **Typst Math & Diagrams** (`@slidev/addon-typst`)
+- **Monaco Editor** (`@slidev/addon-monaco`)
+- **TwoSlash Type Hovers** (`@slidev/addon-twoslash`)
+- **CLI Export** (`@slidev/export`)
+
+[Learn more](https://sli.dev/features/builtin-addons)
 
 ---
 layout: center

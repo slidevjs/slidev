@@ -14,6 +14,7 @@
     "test:e2e:ui": "playwright test --ui",
     "demo:build": "zx ./scripts/demo.mjs",
     "demo:composable-vue": "pnpm -C demo/composable-vue run dev",
+    "demo:full-demo": "pnpm -C demo/full-demo run dev",
     "demo:vue-runner": "pnpm -C demo/vue-runner run dev",
     "demo:dev": "pnpm -C demo/starter run dev",
     "vscode:dev": "pnpm -C packages/vscode run dev",

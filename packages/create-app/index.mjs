@@ -13,11 +13,27 @@ import path from 'pathe'
 import prompts from 'prompts'
 import { x } from 'tinyexec'
 
-const argv = minimist(process.argv.slice(2))
+const argv = minimist(process.argv.slice(2), {
+  string: ['template'],
+  alias: { t: 'template' },
+})
 const cwd = process.cwd()
 const require = createRequire(import.meta.url)
 const __dirname = fileURLToPath(new URL('.', import.meta.url))
 const { version } = require('./package.json')
+
+const TEMPLATES = [
+  {
+    value: 'starter',
+    title: 'Starter',
+    description: 'Lean starter deck with Anime.js & Mermaid addons',
+  },
+  {
+    value: 'full-demo',
+    title: 'Full Demo',
+    description: 'Full showcase with KaTeX, Typst, Monaco, TwoSlash, Anime.js, VueUse Motion & Mermaid',
+  },
+]
 
 const RE_VALID_PACKAGE_NAME = /^(?:@[a-z0-9-*~][a-z0-9-*._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/
 const RE_WHITESPACE = /\s+/g
@@ -74,9 +90,35 @@ async function init() {
     }
   }
 
+  let templateName = argv.template
+  if (templateName && !TEMPLATES.some(t => t.value === templateName)) {
+    console.error(yellow(`  Unknown template "${templateName}". Available templates: ${TEMPLATES.map(t => t.value).join(', ')}`))
+    process.exit(1)
+  }
+  if (!templateName) {
+    if (process.stdin.isTTY) {
+      /**
+       * @type {{ template: string }}
+       */
+      const { template } = await prompts({
+        type: 'select',
+        name: 'template',
+        message: 'Select a template:',
+        choices: TEMPLATES,
+        initial: 0,
+      })
+      if (!template)
+        return
+      templateName = template
+    }
+    else {
+      templateName = 'starter'
+    }
+  }
+
   console.log(dim('  Scaffolding project in ') + targetDir + dim(' ...'))
 
-  const templateDir = path.join(__dirname, 'template')
+  const templateDir = path.join(__dirname, `template-${templateName}`)
 
   const write = (file, content) => {
     const targetPath = path.join(root, renameFiles[file] ?? file)

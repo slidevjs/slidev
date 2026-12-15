@@ -26,18 +26,29 @@ To keep `@slidev/cli` fast and lightweight to install, heavyweight and optional 
 
 ## Auto-Detected Addons {#auto-detected}
 
-| Addon                         | Short ID        | Install        | Auto-activation triggers                                                                                                                | Opt-out                        |
-| ----------------------------- | --------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `@slidev/addon-monaco`        | `monaco`        | Optional peer  | `{monaco}`, `{monaco-diff}`, `{monaco-run}`, `{monaco-write}` blocks, `monaco` headmatter, or `setup/monaco.*` / `setup/code-runners.*` | `monaco: false`                |
-| `@slidev/addon-mermaid`       | `mermaid`       | Optional peer  | `mermaid` code blocks, `<Mermaid>`, or `setup/mermaid.*` / `setup/mermaid-renderer.*`                                                   | —                              |
-| `@slidev/addon-plantuml`      | `plantuml`      | Bundled        | `plantuml` code blocks or `<PlantUml>`                                                                                                  | —                              |
-| `@slidev/addon-katex`         | `katex`         | Optional peer  | Inline/block LaTeX (`$...$`, `$$...$$`), `katex` code blocks, `<KaTexBlockWrapper>`, `katex` headmatter, or `setup/katex.*`             | `katex: false` / `math: false` |
-| `@slidev/addon-typst`         | `typst`         | Optional peer  | `math: typst`, ` ```typst ` code blocks, `<TypstBlockWrapper>`, `typst` headmatter, or `setup/typst.*`                                  | `typst: false` / `math: katex` |
-| `@slidev/addon-twoslash`      | `twoslash`      | Optional peer  | `twoslash` code/snippet blocks or `twoslash` headmatter                                                                                 | `twoslash: false`              |
-| `@slidev/addon-pwa`           | `pwa`           | Bundled (thin) | `pwa: true`, `pwa: 'dev'`, or `pwa: 'build'` in headmatter _(requires optional `vite-plugin-pwa`)_                                      | `pwa: false` (default)         |
-| `@slidev/addon-anime`         | `anime`         | Optional peer  | `v-anime` directive or `@slidev/addon-anime` imports in slides                                                                          | —                              |
-| `@slidev/addon-vueuse-motion` | `vueuse-motion` | Optional peer  | `v-motion` directive in slides (soft-deprecated compatibility addon)                                                                    | —                              |
-| `@slidev/addon-drawing`       | `drawing`       | Bundled        | Enabled by default (`drawings.enabled: true` / `'dev'` / `'build'`, or `drawings.persist` set)                                          | `drawings.enabled: false`      |
+### Bundled Official Addons
+
+These lightweight addons are bundled directly with `@slidev/cli`:
+
+| Addon                    | Short ID   | Auto-activation triggers                                                                           | Opt-out                   |
+| ------------------------ | ---------- | -------------------------------------------------------------------------------------------------- | ------------------------- |
+| `@slidev/addon-drawing`  | `drawing`  | Enabled by default (`drawings.enabled: true` / `'dev'` / `'build'`, or `drawings.persist` set)     | `drawings.enabled: false` |
+| `@slidev/addon-plantuml` | `plantuml` | `plantuml` code blocks or `<PlantUml>`                                                             | —                         |
+| `@slidev/addon-pwa`      | `pwa`      | `pwa: true`, `pwa: 'dev'`, or `pwa: 'build'` in headmatter _(requires optional `vite-plugin-pwa`)_ | `pwa: false` (default)    |
+
+### Optional (Opt-in) Official Addons
+
+These addons are optional peer dependencies of `@slidev/cli`. Slidev detects them automatically and prompts to install them on first use:
+
+| Addon                         | Short ID        | Pre-installed in       | Auto-activation triggers                                                                                                                | Opt-out                        |
+| ----------------------------- | --------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `@slidev/addon-anime`         | `anime`         | `starter`, `full-demo` | `v-anime` directive or `@slidev/addon-anime` imports in slides _(recommended for animations)_                                           | —                              |
+| `@slidev/addon-mermaid`       | `mermaid`       | `starter`, `full-demo` | `mermaid` code blocks, `<Mermaid>`, or `setup/mermaid.*` / `setup/mermaid-renderer.*`                                                   | —                              |
+| `@slidev/addon-katex`         | `katex`         | `full-demo`            | Inline/block LaTeX (`$...$`, `$$...$$`), `katex` code blocks, `<KaTexBlockWrapper>`, `katex` headmatter, or `setup/katex.*`             | `katex: false` / `math: false` |
+| `@slidev/addon-typst`         | `typst`         | `full-demo`            | `math: typst`, ` ```typst ` code blocks, `<TypstBlockWrapper>`, `typst` headmatter, or `setup/typst.*`                                  | `typst: false` / `math: katex` |
+| `@slidev/addon-monaco`        | `monaco`        | `full-demo`            | `{monaco}`, `{monaco-diff}`, `{monaco-run}`, `{monaco-write}` blocks, `monaco` headmatter, or `setup/monaco.*` / `setup/code-runners.*` | `monaco: false`                |
+| `@slidev/addon-twoslash`      | `twoslash`      | `full-demo`            | `twoslash` code/snippet blocks or `twoslash` headmatter                                                                                 | `twoslash: false`              |
+| `@slidev/addon-vueuse-motion` | `vueuse-motion` | `full-demo`            | `v-motion` directive in slides _(soft-deprecated; use `@slidev/addon-anime` for new decks)_                                             | —                              |
 
 You can also list any built-in addon explicitly in `addons` (by short ID or full package name) to force activation:
 
@@ -50,6 +61,13 @@ addons:
 ```
 
 In development mode, adding syntax or a `setup/*` file that activates a previously inactive built-in addon automatically restarts the dev server so the addon loads without manual intervention.
+
+## Starter vs Full Demo Templates {#templates}
+
+When scaffolding a new project with `create-slidev`:
+
+- **`starter` (default)**: keeps dependencies lean by pre-installing only `@slidev/addon-anime` and `@slidev/addon-mermaid`. Add math, Monaco, TwoSlash, or CLI export whenever you need them.
+- **`full-demo` (`--template full-demo`)**: pre-installs all optional official addons (`anime`, `mermaid`, `katex`, `typst`, `monaco`, `twoslash`, and `vueuse-motion`) to showcase every feature together.
 
 ## Optional Dependency Installer {#optional-dependencies}
 

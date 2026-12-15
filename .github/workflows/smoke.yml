@@ -141,7 +141,7 @@ jobs:
         working-directory: ../temp/slidev-project
 
       - name: Install project (npm, pnpm)
-        run: ${{ matrix.pm }} i /tmp/slidev-pkgs/cli.tgz /tmp/slidev-pkgs/addon-katex.tgz /tmp/slidev-pkgs/addon-mermaid.tgz /tmp/slidev-pkgs/addon-monaco.tgz /tmp/slidev-pkgs/addon-twoslash.tgz /tmp/slidev-pkgs/addon-vueuse-motion.tgz /tmp/slidev-pkgs/export.tgz playwright-chromium
+        run: ${{ matrix.pm }} i /tmp/slidev-pkgs/cli.tgz /tmp/slidev-pkgs/addon-anime.tgz /tmp/slidev-pkgs/addon-mermaid.tgz /tmp/slidev-pkgs/export.tgz playwright-chromium
         working-directory: ../temp/slidev-project
         if: ${{ matrix.pm != 'yarn' }}
 
@@ -150,7 +150,7 @@ jobs:
         working-directory: ../temp/slidev-project
 
       - name: Install project (yarn)
-        run: yarn add /tmp/slidev-pkgs/cli.tgz /tmp/slidev-pkgs/addon-katex.tgz /tmp/slidev-pkgs/addon-mermaid.tgz /tmp/slidev-pkgs/addon-monaco.tgz /tmp/slidev-pkgs/addon-twoslash.tgz /tmp/slidev-pkgs/addon-vueuse-motion.tgz /tmp/slidev-pkgs/export.tgz playwright-chromium
+        run: yarn add /tmp/slidev-pkgs/cli.tgz /tmp/slidev-pkgs/addon-anime.tgz /tmp/slidev-pkgs/addon-mermaid.tgz /tmp/slidev-pkgs/export.tgz playwright-chromium
         working-directory: ../temp/slidev-project
         if: ${{ matrix.pm == 'yarn' }}
 
@@ -178,7 +178,7 @@ jobs:
       # gap needs an upstream fix in pnpm or in the plugins that import
       # `@vue/compiler-sfc` lazily. Re-enable once that lands.
       - name: Install globally
-        run: npm i -g /tmp/slidev-pkgs/cli.tgz /tmp/slidev-pkgs/addon-katex.tgz /tmp/slidev-pkgs/addon-mermaid.tgz /tmp/slidev-pkgs/addon-twoslash.tgz /tmp/slidev-pkgs/addon-vueuse-motion.tgz /tmp/slidev-pkgs/export.tgz playwright-chromium @slidev/theme-seriph
+        run: npm i -g /tmp/slidev-pkgs/cli.tgz /tmp/slidev-pkgs/addon-anime.tgz /tmp/slidev-pkgs/addon-mermaid.tgz /tmp/slidev-pkgs/export.tgz playwright-chromium @slidev/theme-seriph
         if: ${{ matrix.pm == 'npm' }}
 
       - name: Create slide file

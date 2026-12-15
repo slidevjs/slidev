@@ -8,11 +8,8 @@
     "export": "slidev export"
   },
   "dependencies": {
-    "@slidev/addon-katex": "^53.4.0",
+    "@slidev/addon-anime": "^53.4.0",
     "@slidev/addon-mermaid": "^53.4.0",
-    "@slidev/addon-monaco": "^53.4.0",
-    "@slidev/addon-twoslash": "^53.4.0",
-    "@slidev/addon-vueuse-motion": "^53.4.0",
     "@slidev/cli": "^53.4.0",
     "@slidev/theme-default": "latest",
     "@slidev/theme-seriph": "latest",

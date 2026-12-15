@@ -29,7 +29,7 @@ export default antfu({
   .override('antfu/pnpm/package-json', {
     ignores: [
       'packages/create-theme/template/package.json',
-      'packages/create-app/template/package.json',
+      'packages/create-app/template-*/package.json',
       // VSCE and OVSX do not support pnpm catalog when reading `@types/vscode`'s version.
       'packages/vscode/package.json',
     ],

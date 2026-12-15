@@ -849,8 +849,11 @@ importers:
         specifier: catalog:dev
         version: 3.1.14
 
-  demo/starter:
+  demo/full-demo:
     devDependencies:
+      '@slidev/addon-anime':
+        specifier: workspace:*
+        version: link:../../packages/addon-anime
       '@slidev/addon-katex':
         specifier: workspace:*
         version: link:../../packages/addon-katex
@@ -863,6 +866,9 @@ importers:
       '@slidev/addon-twoslash':
         specifier: workspace:*
         version: link:../../packages/addon-twoslash
+      '@slidev/addon-typst':
+        specifier: workspace:*
+        version: link:../../packages/addon-typst
       '@slidev/addon-vueuse-motion':
         specifier: workspace:*
         version: link:../../packages/addon-vueuse-motion
@@ -881,9 +887,30 @@ importers:
       nodemon:
         specifier: catalog:dev
         version: 3.1.14
-      vite-plugin-inspect:
-        specifier: catalog:prod
-        version: 12.1.0(@nuxt/kit@3.21.11)(cac@7.1.1)(crossws@0.4.12(srvx@1.0.6))(srvx@1.0.6)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
+      vue:
+        specifier: catalog:frontend
+        version: 3.5.47(typescript@6.0.3)
+
+  demo/starter:
+    devDependencies:
+      '@slidev/addon-anime':
+        specifier: workspace:*
+        version: link:../../packages/addon-anime
+      '@slidev/addon-mermaid':
+        specifier: workspace:*
+        version: link:../../packages/addon-mermaid
+      '@slidev/cli':
+        specifier: workspace:*
+        version: link:../../packages/slidev
+      '@slidev/theme-default':
+        specifier: catalog:themes
+        version: 0.25.0
+      '@slidev/theme-seriph':
+        specifier: catalog:themes
+        version: 0.25.0
+      nodemon:
+        specifier: catalog:dev
+        version: 3.1.14
       vue:
         specifier: catalog:frontend
         version: 3.5.47(typescript@6.0.3)

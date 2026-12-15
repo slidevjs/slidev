@@ -14,7 +14,7 @@ Static exports (PDF, PPTX, PNG, Markdown) do not preserve interactivity. Use sta
 
 Slidev provides a UI in the browser for exporting your slides. You can access it by clicking the "Export" button in "More options" menu in the [navigation bar](./ui#navigation-bar), or go to `http://localhost:<port>/export` directly.
 
-In the UI, you can export the slides as PDF, or capture the slides as images and download them as a PPTX or zip file. Editable PPTX is only available via the [CLI](#editable-pptx). Exporting PPTX from the browser requires the optional [`pptxgenjs`](https://npmjs.com/package/pptxgenjs) package (Slidev will prompt to install it in dev mode if missing).
+In the UI, you can export the slides as PDF, or capture the slides as images and download them as a PPTX or zip file. Editable PPTX is only available via the [CLI](#editable-pptx). Exporting PPTX from the browser requires the optional [`pptxgenjs`](https://npmjs.com/package/pptxgenjs) package (Slidev will prompt to install it in dev mode if missing; see <LinkInline link="features/builtin-addons#optional-dependencies" />).
 
 Note that browsers other than **modern Chromium-based browsers** may not work well with the exporting UI. If you encounter any issues, please try use the CLI instead.
 

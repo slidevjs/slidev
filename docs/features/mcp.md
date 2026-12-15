@@ -37,7 +37,7 @@ $ bun add -D @modelcontextprotocol/node @modelcontextprotocol/server zod
 
 :::
 
-> For stdio-only usage (`slidev mcp`), `@modelcontextprotocol/server` and `zod` are sufficient (`@modelcontextprotocol/node` is only needed for the dev server HTTP endpoint `/__mcp`).
+> For stdio-only usage (`slidev mcp`), `@modelcontextprotocol/server` and `zod` are sufficient (`@modelcontextprotocol/node` is only needed for the dev server HTTP endpoint `/__mcp`). See <LinkInline link="features/builtin-addons#optional-dependencies" /> for how Slidev prompts to install missing optional dependencies.
 
 ## Via the Dev Server
 
