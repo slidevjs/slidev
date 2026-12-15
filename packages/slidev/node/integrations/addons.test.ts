@@ -228,6 +228,87 @@ describe('detectBuiltinAddons (monaco)', () => {
       mode: 'dev',
     }))).toEqual([])
   })
+
+  it('auto-activates drawing based on config.drawings mode/persist and suppresses when drawings.enabled is false', () => {
+    const drawings = (overrides: Partial<SlidevConfig['drawings']>): SlidevConfig['drawings'] => ({
+      enabled: true,
+      persist: false,
+      presenterOnly: false,
+      syncAll: true,
+      ...overrides,
+    })
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        drawings: drawings({ enabled: true }),
+      },
+      mode: 'dev',
+    })).map(a => a.id)).toEqual(['drawing'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        drawings: drawings({ enabled: false }),
+      },
+      mode: 'dev',
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        drawings: drawings({ enabled: false }),
+        addons: ['drawing'],
+      },
+      mode: 'dev',
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        drawings: drawings({ enabled: 'dev' }),
+      },
+      mode: 'dev',
+    })).map(a => a.id)).toEqual(['drawing'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        drawings: drawings({ enabled: 'dev' }),
+      },
+      mode: 'build',
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        drawings: drawings({ enabled: 'dev', persist: '.slidev/drawings/slides' }),
+      },
+      mode: 'build',
+    })).map(a => a.id)).toEqual(['drawing'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        drawings: drawings({ enabled: 'build' }),
+      },
+      mode: 'dev',
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        drawings: drawings({ enabled: 'build' }),
+      },
+      mode: 'build',
+    })).map(a => a.id)).toEqual(['drawing'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['drawing'],
+      },
+      mode: 'dev',
+    })).map(a => a.id)).toEqual(['drawing'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['@slidev/addon-drawing'],
+      },
+      mode: 'dev',
+    })).map(a => a.id)).toEqual(['drawing'])
+  })
 })
 
 describe('detectBuiltinAddons (mermaid, plantuml, katex)', () => {

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue'
 import CustomNavControls from '#slidev/custom-nav-controls'
-import { useDrawings } from '../composables/useDrawings'
 import { useNav } from '../composables/useNav'
 import { configs } from '../env'
 import { isColorSchemaConfigured, isDark, toggleDark } from '../logic/dark'
@@ -47,10 +46,6 @@ const {
 } = useNav()
 
 const currentGridCoord = computed(() => formatGridCoord(currentGridCol.value, currentGridRow.value))
-const {
-  brush,
-  drawingEnabled,
-} = useDrawings()
 
 const md = breakpoints.smaller('md')
 const { isFullscreen, toggle: toggleFullscreen } = fullscreen
@@ -140,22 +135,8 @@ if (__SLIDEV_FEATURE_RECORD__)
             <div v-else class="i-ph-cursor-duotone" />
           </template>
         </IconButton>
-        <IconButton
-          v-if="__SLIDEV_FEATURE_DRAWINGS__ && (!configs.drawings.presenterOnly || isPresenter)"
-          class="relative"
-          :title="drawingEnabled ? 'Hide drawing toolbar' : 'Show drawing toolbar'"
-          :active="drawingEnabled"
-          @click="drawingEnabled = !drawingEnabled"
-        >
-          <div class="i-carbon:pen" />
-          <div
-            v-if="drawingEnabled"
-            class="absolute left-1 right-1 bottom-0 h-0.7 rounded-full"
-            :style="{ background: brush.color }"
-          />
-        </IconButton>
 
-        <VerticalDivider class="lt-sm:hidden" />
+        <VerticalDivider v-if="isPresenter" class="lt-sm:hidden" />
 
         <IconButton v-if="isPresenter" title="Play Mode" @click="exitPresenter">
           <div class="i-carbon:presentation-file" />

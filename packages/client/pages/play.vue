@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useElementBounding, useStyleTag } from '@vueuse/core'
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
-import { useDrawings } from '../composables/useDrawings'
 import { useHideCursorIdle } from '../composables/useHideCursorIdle'
 import { useNav } from '../composables/useNav'
 import { useSwipeControls } from '../composables/useSwipeControls'
@@ -15,6 +14,7 @@ import SlidesShow from '../internals/SlidesShow.vue'
 import { onContextMenu } from '../logic/contextMenu'
 import { registerShortcuts } from '../logic/shortcuts'
 import { editorHeight, editorWidth, isEditorVertical, isScreenVertical, showEditor, viewerCssFilter, viewerCssFilterDefaults } from '../state'
+import { isDrawing } from '../state/drawings'
 
 const NAV_CORNER_TRIGGER_SIZE = 48
 const INTERACTIVE_SELECTOR = 'a,button,input,select,textarea,label,summary,video,audio,[role="button"],[role="link"],[contenteditable]:not([contenteditable="false"]),[tabindex]:not([tabindex="-1"])'
@@ -22,7 +22,6 @@ const POPPER_SELECTOR = '.v-popper__popper'
 const OPEN_POPOVER_SELECTOR = '.z-menu,.v-popper--shown'
 
 const { next, prev, isPrintMode, isPlaying, isEmbedded } = useNav()
-const { isDrawing } = useDrawings()
 
 const root = ref<HTMLDivElement>()
 const navControlsRef = ref<HTMLDivElement>()

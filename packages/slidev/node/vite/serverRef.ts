@@ -1,6 +1,5 @@
 import type { ResolvedSlidevOptions, SlidevPluginOptions } from '@slidev/types'
 import ServerRef from 'vite-plugin-vue-server-ref'
-import { loadDrawings, writeDrawings } from '../integrations/drawings'
 import { loadSnapshots, writeSnapshots } from '../integrations/snapshots'
 
 const serverRefStates = new WeakMap<ResolvedSlidevOptions, Record<string, any>>()
@@ -18,6 +17,18 @@ export async function createServerRefPlugin(
   options: ResolvedSlidevOptions,
   pluginOptions: SlidevPluginOptions,
 ) {
+  const addonServerRefs = options.utils?.serverRefs
+  const addonEntries = await Promise.all(
+    [
+      ...(addonServerRefs ?? []),
+    ].map(async ([key, entry]) => [
+      key,
+      typeof entry.initial === 'function'
+        ? await entry.initial()
+        : entry.initial,
+    ] as const),
+  )
+
   const state: Record<string, any> = {
     sync: false,
     nav: {
@@ -30,8 +41,8 @@ export async function createServerRefPlugin(
         pausedAt: 0,
       },
     },
-    drawings: await loadDrawings(options),
     snapshots: await loadSnapshots(options),
+    ...Object.fromEntries(addonEntries),
     ...pluginOptions.serverRef?.state,
   }
   serverRefStates.set(options, state)
@@ -41,9 +52,7 @@ export async function createServerRefPlugin(
     state,
     onChanged(key, data, patch, timestamp) {
       pluginOptions.serverRef?.onChanged?.(key, data, patch, timestamp)
-
-      if (options.data.config.drawings.persist && key === 'drawings')
-        writeDrawings(options, patch ?? data)
+      addonServerRefs?.get(String(key))?.onChanged?.(data, patch, timestamp)
 
       if (key === 'snapshots')
         writeSnapshots(options, data)

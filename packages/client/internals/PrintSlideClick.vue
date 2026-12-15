@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { SlidevContextNav } from '../composables/useNav'
 import { provideLocal } from '@vueuse/core'
-import { computed, reactive, shallowRef, useTemplateRef } from 'vue'
+import { computed, reactive, useTemplateRef } from 'vue'
 import { GlobalBottom, GlobalTop } from '#slidev/global-layers'
 import { injectionSlideElement, injectionSlidevContext } from '../constants'
 import { configs, slideHeight, slideWidth } from '../env'
@@ -18,10 +18,6 @@ const style = computed(() => ({
   height: `${slideHeight.value}px`,
   width: `${slideWidth.value}px`,
 }))
-
-const DrawingPreview = shallowRef<any>()
-if (__SLIDEV_FEATURE_DRAWINGS__ || __SLIDEV_FEATURE_DRAWINGS_PERSIST__)
-  import('./DrawingPreview.vue').then(v => (DrawingPreview.value = v.default))
 
 const id = computed(() =>
   `${route.value.no.toString().padStart(3, '0')}-${(nav.clicks.value + 1).toString().padStart(2, '0')}`,
@@ -45,15 +41,6 @@ provideLocal(injectionSlideElement, useTemplateRef('slide-element'))
       :class="getSlideClass(route)"
       :route="route"
     />
-    <template
-      v-if="
-        (__SLIDEV_FEATURE_DRAWINGS__
-          || __SLIDEV_FEATURE_DRAWINGS_PERSIST__)
-          && DrawingPreview
-      "
-    >
-      <DrawingPreview :page="route.no" />
-    </template>
 
     <GlobalTop />
   </div>

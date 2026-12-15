@@ -46,7 +46,6 @@
     "@vueuse/core": "catalog:frontend",
     "@vueuse/math": "catalog:frontend",
     "ansis": "catalog:prod",
-    "drauu": "catalog:frontend",
     "file-saver": "catalog:frontend",
     "fitty": "catalog:frontend",
     "floating-vue": "catalog:frontend",

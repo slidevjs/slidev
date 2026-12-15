@@ -4,9 +4,7 @@ import type { ContextMenuItem } from '@slidev/types'
 import type { ComputedRef } from 'vue'
 import { computed } from 'vue'
 import setups from '#slidev/setups/context-menu'
-import { useDrawings } from '../composables/useDrawings'
 import { useNav } from '../composables/useNav'
-import { configs } from '../env'
 import { fullscreen, showEditor, toggleOverview } from '../state'
 
 // @unocss-include
@@ -32,7 +30,6 @@ export default () => {
     isEmbedded,
     isPresenterAvailable,
   } = useNav()
-  const { drawingEnabled } = useDrawings()
   const {
     isFullscreen,
     toggle: toggleFullscreen,
@@ -75,12 +72,6 @@ export default () => {
         label: showEditor.value ? 'Hide editor' : 'Show editor',
         action: () => (showEditor.value = !showEditor.value),
         show: __DEV__,
-      },
-      {
-        icon: 'i-carbon:pen',
-        label: drawingEnabled.value ? 'Hide drawing toolbar' : 'Show drawing toolbar',
-        action: () => (drawingEnabled.value = !drawingEnabled.value),
-        show: __SLIDEV_FEATURE_DRAWINGS__ && (!configs.drawings.presenterOnly || isPresenter.value),
       },
       {
         icon: 'i-carbon:apps',
