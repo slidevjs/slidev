@@ -88,7 +88,9 @@ export const useSlidesTree = defineService(() => {
     const buildNodes = (slides: SourceSlideInfo[]): SlidesTreeNode[] => {
       const groups: { slide: SourceSlideInfo, nested: SourceSlideInfo[] }[] = []
       for (const slide of slides) {
-        if (slide.frontmatter.nested && groups.length)
+        const prevNested = groups.at(-1)?.nested.at(-1)
+        const startsNewSrcStack = Boolean(slide.frontmatter.src && prevNested?.frontmatter.src && prevNested.frontmatter.nested)
+        if (slide.frontmatter.nested && groups.length && !startsNewSrcStack)
           groups.at(-1)!.nested.push(slide)
         else
           groups.push({ slide, nested: [] })
