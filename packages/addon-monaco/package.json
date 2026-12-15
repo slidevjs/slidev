@@ -1,7 +1,7 @@
 {
   "name": "@slidev/addon-monaco",
   "type": "module",
-  "version": "53.3.1",
+  "version": "53.4.0",
   "description": "Monaco Editor addon for Slidev",
   "author": "Anthony Fu <anthonyfu117@hotmail.com>",
   "license": "MIT",
