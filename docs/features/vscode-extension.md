@@ -50,7 +50,7 @@ You can install the extension from the [VS Code Marketplace](https://marketplace
 
 Click the `Slidev` icon in the activity bar to open the **Slidev panel**. In the Slidev panel, you can see the projects tree view, slides tree view, and the preview webview.
 
-In the **projects tree view**, you can see all the Slidev projects in your workspace. You can click the item to open the corresponding file, and click the <codicon-eye /> icon over it to switch the active project. The <codicon-add /> icon allows you to load a slides project that wasn't scanned automatically.
+In the **projects tree view**, you can see the Slidev projects loaded in your workspace. You can click the item to open the corresponding file, and click the <codicon-eye /> icon over it to switch the active project. The <codicon-add /> icon allows you to load a slides project that wasn't scanned automatically.
 
 In the **slides tree view**, you can see all the slides in the active project. You can click the item to move your cursor to the slide in the editor, and drag and drop to reorder the slides.
 
@@ -58,13 +58,21 @@ In the **preview webview**, you can click the <codicon-run-all /> icon to start 
 
 There are also some **commands** you can use. Type `Slidev` in the command palette to see them.
 
-You can add glob patterns to the `slidev.include` configuration to include files as Slidev entries. The default value is `["**/*.md"]`. Example:
+#### Project Discovery {#project-discovery}
+
+Any `.md` file in your workspace can activate the extension. By default, Slidev only looks for entries matching `**/slides.md`.
+
+Setting `slidev.include` replaces the default array. To pick up `presentation.md` alongside `slides.md`, include both patterns in `.vscode/settings.json`.
 
 ```json
 {
-  "slidev.include": ["**/presentation.md"]
+  "slidev.include": ["**/slides.md", "**/presentation.md"]
 }
 ```
+
+By default (`slidev.force-enabled` is `null`), the Slidev panel becomes available when the first project loads. It stays available for the rest of the session, even if you remove all projects.
+
+To enable the panel sooner, run **Slidev: Force enable Slidev extension** from the Command Palette.
 
 #### Dev Command {#dev-command}
 
