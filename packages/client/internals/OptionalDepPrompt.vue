@@ -116,10 +116,12 @@ onUnmounted(() => {
       class="slidev-optional-dep-prompt fixed bottom-4 right-4 z-modal w-96 max-w-[calc(100vw-2rem)] rounded-lg bg-main text-main border border-main shadow-xl p-4 flex flex-col gap-3"
     >
       <div class="flex items-start justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <div class="flex items-center justify-center w-7 h-7 rounded-md bg-primary/12 text-primary shrink-0">
-            <div class="i-carbon:cube text-base" />
-          </div>
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img
+            src="../assets/logo.svg"
+            alt="Slidev"
+            class="w-6 h-6 shrink-0 select-none"
+          >
           <div class="min-w-0">
             <h2 class="text-sm font-semibold leading-tight">
               Optional dependency required
