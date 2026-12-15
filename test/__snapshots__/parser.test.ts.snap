@@ -12,6 +12,7 @@ exports[`md parser > frontmatter.md > config 1`] = `
     "body": "sans",
     "italic": false,
     "local": [],
+    "math": [],
     "mono": [
       ""Fira Code"",
       "ui-monospace",
@@ -585,6 +586,7 @@ exports[`md parser > mdc.md > config 1`] = `
     "body": "sans",
     "italic": false,
     "local": [],
+    "math": [],
     "mono": [
       "ui-monospace",
       "SFMono-Regular",
@@ -714,6 +716,7 @@ exports[`md parser > minimal.md > config 1`] = `
     "body": "sans",
     "italic": false,
     "local": [],
+    "math": [],
     "mono": [
       "ui-monospace",
       "SFMono-Regular",
@@ -948,6 +951,7 @@ exports[`md parser > multi-entries.md > config 1`] = `
     "body": "sans",
     "italic": false,
     "local": [],
+    "math": [],
     "mono": [
       "ui-monospace",
       "SFMono-Regular",

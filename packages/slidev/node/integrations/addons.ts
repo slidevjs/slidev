@@ -7,7 +7,10 @@ import { version } from '../../package.json'
 import { createResolver, findOptionalPkgRoot, getRoots, promptForOptionalInstallation, resolveSourceFiles } from '../resolver'
 
 const RE_PLANTUML = /^[ \t]*(?:`{3,}|~{3,})plantuml\b|<PlantUml\b/m
+const RE_KATEX_BLOCK = /^[ \t]*(?:`{3,}|~{3,})katex\b/m
 const RE_KATEX_TAG = /<KaTexBlockWrapper\b/
+const RE_TYPST_BLOCK = /^[ \t]*(?:`{3,}|~{3,})typst\b/m
+const RE_TYPST_TAG = /<TypstBlockWrapper\b/
 const RE_TWOSLASH_BLOCK = /^[ \t]*(?:`{3}|~{3}|<<<)[^\n]*\btwoslash\b/m
 const RE_V_MOTION = /\bv-motion\b/
 const RE_ANIME = /\bv-anime\b|['"]@slidev\/addon-anime['"]/
@@ -115,16 +118,40 @@ export const BUILTIN_ADDONS: BuiltinAddonDefinition[] = [
     id: 'katex',
     packageName: '@slidev/addon-katex',
     setupFiles: ['katex'],
-    shouldActivate({ headmatter, features, slides, isExplicit, hasUserSetup }) {
+    shouldActivate({ config, headmatter, features, slides, isExplicit, hasUserSetup }) {
       const katexConfig = headmatter.katex ?? (headmatter.config as Record<string, unknown> | undefined)?.katex
       if (katexConfig === false)
         return false
+      const hasKatexBlockOrTag = hasSlideMatch(slides, RE_KATEX_BLOCK) || hasSlideMatch(slides, RE_KATEX_TAG)
+      if (config.math === 'typst' || config.math === false)
+        return Boolean(hasKatexBlockOrTag || isExplicit)
       return Boolean(
         features.katex
+        || hasKatexBlockOrTag
         || isExplicit
         || hasUserSetup
-        || katexConfig !== undefined
-        || hasSlideMatch(slides, RE_KATEX_TAG),
+        || katexConfig !== undefined,
+      )
+    },
+  },
+  {
+    id: 'typst',
+    packageName: '@slidev/addon-typst',
+    setupFiles: ['typst'],
+    optional: true,
+    purpose: ({ config }) => config.math === 'typst'
+      ? 'Typst math ("math: typst")'
+      : 'Typst rendering',
+    shouldActivate({ config, headmatter, slides, isExplicit, hasUserSetup }) {
+      const typstConfig = headmatter.typst ?? (headmatter.config as Record<string, unknown> | undefined)?.typst
+      const useTypstMath = config.math === 'typst'
+      const allowTypstBlocks = typstConfig !== false && config.typst !== false
+      return Boolean(
+        useTypstMath
+        || isExplicit
+        || hasUserSetup
+        || (typstConfig !== undefined && typstConfig !== false && typstConfig !== null)
+        || (allowTypstBlocks && (hasSlideMatch(slides, RE_TYPST_BLOCK) || hasSlideMatch(slides, RE_TYPST_TAG))),
       )
     },
   },

@@ -34,6 +34,27 @@ describe('advance debounce config', () => {
   })
 })
 
+describe('math and fonts.math config', () => {
+  it('defaults to katex and accepts typst or false in headmatter', () => {
+    expect(getDefaultConfig().math).toBe('katex')
+    expect(resolveConfig({}).math).toBe('katex')
+    expect(resolveConfig({ math: 'typst' }).math).toBe('typst')
+    expect(resolveConfig({ math: false }).math).toBe(false)
+  })
+
+  it('resolves fonts.math with math fallback without adding it to webfonts', () => {
+    const resolved = resolveConfig({
+      fonts: {
+        sans: 'Inter',
+        math: 'STIX Two Math',
+      },
+    })
+    expect(resolved.fonts.math).toEqual(['"STIX Two Math"', 'math'])
+    expect(resolved.fonts.webfonts).toContain('Inter')
+    expect(resolved.fonts.webfonts).not.toContain('STIX Two Math')
+  })
+})
+
 describe('md parser', () => {
   const userRoot = resolve(__dirname, 'fixtures/markdown')
   const files = fg.sync('*.md', {

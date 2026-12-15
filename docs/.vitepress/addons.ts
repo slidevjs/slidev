@@ -52,6 +52,18 @@ export const official: AddonInfo[] = [
     repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-katex',
   },
   {
+    id: '@slidev/addon-typst',
+    name: 'Typst',
+    description: 'Opt-in Typst math (`math: typst`) and fenced typst diagram rendering.',
+    tags: ['Syntax', 'Math', 'Diagram'],
+    link: '/features/typst',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-typst',
+  },
+  {
     id: '@slidev/addon-twoslash',
     name: 'TwoSlash',
     description: 'TypeScript code blocks with hover and inlined type information via TwoSlash.',

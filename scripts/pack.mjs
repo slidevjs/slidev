@@ -15,6 +15,7 @@ const packages = {
   'addon-plantuml': './packages/addon-plantuml',
   'addon-pwa': './packages/addon-pwa',
   'addon-twoslash': './packages/addon-twoslash',
+  'addon-typst': './packages/addon-typst',
   'addon-vueuse-motion': './packages/addon-vueuse-motion',
   'export': './packages/export',
   'cli': './packages/slidev',
