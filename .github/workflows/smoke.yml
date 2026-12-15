@@ -100,34 +100,28 @@ jobs:
           name: slidev-packages
           path: /tmp/slidev-pkgs
 
-      - name: Test minimal @slidev/cli install (no optional addons)
-        shell: bash
+      - name: Scaffold minimal @slidev/cli project
         run: |
-          mkdir -p ../temp/minimal-project
-          cat <<'EOF' > ../temp/minimal-project/package.json
-          {
-            "name": "minimal",
-            "type": "module",
-            "private": true,
-            "scripts": {
-              "build": "slidev build",
-              "export:html": "slidev export --format html"
-            }
-          }
-          EOF
-          cat <<'EOF' > ../temp/minimal-project/slides.md
-          ---
-          theme: none
-          ---
+          node -e "
+            const fs = require('node:fs');
+            fs.mkdirSync('../temp/minimal-project', { recursive: true });
+            fs.writeFileSync('../temp/minimal-project/package.json', JSON.stringify({
+              name: 'minimal',
+              type: 'module',
+              private: true,
+              scripts: {
+                build: 'slidev build',
+                'export:html': 'slidev export --format html',
+              },
+            }, null, 2));
+            fs.writeFileSync('../temp/minimal-project/slides.md', '---\ntheme: none\n---\n\n# Minimal Slidev\n\nLean core install without optional addons.\n');
+            if ('${{ matrix.hoist }}' === 'true' && '${{ matrix.pm }}' === 'pnpm')
+              fs.writeFileSync('../temp/minimal-project/.npmrc', 'shamefully-hoist=true\n');
+          "
 
-          # Minimal Slidev
-
-          Lean core install without optional addons.
-          EOF
-          if [ "${{ matrix.hoist }}" = "true" ] && [ "${{ matrix.pm }}" = "pnpm" ]; then
-            echo "shamefully-hoist=true" > ../temp/minimal-project/.npmrc
-          fi
-          cd ../temp/minimal-project
+      - name: Test minimal @slidev/cli install (no optional addons)
+        working-directory: ../temp/minimal-project
+        run: |
           ${{ matrix.pm }} i /tmp/slidev-pkgs/cli.tgz
           ${{ matrix.pm }} run build
           ${{ matrix.pm }} run export:html
