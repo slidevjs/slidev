@@ -62,7 +62,9 @@ watch([slides, rangesRaw], updatePrintRange, { flush: 'sync' })
 
 function getSlideExport(no: number) {
   const route = slides.value[no - 1]
-  const resolved = resolveSlideExport(route?.meta.slide.frontmatter.export, isPrintWithClicks.value)
+  if (!route)
+    return null
+  const resolved = resolveSlideExport(route.meta.slide?.frontmatter.export, isPrintWithClicks.value)
   if (!resolved.enabled || (Array.isArray(resolved.clicks) && !resolved.clicks.length))
     return null
   return resolved
