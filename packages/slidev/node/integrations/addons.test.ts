@@ -23,6 +23,7 @@ function makeContext(overrides: {
   return {
     config: {
       ...getDefaultConfig(),
+      record: false,
       ...overrides.config,
     },
     headmatter: overrides.headmatter ?? {},
@@ -308,6 +309,73 @@ describe('detectBuiltinAddons (monaco)', () => {
       },
       mode: 'dev',
     })).map(a => a.id)).toEqual(['drawing'])
+  })
+
+  it('auto-activates recording based on config.record mode and suppresses when record is false', () => {
+    // Default config (`record: 'dev'`) is active in dev and inactive in build/export
+    expect(detectBuiltinAddons(makeContext({
+      config: { record: getDefaultConfig().record },
+      mode: 'dev',
+    })).map(a => a.id)).toEqual(['recording'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { record: getDefaultConfig().record },
+      mode: 'build',
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { record: getDefaultConfig().record },
+      mode: 'export',
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { record: false },
+      mode: 'dev',
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        record: false,
+        addons: ['recording'],
+      },
+      mode: 'dev',
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { record: true },
+      mode: 'dev',
+    })).map(a => a.id)).toEqual(['recording'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { record: true },
+      mode: 'build',
+    })).map(a => a.id)).toEqual(['recording'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { record: 'build' },
+      mode: 'dev',
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { record: 'build' },
+      mode: 'build',
+    })).map(a => a.id)).toEqual(['recording'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        record: 'dev',
+        addons: ['recording'],
+      },
+      mode: 'build',
+    })).map(a => a.id)).toEqual(['recording'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        record: 'dev',
+        addons: ['@slidev/addon-recording'],
+      },
+      mode: 'build',
+    })).map(a => a.id)).toEqual(['recording'])
   })
 })
 

@@ -7,8 +7,8 @@ import { isTruthy } from '@antfu/utils'
 import { fixWebmDuration } from '@fix-webm-duration/fix'
 import { useDevicesList, useEventListener, useLocalStorage } from '@vueuse/core'
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
-import { currentCamera, currentMic } from '../state'
 import { getAudioConstraints, normalizeNoiseSuppressionMode, usesWorkletNoiseSuppression } from './recording-audio'
+import { currentCamera, currentMic } from './state'
 
 export type { NoiseSuppressionMode } from './recording-audio'
 

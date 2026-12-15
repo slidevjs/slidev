@@ -77,6 +77,7 @@
     "@slidev/addon-monaco": "workspace:*",
     "@slidev/addon-plantuml": "workspace:*",
     "@slidev/addon-pwa": "workspace:*",
+    "@slidev/addon-recording": "workspace:*",
     "@slidev/addon-twoslash": "workspace:*",
     "@slidev/addon-vueuse-motion": "workspace:*",
     "@slidev/client": "workspace:*",

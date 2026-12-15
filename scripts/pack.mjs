@@ -15,6 +15,7 @@ const packages = {
   'addon-monaco': './packages/addon-monaco',
   'addon-plantuml': './packages/addon-plantuml',
   'addon-pwa': './packages/addon-pwa',
+  'addon-recording': './packages/addon-recording',
   'addon-twoslash': './packages/addon-twoslash',
   'addon-typst': './packages/addon-typst',
   'addon-vueuse-motion': './packages/addon-vueuse-motion',

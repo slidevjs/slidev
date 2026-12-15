@@ -16,10 +16,8 @@ const RE_VUE_MODULES = /\/node_modules\/(?:@vue\/|vue\/)/
 const RE_FILE_SAVER = /\/node_modules\/file-saver\//
 
 const INCLUDE_GLOBAL = [
-  '@fix-webm-duration/fix',
   'file-saver',
   'lz-string',
-  'recordrtc',
   'yaml',
   'pptxgenjs',
   'ansis',
@@ -120,8 +118,6 @@ export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
     name: 'slidev:config',
     async config(config) {
       const includeDeps = INCLUDE_GLOBAL.filter((dep) => {
-        if ((dep === 'recordrtc' || dep === '@fix-webm-duration/fix') && options.utils.define.__SLIDEV_FEATURE_RECORD__ !== 'true')
-          return false
         if (dep === 'pptxgenjs' && options.utils.define.__SLIDEV_FEATURE_BROWSER_EXPORTER__ !== 'true')
           return false
         return true
