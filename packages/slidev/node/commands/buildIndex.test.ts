@@ -29,12 +29,14 @@ describe('buildIndex', () => {
 
       expect(html).toContain('<!doctype html>')
       expect(html).toContain('prefers-color-scheme: dark')
+      expect(html).toContain('<span class="count">2 decks</span>')
       expect(html).toContain('<a href="./intro/">')
       expect(html).toContain('<span class="title">Intro to Slidev - Slidev</span>')
       expect(html).toContain('<span class="name">intro</span>')
       expect(html).toContain('<a href="./untitled/">')
       expect(html).toContain('<span class="title">untitled</span>')
       expect(html).not.toContain('<span class="name">untitled</span>')
+      expect(html).toContain('https://sli.dev')
     })
 
     it('escapes HTML special characters in titles, names, and hrefs', () => {
