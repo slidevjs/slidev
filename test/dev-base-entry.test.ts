@@ -18,8 +18,23 @@ describe('dev index.html with --base', () => {
 
   async function fetchIndexHtml(base?: string) {
     const root = realpathSync.native(await mkdtemp(join(tmpdir(), 'slidev-dev-base-')))
+    cleanups.push(() => rm(root, { recursive: true, force: true }))
+
     const entry = join(root, 'slides.md')
-    await writeFile(entry, '---\ntheme: none\nfavicon: ${BASE_URL}/favicon.png\n---\n\n# One\n\n![image](/image.png)\n')
+    await writeFile(entry, [
+      '---',
+      'theme: none',
+      'favicon: ${BASE_URL}/favicon.png',
+      'seoMeta:',
+      '  ogImage: ${BASE_URL}/og.png',
+      '  twitterImage: ${BASE_URL}/twitter.png',
+      '---',
+      '',
+      '# One',
+      '',
+      '![image](/image.png)',
+      '',
+    ].join('\n'))
 
     const options = await resolveOptions({ entry, theme: 'none', base }, 'dev')
     const server = await createServer(options, {
@@ -28,10 +43,7 @@ describe('dev index.html with --base', () => {
       clearScreen: false,
       logLevel: 'error',
     })
-    cleanups.push(async () => {
-      await server.close()
-      await rm(root, { recursive: true, force: true })
-    })
+    cleanups.push(() => server.close())
     await server.listen()
 
     const { port } = server.httpServer!.address() as AddressInfo
@@ -40,20 +52,26 @@ describe('dev index.html with --base', () => {
       entry: html.match(/<script type="module" src="([^"]*\/main\.ts)"/)?.[1],
       preload: html.match(/<link rel="preload" as="image" href="([^"]*)"/)?.[1],
       favicon: html.match(/<link rel="icon" href="([^"]*)"/)?.[1],
+      ogImage: html.match(/<meta property="og:image" content="([^"]*)"/)?.[1],
+      twitterImage: html.match(/<meta property="twitter:image" content="([^"]*)"/)?.[1],
     }
   }
 
   it('prefixes urls with the base once', async () => {
-    const { entry, preload, favicon } = await fetchIndexHtml('/demo/')
+    const { entry, preload, favicon, ogImage, twitterImage } = await fetchIndexHtml('/demo/')
     expect(entry).toMatch(/^\/demo\/@fs\//)
     expect(preload).toBe('/demo/image.png')
     expect(favicon).toBe('/demo/favicon.png')
+    expect(ogImage).toBe('/demo/og.png')
+    expect(twitterImage).toBe('/demo/twitter.png')
   }, 30_000)
 
   it('keeps root urls without a base', async () => {
-    const { entry, preload, favicon } = await fetchIndexHtml()
+    const { entry, preload, favicon, ogImage, twitterImage } = await fetchIndexHtml()
     expect(entry).toMatch(/^\/@fs\//)
     expect(preload).toBe('/image.png')
     expect(favicon).toBe('/favicon.png')
+    expect(ogImage).toBe('/og.png')
+    expect(twitterImage).toBe('/twitter.png')
   }, 30_000)
 })

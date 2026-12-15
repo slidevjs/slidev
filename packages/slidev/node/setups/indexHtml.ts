@@ -109,23 +109,22 @@ export default async function setupIndexHtml({ mode, entry, clientRoot, userRoot
     }
   }
 
-  // In dev, the HTML goes through `server.transformIndexHtml()`, which prepends
-  // the configured base to root-relative URLs, so links and the entry module
-  // must not carry the base themselves.
+  // Outside `build`, the dev server runs `transformIndexHtml()`, which prepends
+  // `config.base` to root-relative URLs in `<script>`, `<link>`, and `<meta property="og:image">`.
   const htmlBase = mode === 'build'
     ? base
     : undefined
 
   const { info, author, keywords } = data.headmatter
-  const seoMeta = resolveFrontmatterBaseUrl((data.headmatter.seoMeta ?? {}) as SeoMeta, base)
+  const rawSeoMeta = (data.headmatter.seoMeta ?? {}) as SeoMeta
+  const seoMeta = resolveFrontmatterBaseUrl(rawSeoMeta, base)
+  const resolvedOgImage = resolveFrontmatterBaseUrl(rawSeoMeta.ogImage, htmlBase)
 
-  const ogImage = seoMeta.ogImage === 'auto'
+  const ogImage = resolvedOgImage === 'auto'
     ? './og-image.png'
-    : seoMeta.ogImage
-      ? seoMeta.ogImage
-      : existsSync(join(userRoot, 'og-image.png'))
-        ? './og-image.png'
-        : undefined
+    : resolvedOgImage || (existsSync(join(userRoot, 'og-image.png'))
+      ? './og-image.png'
+      : undefined)
 
   const title = getSlideTitle(data)
   const description = info
