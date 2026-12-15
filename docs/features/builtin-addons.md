@@ -30,7 +30,7 @@ Slidev ships its core integrations as official built-in addons bundled with `@sl
 | `@slidev/addon-katex`         | `katex`         | Inline/block LaTeX (`$...$`, `$$...$$`), `<KaTexBlockWrapper>`, `katex` headmatter, or `setup/katex.*`                                  | `katex: false`         |
 | `@slidev/addon-twoslash`      | `twoslash`      | `twoslash` code/snippet blocks or `twoslash` headmatter                                                                                 | `twoslash: false`      |
 | `@slidev/addon-pwa`           | `pwa`           | `pwa: true`, `pwa: 'dev'`, or `pwa: 'build'` in headmatter                                                                              | `pwa: false` (default) |
-| `@slidev/addon-anime`         | `anime`         | `v-anime` directive or `@slidev/addon-anime` imports in slides                                                                          | —                      |
+| `@slidev/addon-anime`         | `anime`         | `v-anime` directive or `@slidev/addon-anime` imports in slides _(optional peer dependency)_                                             | —                      |
 | `@slidev/addon-vueuse-motion` | `vueuse-motion` | `v-motion` directive in slides (soft-deprecated compatibility addon)                                                                    | —                      |
 
 You can also list any built-in addon explicitly in `addons` (by short ID or full package name) to force activation:

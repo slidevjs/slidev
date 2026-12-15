@@ -450,7 +450,7 @@ If a slide has no `v-click` elements of its own, set [`clicks`](#total) in front
 
 ## Anime.js (Recommended) {#anime}
 
-Slidev includes [`@slidev/addon-anime`](/features/anime) powered by [Anime.js v4](https://animejs.com/). It activates automatically when you use the `v-anime` directive or import from `@slidev/addon-anime`.
+Slidev provides the opt-in [`@slidev/addon-anime`](/features/anime) official addon powered by [Anime.js v4](https://animejs.com/). Install it with `pnpm add -D @slidev/addon-anime` (or let Slidev prompt to install it automatically when you use `v-anime` or import from `@slidev/addon-anime`).
 
 ### Declarative `v-anime` {#v-anime}
 

@@ -75,8 +75,9 @@ function useSlideAnimeContext() {
   const clicksContext = inject(injectionClicksContext, undefined)
   const thisPage = inject(injectionCurrentPage, undefined)
   const renderContext = inject(injectionRenderContext, undefined)
-  const { currentSlideNo, clicks, isPrintMode } = useNav()
+  const { currentSlideNo, clicks: navClicks, isPrintMode } = useNav()
 
+  const clicks = computed(() => clicksContext?.value.current ?? navClicks.value)
   const isActiveRender = computed(() =>
     Boolean(clicksContext?.value)
     && ['slide', 'presenter'].includes(renderContext?.value ?? ''),
@@ -290,11 +291,17 @@ export function useAnimeTimeline(
 
     if (labelMap) {
       if (isStatic) {
-        const targetTime = isPrintMode.value
-          ? resolveTargetTimeForClick(tl, labelMap, currentClicks.value)
-          : tl.duration
-        tl.seek(targetTime, true)
-        tl.cancel()
+        watch(
+          currentClicks,
+          (clickCount) => {
+            const targetTime = isPrintMode.value
+              ? resolveTargetTimeForClick(tl, labelMap, clickCount)
+              : tl.duration
+            tl.seek(targetTime, true)
+            tl.cancel()
+          },
+          { immediate: true },
+        )
         return
       }
 

@@ -423,6 +423,12 @@ describe('@slidev/addon-anime', () => {
     expect(target.x).toBe(100)
     expect(target.scale).toBe(1)
 
+    // Updating clicksContext.current (as PrintSlideClick does post-mount) re-seeks to step2
+    mocks.clicks.value = 2
+    await nextTick()
+    expect(target.x).toBe(100)
+    expect(target.scale).toBe(2)
+
     // Unmount unregisters clicks and reverts timeline
     unmount()
     await nextTick()

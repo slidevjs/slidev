@@ -334,6 +334,19 @@ export async function findPkgRoot(dep: string, parent: string, ensure = false) {
     : undefined
 }
 
+/**
+ * Resolve an optional official addon package root across user/project/CLI/global
+ * locations without prompting for installation when missing.
+ */
+export async function findOptionalPkgRoot(dep: string, searchRoots: string[]): Promise<string | undefined> {
+  for (const root of [...searchRoots, cliRoot]) {
+    const pkgRoot = await findPkgRoot(dep, root)
+    if (pkgRoot)
+      return pkgRoot
+  }
+  return undefined
+}
+
 export async function findGlobalPkgRoot(name: string, ensure: true): Promise<string>
 export async function findGlobalPkgRoot(name: string, ensure?: boolean): Promise<string | undefined>
 export async function findGlobalPkgRoot(name: string, ensure = false) {

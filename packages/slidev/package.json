@@ -41,10 +41,14 @@
     "start": "tsx node/cli.ts"
   },
   "peerDependencies": {
+    "@slidev/addon-anime": "workspace:^",
     "playwright-chromium": "^1.10.0",
     "vite-plugin-pwa": "^1.0.0 || ^2.0.0"
   },
   "peerDependenciesMeta": {
+    "@slidev/addon-anime": {
+      "optional": true
+    },
     "playwright-chromium": {
       "optional": true
     },
@@ -63,7 +67,6 @@
     "@modelcontextprotocol/server": "catalog:prod",
     "@shikijs/magic-move": "catalog:frontend",
     "@shikijs/markdown-it": "catalog:frontend",
-    "@slidev/addon-anime": "workspace:*",
     "@slidev/addon-katex": "workspace:*",
     "@slidev/addon-mermaid": "workspace:*",
     "@slidev/addon-monaco": "workspace:*",

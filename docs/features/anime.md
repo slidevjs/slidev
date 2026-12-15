@@ -10,7 +10,22 @@ description: |
 
 # Anime.js Integration
 
-Slidev ships an official built-in animation addon, `@slidev/addon-anime`, powered by [Anime.js v4](https://animejs.com/). It activates automatically whenever a slide uses the `v-anime` directive or imports from `@slidev/addon-anime`.
+Slidev provides an opt-in official animation addon, `@slidev/addon-anime`, powered by [Anime.js v4](https://animejs.com/). It is an **optional peer dependency** of `@slidev/cli`, so decks that do not use it never download `animejs`. Whenever a slide uses the `v-anime` directive or imports from `@slidev/addon-anime`, Slidev automatically activates it — or prompts to install it if it is not installed yet.
+
+## Installation
+
+Install `@slidev/addon-anime` in your project:
+
+```bash
+pnpm add -D @slidev/addon-anime
+```
+
+If you use `v-anime` or import from `@slidev/addon-anime` before installing the package:
+
+- **In `slidev` (dev mode)**: Slidev keeps the dev server running and displays an in-app install dialog in the browser to install `@slidev/addon-anime` and restart automatically.
+- **In `slidev build` / `slidev export`**: Slidev prompts interactively in the terminal (or prints the exact install command in non-interactive CI environments).
+
+See <LinkInline link="features/builtin-addons#optional-dependencies" /> for details.
 
 ## Declarative `v-anime` Directive
 

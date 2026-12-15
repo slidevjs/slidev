@@ -692,6 +692,9 @@ importers:
       '@shikijs/markdown-it':
         specifier: catalog:frontend
         version: 4.6.1
+      '@slidev/addon-anime':
+        specifier: workspace:*
+        version: link:packages/addon-anime
       '@slidev/cli':
         specifier: workspace:*
         version: link:packages/slidev
@@ -1400,7 +1403,7 @@ importers:
         specifier: catalog:frontend
         version: 4.6.1
       '@slidev/addon-anime':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../addon-anime
       '@slidev/addon-katex':
         specifier: workspace:*

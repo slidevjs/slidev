@@ -316,6 +316,7 @@ export function createVAnimeDirective() {
               thisPage,
               currentPage,
               currentClicks,
+              () => clicksContext?.value.current,
               isPrintMode,
             ].filter(Boolean),
             () => {

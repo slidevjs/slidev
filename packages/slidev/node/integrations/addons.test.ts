@@ -9,7 +9,7 @@ import { isInstalledGlobally } from '../resolver'
 import { loadSetups } from '../setups/load'
 import { resolveSetupTemplate } from '../virtual/setups'
 import { createAddonDepsConfig } from '../vite/extendConfig'
-import { detectBuiltinAddons } from './addons'
+import { detectBuiltinAddons, resolveBuiltinAddons } from './addons'
 
 function makeContext(overrides: {
   config?: Partial<SlidevConfig>
@@ -446,6 +446,55 @@ describe('detectBuiltinAddons (mermaid, plantuml, katex)', () => {
         addons: ['@slidev/addon-anime'],
       },
     })).map(a => a.id)).toEqual(['anime'])
+  })
+
+  it('queues missing optional @slidev/addon-anime in dev mode and prompts install in build mode', async () => {
+    const devResult = await resolveBuiltinAddons(
+      makeContext({
+        slides: makeSlides('<div v-anime="{ x: [-80, 0] }">Hi</div>'),
+        mode: 'dev',
+      }),
+      {
+        userRoot: '/fake',
+        resolveOptionalPkgRoot: async () => undefined,
+      },
+    )
+    expect(devResult.ids).toEqual(['anime'])
+    expect(devResult.roots).toEqual([])
+    expect(devResult.missingOptionalAddons).toEqual([
+      {
+        id: 'anime',
+        packageName: '@slidev/addon-anime',
+        purpose: 'Anime.js animations (`v-anime` / `@slidev/addon-anime`)',
+      },
+    ])
+
+    let installed = false
+    const installedCalls: Array<{ pkg: string, purpose: string }> = []
+    const buildResult = await resolveBuiltinAddons(
+      makeContext({
+        slides: makeSlides('<div v-anime="{ x: [-80, 0] }">Hi</div>'),
+        mode: 'build',
+      }),
+      {
+        userRoot: '/fake',
+        resolveOptionalPkgRoot: async () => installed
+          ? '/fake/node_modules/@slidev/addon-anime'
+          : undefined,
+        installOptional: async (pkg, purpose) => {
+          installedCalls.push({ pkg, purpose })
+          installed = true
+        },
+      },
+    )
+    expect(installedCalls).toEqual([
+      {
+        pkg: '@slidev/addon-anime',
+        purpose: 'Anime.js animations (`v-anime` / `@slidev/addon-anime`)',
+      },
+    ])
+    expect(buildResult.roots).toEqual(['/fake/node_modules/@slidev/addon-anime'])
+    expect(buildResult.missingOptionalAddons).toEqual([])
   })
 })
 
