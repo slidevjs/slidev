@@ -12,6 +12,7 @@
     "@slidev/addon-mermaid": "workspace:*",
     "@slidev/addon-monaco": "workspace:*",
     "@slidev/addon-twoslash": "workspace:*",
+    "@slidev/addon-vueuse-motion": "workspace:*",
     "@slidev/cli": "workspace:*",
     "@slidev/export": "workspace:*",
     "@slidev/theme-default": "catalog:themes",

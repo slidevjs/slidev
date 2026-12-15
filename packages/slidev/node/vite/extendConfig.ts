@@ -43,7 +43,6 @@ const EXCLUDE_GLOBAL = [
   '@unocss/reset',
   '@vueuse/core',
   '@vueuse/math',
-  '@vueuse/motion',
   '@vueuse/shared',
   'drauu',
   'floating-vue',

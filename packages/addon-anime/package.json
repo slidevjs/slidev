@@ -1,0 +1,59 @@
+{
+  "name": "@slidev/addon-anime",
+  "type": "module",
+  "version": "53.4.0",
+  "description": "Modern animation addon for Slidev powered by Anime.js v4",
+  "author": "Anthony Fu <anthonyfu117@hotmail.com>",
+  "license": "MIT",
+  "funding": "https://github.com/sponsors/antfu",
+  "homepage": "https://sli.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/slidevjs/slidev"
+  },
+  "bugs": "https://github.com/slidevjs/slidev/issues",
+  "keywords": [
+    "slidev-addon",
+    "slidev",
+    "animejs",
+    "animation"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./node": {
+      "types": "./dist/node.d.mts",
+      "import": "./dist/node.mjs"
+    },
+    "./package.json": "./package.json",
+    "./*": "./*"
+  },
+  "main": "./dist/index.mjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "files": [
+    "client",
+    "dist",
+    "setup"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "nr build --watch",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@slidev/types": "workspace:*",
+    "animejs": "catalog:frontend"
+  },
+  "devDependencies": {
+    "@slidev/client": "workspace:*",
+    "tsdown": "catalog:dev",
+    "vite": "catalog:prod",
+    "vue": "catalog:frontend"
+  }
+}

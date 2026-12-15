@@ -43,11 +43,13 @@
   "peerDependencies": {
     "@modelcontextprotocol/node": "^2.0.0",
     "@modelcontextprotocol/server": "^2.0.0",
+    "@slidev/addon-anime": "workspace:^",
     "@slidev/addon-katex": "workspace:^",
     "@slidev/addon-mermaid": "workspace:^",
     "@slidev/addon-monaco": "workspace:^",
     "@slidev/addon-twoslash": "workspace:^",
     "@slidev/addon-typst": "workspace:^",
+    "@slidev/addon-vueuse-motion": "workspace:^",
     "@slidev/export": "workspace:^",
     "@vitejs/plugin-vue-jsx": "^5.0.0",
     "playwright-chromium": "^1.10.0",
@@ -60,6 +62,9 @@
       "optional": true
     },
     "@modelcontextprotocol/server": {
+      "optional": true
+    },
+    "@slidev/addon-anime": {
       "optional": true
     },
     "@slidev/addon-katex": {
@@ -75,6 +80,9 @@
       "optional": true
     },
     "@slidev/addon-typst": {
+      "optional": true
+    },
+    "@slidev/addon-vueuse-motion": {
       "optional": true
     },
     "@slidev/export": {
@@ -159,10 +167,12 @@
     "@hedgedoc/markdown-it-plugins": "catalog:prod",
     "@modelcontextprotocol/node": "catalog:prod",
     "@modelcontextprotocol/server": "catalog:prod",
+    "@slidev/addon-anime": "workspace:*",
     "@slidev/addon-katex": "workspace:*",
     "@slidev/addon-mermaid": "workspace:*",
     "@slidev/addon-monaco": "workspace:*",
     "@slidev/addon-twoslash": "workspace:*",
+    "@slidev/addon-vueuse-motion": "workspace:*",
     "@slidev/export": "workspace:*",
     "@vitejs/plugin-vue-jsx": "catalog:prod",
     "vite-plugin-inspect": "catalog:prod",

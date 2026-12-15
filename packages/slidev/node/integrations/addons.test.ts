@@ -510,6 +510,14 @@ describe('detectBuiltinAddons (mermaid, plantuml, katex)', () => {
         slides: makeSlides('```ts twoslash\nconst x = 1\n```'),
       },
     },
+    {
+      id: 'vueuse-motion',
+      packageName: '@slidev/addon-vueuse-motion',
+      purpose: 'VueUse Motion animations (`v-motion`)',
+      ctx: {
+        slides: makeSlides('<div v-motion />'),
+      },
+    },
   ])('handles missing optional $id addon gracefully in dev and prompts in build', async ({ id, packageName, purpose, ctx }) => {
     const devResult = await resolveBuiltinAddons(
       makeContext({ ...ctx, mode: 'dev' }),
@@ -554,6 +562,8 @@ describe('detectBuiltinAddons (mermaid, plantuml, katex)', () => {
       'katex',
       'typst',
       'twoslash',
+      'vueuse-motion',
+      'anime',
     ])
   })
   it.each([
@@ -609,6 +619,107 @@ describe('detectBuiltinAddons (mermaid, plantuml, katex)', () => {
       mode: 'build',
       slides,
     })).map(a => a.id)).toEqual(['twoslash'])
+  })
+
+  it('activates vueuse-motion only when slides use v-motion or addons lists it explicitly', () => {
+    expect(detectBuiltinAddons(makeContext({
+      slides: makeSlides('# Plain Slide\n\nNo motion here'),
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      slides: makeSlides('<div v-motion :initial="{ x: -80 }" :enter="{ x: 0 }">Hi</div>'),
+    })).map(a => a.id)).toEqual(['vueuse-motion'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['vueuse-motion'],
+      },
+    })).map(a => a.id)).toEqual(['vueuse-motion'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['@slidev/addon-vueuse-motion'],
+      },
+    })).map(a => a.id)).toEqual(['vueuse-motion'])
+  })
+
+  it('activates anime only when slides use v-anime, import @slidev/addon-anime, or addons lists it explicitly', () => {
+    expect(detectBuiltinAddons(makeContext({
+      slides: makeSlides('# Plain Slide\n\nNo anime here'),
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      slides: makeSlides('<div v-anime="{ x: [-80, 0] }">Hi</div>'),
+    })).map(a => a.id)).toEqual(['anime'])
+
+    expect(detectBuiltinAddons(makeContext({
+      slides: makeSlides('<script setup>\nimport { useAnime } from \'@slidev/addon-anime\'\n</script>'),
+    })).map(a => a.id)).toEqual(['anime'])
+
+    expect(detectBuiltinAddons(makeContext({
+      slides: makeSlides('<script setup>\nimport { stagger } from "@slidev/addon-anime"\n</script>'),
+    })).map(a => a.id)).toEqual(['anime'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['anime'],
+      },
+    })).map(a => a.id)).toEqual(['anime'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['@slidev/addon-anime'],
+      },
+    })).map(a => a.id)).toEqual(['anime'])
+  })
+
+  it('queues missing optional @slidev/addon-anime in dev mode and prompts install in build mode', async () => {
+    const devResult = await resolveBuiltinAddons(
+      makeContext({
+        slides: makeSlides('<div v-anime="{ x: [-80, 0] }">Hi</div>'),
+        mode: 'dev',
+      }),
+      {
+        userRoot: '/fake',
+        resolveOptionalPkgRoot: async () => undefined,
+      },
+    )
+    expect(devResult.ids).toEqual(['anime'])
+    expect(devResult.roots).toEqual([])
+    expect(devResult.missingOptionalAddons).toEqual([
+      {
+        id: 'anime',
+        packageName: '@slidev/addon-anime',
+        purpose: 'Anime.js animations (`v-anime` / `@slidev/addon-anime`)',
+      },
+    ])
+
+    let installed = false
+    const installedCalls: Array<{ pkg: string, purpose: string }> = []
+    const buildResult = await resolveBuiltinAddons(
+      makeContext({
+        slides: makeSlides('<div v-anime="{ x: [-80, 0] }">Hi</div>'),
+        mode: 'build',
+      }),
+      {
+        userRoot: '/fake',
+        resolveOptionalPkgRoot: async () => installed
+          ? '/fake/node_modules/@slidev/addon-anime'
+          : undefined,
+        installOptional: async (pkg, purpose) => {
+          installedCalls.push({ pkg, purpose })
+          installed = true
+        },
+      },
+    )
+    expect(installedCalls).toEqual([
+      {
+        pkg: '@slidev/addon-anime',
+        purpose: 'Anime.js animations (`v-anime` / `@slidev/addon-anime`)',
+      },
+    ])
+    expect(buildResult.roots).toEqual(['/fake/node_modules/@slidev/addon-anime'])
+    expect(buildResult.missingOptionalAddons).toEqual([])
   })
 })
 

@@ -168,4 +168,23 @@ describe('auto-detected built-in addons integration', () => {
       }),
     ])
   })
+
+  it('auto-activates @slidev/addon-vueuse-motion and @slidev/addon-anime only when used', async () => {
+    const motion = await resolveDeck('---\ntheme: none\n---\n\n<div v-motion :initial="{ x: -80 }" :enter="{ x: 0 }">Motion</div>\n')
+    expect(motion.options.builtinAddons).toEqual(['vueuse-motion'])
+    expect(motion.options.addonRoots.some(r => r.endsWith('addon-vueuse-motion'))).toBe(true)
+    expect(motion.pluginNames).toContain('slidev:addon-vueuse-motion-config')
+    expect(motion.pluginNames).not.toContain('slidev:addon-anime-config')
+
+    const anime = await resolveDeck('---\ntheme: none\n---\n\n<div v-anime="{ x: [-80, 0] }">Anime</div>\n')
+    expect(anime.options.builtinAddons).toEqual(['anime'])
+    expect(anime.options.addonRoots.some(r => r.endsWith('addon-anime'))).toBe(true)
+    expect(anime.pluginNames).toContain('slidev:addon-anime-config')
+    expect(anime.pluginNames).not.toContain('slidev:addon-vueuse-motion-config')
+
+    const animeImport = await resolveDeck('---\ntheme: none\n---\n\n<script setup>\nimport { useAnime } from \'@slidev/addon-anime\'\n</script>\n')
+    expect(animeImport.options.builtinAddons).toEqual(['anime'])
+    expect(animeImport.options.addonRoots.some(r => r.endsWith('addon-anime'))).toBe(true)
+    expect(animeImport.pluginNames).toContain('slidev:addon-anime-config')
+  })
 })

@@ -3,6 +3,8 @@ depends:
   - guide/theme-addon#use-addon
 relates:
   - guide/write-addon
+  - guide/animations
+  - features/anime
   - features/monaco-editor
   - features/mermaid
   - features/plantuml
@@ -19,19 +21,21 @@ description: |
 
 Slidev organizes its core integrations as official built-in addons. Each addon activates automatically only when your deck uses it, keeping startup time and production bundles lean when features are unused.
 
-To keep `@slidev/cli` fast and lightweight to install, heavyweight official addons (`monaco`, `mermaid`, `katex`, `typst`, `twoslash`) are **optional peer dependencies** rather than bundled by default. When your deck uses one that isn't installed yet, Slidev prompts you to install it automatically.
+To keep `@slidev/cli` fast and lightweight to install, heavyweight and optional official addons (`monaco`, `mermaid`, `katex`, `typst`, `twoslash`, `vueuse-motion`, `anime`) are **optional peer dependencies** rather than bundled by default. When your deck uses one that isn't installed yet, Slidev prompts you to install it automatically.
 
 ## Auto-Detected Addons {#auto-detected}
 
-| Addon                    | Short ID   | Install        | Auto-activation triggers                                                                                                                | Opt-out                        |
-| ------------------------ | ---------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `@slidev/addon-monaco`   | `monaco`   | Optional peer  | `{monaco}`, `{monaco-diff}`, `{monaco-run}`, `{monaco-write}` blocks, `monaco` headmatter, or `setup/monaco.*` / `setup/code-runners.*` | `monaco: false`                |
-| `@slidev/addon-mermaid`  | `mermaid`  | Optional peer  | `mermaid` code blocks, `<Mermaid>`, or `setup/mermaid.*` / `setup/mermaid-renderer.*`                                                   | —                              |
-| `@slidev/addon-plantuml` | `plantuml` | Bundled        | `plantuml` code blocks or `<PlantUml>`                                                                                                  | —                              |
-| `@slidev/addon-katex`    | `katex`    | Optional peer  | Inline/block LaTeX (`$...$`, `$$...$$`), `katex` code blocks, `<KaTexBlockWrapper>`, `katex` headmatter, or `setup/katex.*`             | `katex: false` / `math: false` |
-| `@slidev/addon-typst`    | `typst`    | Optional peer  | `math: typst`, ` ```typst ` code blocks, `<TypstBlockWrapper>`, `typst` headmatter, or `setup/typst.*`                                  | `typst: false` / `math: katex` |
-| `@slidev/addon-twoslash` | `twoslash` | Optional peer  | `twoslash` code/snippet blocks or `twoslash` headmatter                                                                                 | `twoslash: false`              |
-| `@slidev/addon-pwa`      | `pwa`      | Bundled (thin) | `pwa: true`, `pwa: 'dev'`, or `pwa: 'build'` in headmatter _(requires optional `vite-plugin-pwa`)_                                      | `pwa: false` (default)         |
+| Addon                         | Short ID        | Install        | Auto-activation triggers                                                                                                                | Opt-out                        |
+| ----------------------------- | --------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `@slidev/addon-monaco`        | `monaco`        | Optional peer  | `{monaco}`, `{monaco-diff}`, `{monaco-run}`, `{monaco-write}` blocks, `monaco` headmatter, or `setup/monaco.*` / `setup/code-runners.*` | `monaco: false`                |
+| `@slidev/addon-mermaid`       | `mermaid`       | Optional peer  | `mermaid` code blocks, `<Mermaid>`, or `setup/mermaid.*` / `setup/mermaid-renderer.*`                                                   | —                              |
+| `@slidev/addon-plantuml`      | `plantuml`      | Bundled        | `plantuml` code blocks or `<PlantUml>`                                                                                                  | —                              |
+| `@slidev/addon-katex`         | `katex`         | Optional peer  | Inline/block LaTeX (`$...$`, `$$...$$`), `katex` code blocks, `<KaTexBlockWrapper>`, `katex` headmatter, or `setup/katex.*`             | `katex: false` / `math: false` |
+| `@slidev/addon-typst`         | `typst`         | Optional peer  | `math: typst`, ` ```typst ` code blocks, `<TypstBlockWrapper>`, `typst` headmatter, or `setup/typst.*`                                  | `typst: false` / `math: katex` |
+| `@slidev/addon-twoslash`      | `twoslash`      | Optional peer  | `twoslash` code/snippet blocks or `twoslash` headmatter                                                                                 | `twoslash: false`              |
+| `@slidev/addon-pwa`           | `pwa`           | Bundled (thin) | `pwa: true`, `pwa: 'dev'`, or `pwa: 'build'` in headmatter _(requires optional `vite-plugin-pwa`)_                                      | `pwa: false` (default)         |
+| `@slidev/addon-anime`         | `anime`         | Optional peer  | `v-anime` directive or `@slidev/addon-anime` imports in slides                                                                          | —                              |
+| `@slidev/addon-vueuse-motion` | `vueuse-motion` | Optional peer  | `v-motion` directive in slides (soft-deprecated compatibility addon)                                                                    | —                              |
 
 You can also list any built-in addon explicitly in `addons` (by short ID or full package name) to force activation:
 
@@ -49,7 +53,7 @@ In development mode, adding syntax or a `setup/*` file that activates a previous
 
 Heavyweight official addons and power-user CLI/Vite features are declared as optional peer dependencies so projects that do not use them never download those packages:
 
-- **Official addons**: `@slidev/addon-monaco`, `@slidev/addon-mermaid`, `@slidev/addon-katex`, `@slidev/addon-typst`, `@slidev/addon-twoslash`
+- **Official addons**: `@slidev/addon-monaco`, `@slidev/addon-mermaid`, `@slidev/addon-katex`, `@slidev/addon-typst`, `@slidev/addon-twoslash`, `@slidev/addon-vueuse-motion`, `@slidev/addon-anime`
 - **Exporting**: `@slidev/export` (for CLI PDF/PPTX/PNG/Markdown export and `download` / `ogImage: auto` builds; standalone HTML export works without it) and `pptxgenjs` (for Browser Exporter PPTX)
 - **CLI / Vite tools**: `@modelcontextprotocol/node`, `@modelcontextprotocol/server`, and `zod` (for <LinkInline link="features/mcp" />), `vite-plugin-inspect` (for `--inspect`), `@vitejs/plugin-vue-jsx` (for `.jsx`/`.tsx` Vue components), and `vite-plugin-pwa` (for <LinkInline link="features/pwa" />)
 
