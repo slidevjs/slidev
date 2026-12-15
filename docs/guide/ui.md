@@ -53,9 +53,11 @@ Backward navigation and explicit jumps remain immediate and reset the window. Pr
 
 ## Quick Overview {#quick-overview}
 
-By pressing <kbd>o</kbd> or clicking the <carbon-apps class="inline-icon-btn"/> button in the navigation bar, you can have an overview of your slides so you can jump between them easily.
+By pressing <kbd>o</kbd> or clicking the <carbon-apps class="inline-icon-btn"/> button in the navigation bar, you can have an overview of your slides so you can jump between them easily. For decks with nested slides, Quick Overview automatically switches to a 2D column-and-row grid.
 
 ![](/screenshots/slides-overview.png)
+
+<LinkCard link="features/nested-slides" />
 
 ## Presenter Mode {#presenter-mode}
 
