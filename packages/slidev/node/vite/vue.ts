@@ -1,6 +1,7 @@
 import type { ResolvedSlidevOptions, SlidevPluginOptions } from '@slidev/types'
 import type { Plugin, ResolvedConfig } from 'vite'
 import Vue from '@vitejs/plugin-vue'
+import { importOptionalDependency } from '../resolver'
 import { transformVClickMount } from './vClickMount'
 
 const RE_VUE_EXT = /\.vue$/
@@ -48,13 +49,29 @@ export async function createVuePlugin(
     },
   })
   const VueJsxPlugin = vuejsxOptions.include
-    ? (await import('@vitejs/plugin-vue-jsx')).default(vuejsxOptions)
-    : createLazyVueJsxPlugin(vuejsxOptions)
+    ? await loadVueJsxPlugin(options, vuejsxOptions)
+    : createLazyVueJsxPlugin(options, vuejsxOptions)
 
   return [
-    VueJsxPlugin,
+    ...(VueJsxPlugin
+      ? [VueJsxPlugin]
+      : []),
     VuePlugin,
   ]
+}
+
+async function loadVueJsxPlugin(
+  options: ResolvedSlidevOptions,
+  vuejsxOptions: NonNullable<SlidevPluginOptions['vuejsx']>,
+): Promise<Plugin | undefined> {
+  const load = options.utils?.importOptionalDependency ?? importOptionalDependency
+  let mod = await load<typeof import('@vitejs/plugin-vue-jsx')>('@vitejs/plugin-vue-jsx')
+  if (!mod) {
+    const installed = await options.utils?.requestOptionalDependency?.('@vitejs/plugin-vue-jsx', 'Vue JSX/TSX components')
+    if (installed)
+      mod = await load<typeof import('@vitejs/plugin-vue-jsx')>('@vitejs/plugin-vue-jsx')
+  }
+  return mod?.default(vuejsxOptions) as Plugin | undefined
 }
 
 function parseDefine(v: unknown) {
@@ -79,7 +96,10 @@ function getHookHandler<T extends (...args: any[]) => any>(hook: T | { handler: 
  * module is actually transformed. Preserves the exact Vite `config()` defaults so
  * Oxc/esbuild and optimizeDeps stay configured identically.
  */
-function createLazyVueJsxPlugin(vuejsxOptions: NonNullable<SlidevPluginOptions['vuejsx']>): Plugin {
+function createLazyVueJsxPlugin(
+  options: ResolvedSlidevOptions,
+  vuejsxOptions: NonNullable<SlidevPluginOptions['vuejsx']>,
+): Plugin {
   let resolvedConfig: ResolvedConfig | undefined
   let resolvedConfigCtx: any
   let realPluginPromise: Promise<Plugin> | undefined
@@ -90,11 +110,15 @@ function createLazyVueJsxPlugin(vuejsxOptions: NonNullable<SlidevPluginOptions['
   }
 
   function getRealPlugin() {
-    realPluginPromise ??= import('@vitejs/plugin-vue-jsx').then((mod) => {
-      const plugin = mod.default(vuejsxOptions) as Plugin
+    realPluginPromise ??= loadVueJsxPlugin(options, vuejsxOptions).then((plugin) => {
+      if (!plugin)
+        throw new Error('[slidev] Vue JSX/TSX components require "@vitejs/plugin-vue-jsx", which is not installed.')
       if (resolvedConfig)
         getHookHandler(plugin.configResolved)?.call(resolvedConfigCtx, resolvedConfig)
       return plugin
+    }, (err) => {
+      realPluginPromise = undefined
+      throw err
     })
     return realPluginPromise
   }

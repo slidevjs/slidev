@@ -117,7 +117,6 @@ catalogs:
   icons:
     '@iconify-json/carbon': ^1.2.30
     '@iconify-json/mdi': ^1.2.3
-    '@iconify-json/ph': ^1.2.2
     '@iconify-json/ri': ^1.2.10
     '@iconify-json/svg-spinners': ^1.2.4
     '@iconify/json': ^2.2.569

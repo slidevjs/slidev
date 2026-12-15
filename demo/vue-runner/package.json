@@ -7,11 +7,14 @@
     "export-notes": "slidev export-notes"
   },
   "devDependencies": {
+    "@slidev/addon-monaco": "workspace:*",
     "@slidev/cli": "workspace:*",
+    "@slidev/export": "workspace:*",
     "@slidev/theme-default": "catalog:themes",
     "@slidev/theme-seriph": "catalog:themes",
     "@vue/compiler-sfc": "catalog:demo",
     "nodemon": "catalog:dev",
+    "vite-plugin-inspect": "catalog:prod",
     "vue": "catalog:frontend"
   }
 }

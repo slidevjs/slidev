@@ -41,18 +41,58 @@
     "start": "tsx node/cli.ts"
   },
   "peerDependencies": {
+    "@modelcontextprotocol/node": "^2.0.0",
+    "@modelcontextprotocol/server": "^2.0.0",
+    "@slidev/addon-katex": "workspace:^",
+    "@slidev/addon-mermaid": "workspace:^",
+    "@slidev/addon-monaco": "workspace:^",
+    "@slidev/addon-twoslash": "workspace:^",
     "@slidev/addon-typst": "workspace:^",
+    "@slidev/export": "workspace:^",
+    "@vitejs/plugin-vue-jsx": "^5.0.0",
     "playwright-chromium": "^1.10.0",
-    "vite-plugin-pwa": "^1.0.0 || ^2.0.0"
+    "vite-plugin-inspect": "^11.0.0 || ^12.0.0",
+    "vite-plugin-pwa": "^1.0.0 || ^2.0.0",
+    "zod": "^4.0.0"
   },
   "peerDependenciesMeta": {
+    "@modelcontextprotocol/node": {
+      "optional": true
+    },
+    "@modelcontextprotocol/server": {
+      "optional": true
+    },
+    "@slidev/addon-katex": {
+      "optional": true
+    },
+    "@slidev/addon-mermaid": {
+      "optional": true
+    },
+    "@slidev/addon-monaco": {
+      "optional": true
+    },
+    "@slidev/addon-twoslash": {
+      "optional": true
+    },
     "@slidev/addon-typst": {
+      "optional": true
+    },
+    "@slidev/export": {
+      "optional": true
+    },
+    "@vitejs/plugin-vue-jsx": {
       "optional": true
     },
     "playwright-chromium": {
       "optional": true
     },
+    "vite-plugin-inspect": {
+      "optional": true
+    },
     "vite-plugin-pwa": {
+      "optional": true
+    },
+    "zod": {
       "optional": true
     }
   },
@@ -61,26 +101,17 @@
     "@antfu/utils": "catalog:frontend",
     "@comark/markdown-it": "catalog:prod",
     "@iconify-json/carbon": "catalog:icons",
-    "@iconify-json/ph": "catalog:icons",
     "@iconify-json/svg-spinners": "catalog:icons",
-    "@modelcontextprotocol/node": "catalog:prod",
-    "@modelcontextprotocol/server": "catalog:prod",
     "@shikijs/magic-move": "catalog:frontend",
     "@shikijs/markdown-it": "catalog:frontend",
-    "@slidev/addon-katex": "workspace:*",
-    "@slidev/addon-mermaid": "workspace:*",
-    "@slidev/addon-monaco": "workspace:*",
     "@slidev/addon-plantuml": "workspace:*",
     "@slidev/addon-pwa": "workspace:*",
-    "@slidev/addon-twoslash": "workspace:*",
     "@slidev/client": "workspace:*",
-    "@slidev/export": "workspace:*",
     "@slidev/parser": "workspace:*",
     "@slidev/types": "workspace:*",
     "@unocss/extractor-mdc": "catalog:prod",
     "@unocss/reset": "catalog:frontend",
     "@vitejs/plugin-vue": "catalog:prod",
-    "@vitejs/plugin-vue-jsx": "catalog:prod",
     "ansis": "catalog:prod",
     "chokidar": "catalog:prod",
     "connect": "catalog:prod",
@@ -116,17 +147,25 @@
     "uqr": "catalog:prod",
     "verkit": "catalog:prod",
     "vite": "catalog:prod",
-    "vite-plugin-inspect": "catalog:prod",
     "vite-plugin-remote-assets": "catalog:prod",
     "vite-plugin-static-copy": "catalog:prod",
     "vite-plugin-vue-server-ref": "catalog:prod",
     "vitefu": "catalog:prod",
     "vue": "catalog:frontend",
     "yaml": "catalog:prod",
-    "yargs": "catalog:prod",
-    "zod": "catalog:prod"
+    "yargs": "catalog:prod"
   },
   "devDependencies": {
-    "@hedgedoc/markdown-it-plugins": "catalog:prod"
+    "@hedgedoc/markdown-it-plugins": "catalog:prod",
+    "@modelcontextprotocol/node": "catalog:prod",
+    "@modelcontextprotocol/server": "catalog:prod",
+    "@slidev/addon-katex": "workspace:*",
+    "@slidev/addon-mermaid": "workspace:*",
+    "@slidev/addon-monaco": "workspace:*",
+    "@slidev/addon-twoslash": "workspace:*",
+    "@slidev/export": "workspace:*",
+    "@vitejs/plugin-vue-jsx": "catalog:prod",
+    "vite-plugin-inspect": "catalog:prod",
+    "zod": "catalog:prod"
   }
 }

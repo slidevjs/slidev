@@ -84,6 +84,8 @@ export const BUILTIN_ADDONS: BuiltinAddonDefinition[] = [
     id: 'monaco',
     packageName: '@slidev/addon-monaco',
     setupFiles: ['monaco', 'code-runners'],
+    optional: true,
+    purpose: 'Monaco editor',
     shouldActivate({ config, headmatter, features, mode, isExplicit, hasUserSetup }) {
       if (!matchMode(config.monaco, mode))
         return false
@@ -100,6 +102,8 @@ export const BUILTIN_ADDONS: BuiltinAddonDefinition[] = [
     id: 'mermaid',
     packageName: '@slidev/addon-mermaid',
     setupFiles: ['mermaid', 'mermaid-renderer'],
+    optional: true,
+    purpose: 'Mermaid diagrams',
     shouldActivate({ features, isExplicit, hasUserSetup }) {
       return Boolean(features.mermaid || isExplicit || hasUserSetup)
     },
@@ -115,6 +119,8 @@ export const BUILTIN_ADDONS: BuiltinAddonDefinition[] = [
     id: 'katex',
     packageName: '@slidev/addon-katex',
     setupFiles: ['katex'],
+    optional: true,
+    purpose: 'KaTeX math rendering',
     shouldActivate({ config, headmatter, features, slides, isExplicit, hasUserSetup }) {
       if (config.math === 'typst' || config.math === false)
         return false
@@ -154,6 +160,8 @@ export const BUILTIN_ADDONS: BuiltinAddonDefinition[] = [
   {
     id: 'twoslash',
     packageName: '@slidev/addon-twoslash',
+    optional: true,
+    purpose: 'TwoSlash type hover',
     shouldActivate({ config, headmatter, mode, slides, isExplicit }) {
       if (!matchMode(config.twoslash, mode))
         return false

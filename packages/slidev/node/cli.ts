@@ -743,11 +743,16 @@ cli.command(
         continue
       }
 
-      const [{ exportSlides, getExportOptions }, { getPort }, { createServer }] = await Promise.all([
-        import('@slidev/export'),
+      const [{ ensureOptionalDependency }, { getPort }, { createServer }] = await Promise.all([
+        import('./resolver'),
         import('get-port-please'),
         import('./commands/serve'),
       ])
+      const { exportSlides, getExportOptions } = await ensureOptionalDependency<typeof import('@slidev/export')>(
+        '@slidev/export',
+        'Slidev export',
+        { cwd: options!.userProjectRoot ?? options!.userRoot },
+      )
       candidatePort ??= await getPort(12445)
 
       if (options!.data.config.browserExporter !== false && !warned) {
@@ -821,13 +826,13 @@ cli.command(
   }) => {
     const [
       ,
-      { exportNotes },
+      { ensureOptionalDependency },
       { getPort },
       { createServer },
       { resolveOptions },
     ] = await Promise.all([
       ensurePreparser(),
-      import('@slidev/export'),
+      import('./resolver'),
       import('get-port-please'),
       import('./commands/serve'),
       import('./options'),
@@ -836,6 +841,11 @@ cli.command(
 
     for (const entryFile of entry as unknown as string[]) {
       const options = await resolveOptions({ entry: entryFile, theme }, 'export')
+      const { exportNotes } = await ensureOptionalDependency<typeof import('@slidev/export')>(
+        '@slidev/export',
+        'Slidev export-notes',
+        { cwd: options.userProjectRoot ?? options.userRoot },
+      )
       let server: ViteDevServer | undefined
       try {
         server = await createServer(

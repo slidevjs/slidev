@@ -271,7 +271,7 @@ describe('mcp slide operations', () => {
 describe('mcp server', () => {
   async function createServerAndClient(nav?: { getState: () => { page: number, clicks: number }, go: (page: number, clicks: number) => void }) {
     const { entry, loadData } = await createDeck()
-    const server = createSlidevMcpServer({
+    const server = await createSlidevMcpServer({
       version: '0.0.0-test',
       entry,
       getData: () => loadData(),

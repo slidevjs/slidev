@@ -27,11 +27,18 @@
   "engines": {
     "node": ">=22.12.0"
   },
+  "peerDependencies": {
+    "pptxgenjs": "^4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "pptxgenjs": {
+      "optional": true
+    }
+  },
   "dependencies": {
     "@antfu/utils": "catalog:frontend",
     "@fix-webm-duration/fix": "catalog:frontend",
     "@iconify-json/carbon": "catalog:icons",
-    "@iconify-json/ph": "catalog:icons",
     "@iconify-json/svg-spinners": "catalog:icons",
     "@sapphi-red/web-noise-suppressor": "catalog:frontend",
     "@shikijs/engine-javascript": "catalog:frontend",
@@ -55,7 +62,6 @@
     "lz-string": "catalog:frontend",
     "markdown-it-github-alerts": "catalog:prod",
     "nanotar": "catalog:frontend",
-    "pptxgenjs": "catalog:prod",
     "recordrtc": "catalog:frontend",
     "shiki": "catalog:frontend",
     "unocss": "catalog:prod",
@@ -64,6 +70,7 @@
     "yaml": "catalog:prod"
   },
   "devDependencies": {
+    "pptxgenjs": "catalog:prod",
     "vite": "catalog:prod"
   }
 }

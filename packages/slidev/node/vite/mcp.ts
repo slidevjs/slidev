@@ -1,16 +1,41 @@
 import type { ResolvedSlidevOptions } from '@slidev/types'
 import type { Plugin, ViteDevServer } from 'vite'
-import type { SlidevMcpContext } from '../mcp/server'
+import type { SlidevMcpContext, SlidevMcpDeps } from '../mcp/server'
 import { version } from '../../package.json'
+import { getOptionalInstallCommand, importOptionalDependency } from '../resolver'
 import { getServerRefState } from './serverRef'
 
-let mcpDepsPromise: Promise<[typeof import('@modelcontextprotocol/node'), typeof import('../mcp/server')]> | undefined
-function loadMcpDeps() {
-  mcpDepsPromise ??= Promise.all([
-    import('@modelcontextprotocol/node'),
+interface LoadedMcpRuntime {
+  NodeStreamableHTTPServerTransport: typeof import('@modelcontextprotocol/node').NodeStreamableHTTPServerTransport
+  deps: SlidevMcpDeps
+  createSlidevMcpServer: typeof import('../mcp/server').createSlidevMcpServer
+}
+
+async function loadMcpRuntime(
+  options: ResolvedSlidevOptions,
+): Promise<{ runtime: LoadedMcpRuntime } | { missing: string[] }> {
+  const load = options.utils?.importOptionalDependency ?? importOptionalDependency
+  const [{ createSlidevMcpServer, loadMcpCoreDeps }, nodeMod] = await Promise.all([
     import('../mcp/server'),
+    load<typeof import('@modelcontextprotocol/node')>('@modelcontextprotocol/node'),
   ])
-  return mcpDepsPromise
+  const core = await loadMcpCoreDeps(load)
+  const missing = [
+    ...(nodeMod
+      ? []
+      : ['@modelcontextprotocol/node']),
+    ...core.missing,
+  ]
+  if (missing.length)
+    return { missing }
+
+  return {
+    runtime: {
+      NodeStreamableHTTPServerTransport: nodeMod!.NodeStreamableHTTPServerTransport,
+      deps: core.deps!,
+      createSlidevMcpServer,
+    },
+  }
 }
 
 export const MCP_ENDPOINT = '/__mcp'
@@ -66,9 +91,32 @@ export function createMcpPlugin(
         }
 
         try {
-          const [{ NodeStreamableHTTPServerTransport }, { createSlidevMcpServer }] = await loadMcpDeps()
+          const loaded = await loadMcpRuntime(options)
+          if ('missing' in loaded) {
+            for (const pkg of loaded.missing)
+              await options.utils?.requestOptionalDependency?.(pkg, 'Slidev MCP server')
+            const command = await getOptionalInstallCommand(
+              loaded.missing,
+              options.userProjectRoot ?? options.userRoot,
+            )
+            res.statusCode = 503
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({
+              jsonrpc: '2.0',
+              error: {
+                code: -32000,
+                message: `Slidev MCP server requires ${loaded.missing.map(p => `"${p}"`).join(', ')}, which ${loaded.missing.length > 1
+                  ? 'are'
+                  : 'is'} not installed. Install with \`${command}\` and restart Slidev.`,
+              },
+              id: null,
+            }))
+            return
+          }
+
+          const { NodeStreamableHTTPServerTransport, deps, createSlidevMcpServer } = loaded.runtime
           // Stateless mode: a fresh server + transport pair per request
-          const mcp = createSlidevMcpServer(ctx)
+          const mcp = await createSlidevMcpServer(ctx, deps)
           const transport = new NodeStreamableHTTPServerTransport({
             sessionIdGenerator: undefined,
           })

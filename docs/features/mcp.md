@@ -13,6 +13,32 @@ description: |
 
 Slidev ships a built-in [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) server, so any MCP-capable AI agent (Claude Code, Codex, Cursor, VS Code Copilot, etc.) can work with your slides through structured tools instead of raw text edits — reading slides, updating content and notes, inserting/removing/reordering slides, and even driving the live presentation.
 
+## Installation
+
+The MCP runtime packages are optional peer dependencies so decks that don't use MCP stay lightweight. Install them in your project (or let Slidev prompt you on first use):
+
+::: code-group
+
+```bash [pnpm]
+$ pnpm add -D @modelcontextprotocol/node @modelcontextprotocol/server zod
+```
+
+```bash [npm]
+$ npm i -D @modelcontextprotocol/node @modelcontextprotocol/server zod
+```
+
+```bash [yarn]
+$ yarn add -D @modelcontextprotocol/node @modelcontextprotocol/server zod
+```
+
+```bash [bun]
+$ bun add -D @modelcontextprotocol/node @modelcontextprotocol/server zod
+```
+
+:::
+
+> For stdio-only usage (`slidev mcp`), `@modelcontextprotocol/server` and `zod` are sufficient (`@modelcontextprotocol/node` is only needed for the dev server HTTP endpoint `/__mcp`).
+
 ## Via the Dev Server
 
 When the dev server is running, the MCP server is available over HTTP (streamable transport) at:

@@ -17,19 +17,21 @@ description: |
 
 # Built-in Addons
 
-Slidev ships its core integrations as official built-in addons bundled with `@slidev/cli`. Each addon activates automatically only when your deck uses it, keeping startup time and production bundles lean when features are unused.
+Slidev organizes its core integrations as official built-in addons. Each addon activates automatically only when your deck uses it, keeping startup time and production bundles lean when features are unused.
+
+To keep `@slidev/cli` fast and lightweight to install, heavyweight official addons (`monaco`, `mermaid`, `katex`, `typst`, `twoslash`) are **optional peer dependencies** rather than bundled by default. When your deck uses one that isn't installed yet, Slidev prompts you to install it automatically.
 
 ## Auto-Detected Addons {#auto-detected}
 
-| Addon                    | Short ID   | Auto-activation triggers                                                                                                                | Opt-out                        |
-| ------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `@slidev/addon-monaco`   | `monaco`   | `{monaco}`, `{monaco-diff}`, `{monaco-run}`, `{monaco-write}` blocks, `monaco` headmatter, or `setup/monaco.*` / `setup/code-runners.*` | `monaco: false`                |
-| `@slidev/addon-mermaid`  | `mermaid`  | `mermaid` code blocks, `<Mermaid>`, or `setup/mermaid.*` / `setup/mermaid-renderer.*`                                                   | —                              |
-| `@slidev/addon-plantuml` | `plantuml` | `plantuml` code blocks or `<PlantUml>`                                                                                                  | —                              |
-| `@slidev/addon-katex`    | `katex`    | Inline/block LaTeX (`$...$`, `$$...$$`), `<KaTexBlockWrapper>`, `katex` headmatter, or `setup/katex.*`                                  | `math: false` / `katex: false` |
-| `@slidev/addon-typst`    | `typst`    | `math: typst`, ` ```typst ` code blocks, `<TypstBlockWrapper>`, `typst` headmatter, or `setup/typst.*` _(optional peer dependency)_     | `typst: false` / `math: katex` |
-| `@slidev/addon-twoslash` | `twoslash` | `twoslash` code/snippet blocks or `twoslash` headmatter                                                                                 | `twoslash: false`              |
-| `@slidev/addon-pwa`      | `pwa`      | `pwa: true`, `pwa: 'dev'`, or `pwa: 'build'` in headmatter                                                                              | `pwa: false` (default)         |
+| Addon                    | Short ID   | Install        | Auto-activation triggers                                                                                                                | Opt-out                        |
+| ------------------------ | ---------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `@slidev/addon-monaco`   | `monaco`   | Optional peer  | `{monaco}`, `{monaco-diff}`, `{monaco-run}`, `{monaco-write}` blocks, `monaco` headmatter, or `setup/monaco.*` / `setup/code-runners.*` | `monaco: false`                |
+| `@slidev/addon-mermaid`  | `mermaid`  | Optional peer  | `mermaid` code blocks, `<Mermaid>`, or `setup/mermaid.*` / `setup/mermaid-renderer.*`                                                   | —                              |
+| `@slidev/addon-plantuml` | `plantuml` | Bundled        | `plantuml` code blocks or `<PlantUml>`                                                                                                  | —                              |
+| `@slidev/addon-katex`    | `katex`    | Optional peer  | Inline/block LaTeX (`$...$`, `$$...$$`), `<KaTexBlockWrapper>`, `katex` headmatter, or `setup/katex.*`                                  | `math: false` / `katex: false` |
+| `@slidev/addon-typst`    | `typst`    | Optional peer  | `math: typst`, ` ```typst ` code blocks, `<TypstBlockWrapper>`, `typst` headmatter, or `setup/typst.*`                                  | `typst: false` / `math: katex` |
+| `@slidev/addon-twoslash` | `twoslash` | Optional peer  | `twoslash` code/snippet blocks or `twoslash` headmatter                                                                                 | `twoslash: false`              |
+| `@slidev/addon-pwa`      | `pwa`      | Bundled (thin) | `pwa: true`, `pwa: 'dev'`, or `pwa: 'build'` in headmatter _(requires optional `vite-plugin-pwa`)_                                      | `pwa: false` (default)         |
 
 You can also list any built-in addon explicitly in `addons` (by short ID or full package name) to force activation:
 
@@ -45,7 +47,11 @@ In development mode, adding syntax or a `setup/*` file that activates a previous
 
 ## Optional Dependency Installer {#optional-dependencies}
 
-Some built-in and community addons rely on optional peer dependencies (such as [`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/) for <LinkInline link="features/pwa" />) so projects that do not use the feature never download those packages.
+Heavyweight official addons and power-user CLI/Vite features are declared as optional peer dependencies so projects that do not use them never download those packages:
+
+- **Official addons**: `@slidev/addon-monaco`, `@slidev/addon-mermaid`, `@slidev/addon-katex`, `@slidev/addon-typst`, `@slidev/addon-twoslash`
+- **Exporting**: `@slidev/export` (for CLI PDF/PPTX/PNG/Markdown export and `download` / `ogImage: auto` builds; standalone HTML export works without it) and `pptxgenjs` (for Browser Exporter PPTX)
+- **CLI / Vite tools**: `@modelcontextprotocol/node`, `@modelcontextprotocol/server`, and `zod` (for <LinkInline link="features/mcp" />), `vite-plugin-inspect` (for `--inspect`), `@vitejs/plugin-vue-jsx` (for `.jsx`/`.tsx` Vue components), and `vite-plugin-pwa` (for <LinkInline link="features/pwa" />)
 
 When a required optional dependency is missing:
 

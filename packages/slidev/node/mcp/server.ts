@@ -1,9 +1,14 @@
 import type { Awaitable } from '@antfu/utils'
+import type { McpServer as McpServerInstance } from '@modelcontextprotocol/server'
 import type { LoadedSlidevData } from '@slidev/parser/fs'
 import type { SlideInfo, SlidevConfig } from '@slidev/types'
-import { McpServer } from '@modelcontextprotocol/server'
-import { z } from 'zod'
+import { importOptionalDependency } from '../resolver'
 import { applySlidePatch, insertSlide, moveSlide, removeSlide, resolveSlide } from './operations'
+
+export interface SlidevMcpDeps {
+  McpServer: typeof import('@modelcontextprotocol/server').McpServer
+  z: typeof import('zod').z
+}
 
 export type SlidevMcpData = LoadedSlidevData & { config?: SlidevConfig }
 
@@ -55,11 +60,28 @@ function slideSummary(slide: SlideInfo) {
   }
 }
 
-const noSchema = z.number().int().min(1).describe('Slide number (1-based, as displayed in the presentation)')
-const frontmatterSchema = z
-  .record(z.string(), z.any())
-  .optional()
-  .describe('Slide frontmatter (YAML headmatter of the slide) as an object, e.g. { "layout": "two-cols" }')
+export async function loadMcpCoreDeps(
+  load: typeof importOptionalDependency = importOptionalDependency,
+): Promise<{ deps?: SlidevMcpDeps, missing: string[] }> {
+  const [mcpMod, zodMod] = await Promise.all([
+    load<typeof import('@modelcontextprotocol/server')>('@modelcontextprotocol/server'),
+    load<typeof import('zod')>('zod'),
+  ])
+  const missing: string[] = []
+  if (!mcpMod)
+    missing.push('@modelcontextprotocol/server')
+  if (!zodMod)
+    missing.push('zod')
+  if (missing.length)
+    return { missing }
+  return {
+    deps: {
+      McpServer: mcpMod!.McpServer,
+      z: zodMod!.z,
+    },
+    missing,
+  }
+}
 
 /**
  * Create the Slidev MCP server exposing tools for agents to inspect, edit,
@@ -68,7 +90,25 @@ const frontmatterSchema = z
  * The same tool set is served over the dev server HTTP endpoint (`/__mcp`)
  * and the `slidev mcp` stdio command.
  */
-export function createSlidevMcpServer(ctx: SlidevMcpContext): McpServer {
+export async function createSlidevMcpServer(
+  ctx: SlidevMcpContext,
+  deps?: SlidevMcpDeps,
+): Promise<McpServerInstance> {
+  let resolvedDeps = deps
+  if (!resolvedDeps) {
+    const loaded = await loadMcpCoreDeps()
+    if (!loaded.deps)
+      throw new Error(`[slidev] Slidev MCP server requires ${loaded.missing.map(p => `"${p}"`).join(', ')}.`)
+    resolvedDeps = loaded.deps
+  }
+
+  const { McpServer, z } = resolvedDeps
+  const noSchema = z.number().int().min(1).describe('Slide number (1-based, as displayed in the presentation)')
+  const frontmatterSchema = z
+    .record(z.string(), z.any())
+    .optional()
+    .describe('Slide frontmatter (YAML headmatter of the slide) as an object, e.g. { "layout": "two-cols" }')
+
   const server = new McpServer(
     {
       name: 'slidev',

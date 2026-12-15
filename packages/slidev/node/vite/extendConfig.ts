@@ -6,7 +6,7 @@ import { createResolve } from 'mlly'
 import { join } from 'pathe'
 import { mergeConfig } from 'vite'
 import { findDepPkgJsonPath } from 'vitefu'
-import { isInstalledGlobally, resolveImportPath, toAtFS } from '../resolver'
+import { findOptionalPkgRoot, isInstalledGlobally, resolveImportPath, toAtFS } from '../resolver'
 
 const RE_SLIDEV_CLIENT = /^@slidev\/client$/
 const RE_SLIDEV_CLIENT_SUBPATH = /^@slidev\/client\/(.*)/
@@ -14,6 +14,9 @@ const RE_SLIDEV_VIRTUAL = /^#slidev\/(.*)/
 const RE_UNPLUGIN_ICONS = /^~icons\//
 const RE_VUE_MODULES = /\/node_modules\/(?:@vue\/|vue\/)/
 const RE_FILE_SAVER = /\/node_modules\/file-saver\//
+const RE_PPTXGENJS = /^pptxgenjs$/
+const MISSING_PPTXGENJS_ID = '\0slidev:missing-pptxgenjs'
+const RE_MISSING_PPTXGENJS = /^\0slidev:missing-pptxgenjs$/
 
 const INCLUDE_GLOBAL = [
   '@fix-webm-duration/fix',
@@ -21,7 +24,6 @@ const INCLUDE_GLOBAL = [
   'lz-string',
   'recordrtc',
   'yaml',
-  'pptxgenjs',
   'ansis',
 ]
 
@@ -105,29 +107,67 @@ export async function createAddonDepsConfig(
 }
 
 export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
+  const resolveConditions = [
+    'import',
+    'module',
+    'browser',
+    'default',
+    options.mode === 'build'
+      ? 'production'
+      : 'development',
+  ]
   const resolveClientDep = createResolve({
     // Same as Vite's default resolve conditions
-    conditions: [
-      'import',
-      'module',
-      'browser',
-      'default',
-      options.mode === 'build'
-        ? 'production'
-        : 'development',
-    ],
+    conditions: resolveConditions,
     url: pathToFileURL(options.clientRoot),
   })
+  let pptxInstalled = false
+
   return {
     name: 'slidev:config',
     async config(config) {
       const includeDeps = INCLUDE_GLOBAL.filter((dep) => {
         if ((dep === 'recordrtc' || dep === '@fix-webm-duration/fix') && options.utils.define.__SLIDEV_FEATURE_RECORD__ !== 'true')
           return false
-        if (dep === 'pptxgenjs' && options.utils.define.__SLIDEV_FEATURE_BROWSER_EXPORTER__ !== 'true')
-          return false
         return true
       })
+
+      const pptxSearchRoots = uniq([
+        options.userRoot,
+        ...(options.userProjectRoot
+          ? [options.userProjectRoot]
+          : []),
+        options.clientRoot,
+      ])
+      const pptxRoot = await findOptionalPkgRoot('pptxgenjs', pptxSearchRoots)
+      pptxInstalled = Boolean(pptxRoot)
+
+      const pptxDirect = pptxInstalled && Boolean(await findDepPkgJsonPath('pptxgenjs', options.userRoot))
+      const pptxOptimizeEntry = pptxInstalled && options.utils.define.__SLIDEV_FEATURE_BROWSER_EXPORTER__ === 'true'
+        ? (isInstalledGlobally.value || pptxDirect
+            ? ['pptxgenjs']
+            : ['@slidev/cli > @slidev/client > pptxgenjs'])
+        : []
+
+      let pptxAlias: { find: string, replacement: string }[] = []
+      if (pptxInstalled && isInstalledGlobally.value) {
+        for (const root of pptxSearchRoots) {
+          try {
+            const resolved = await createResolve({
+              conditions: resolveConditions,
+              url: pathToFileURL(ensureSuffix('/', slash(root))),
+            })('pptxgenjs')
+            pptxAlias = [
+              {
+                find: 'pptxgenjs',
+                replacement: fileURLToPath(resolved),
+              },
+            ]
+            break
+          }
+          catch { }
+        }
+      }
 
       const injection: UserConfig = {
         define: options.utils.define,
@@ -156,18 +196,25 @@ export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
                 })))
               : []
             ),
+            ...pptxAlias,
           ],
           dedupe: ['vue'],
         },
         optimizeDeps: isInstalledGlobally.value
           ? {
               exclude: EXCLUDE_GLOBAL,
-              include: includeDeps,
+              include: [
+                ...includeDeps,
+                ...pptxOptimizeEntry,
+              ],
             }
           : {
               // We need to specify the full deps path for non-hoisted modules
               exclude: EXCLUDE_LOCAL,
-              include: includeDeps.map(i => `@slidev/cli > @slidev/client > ${i}`),
+              include: [
+                ...includeDeps.map(i => `@slidev/cli > @slidev/client > ${i}`),
+                ...pptxOptimizeEntry,
+              ],
             },
         css: {
           postcss: {
@@ -246,6 +293,23 @@ export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
       // }
 
       return mergeConfig(injection, config)
+    },
+    resolveId: {
+      filter: { id: RE_PPTXGENJS },
+      handler(id) {
+        if (!pptxInstalled && id === 'pptxgenjs')
+          return MISSING_PPTXGENJS_ID
+      },
+    },
+    load: {
+      filter: { id: RE_MISSING_PPTXGENJS },
+      async handler(id) {
+        if (id === MISSING_PPTXGENJS_ID) {
+          if (options.mode === 'dev')
+            await options.utils.requestOptionalDependency?.('pptxgenjs', 'Browser PPTX export')
+          return 'export default null\n'
+        }
+      },
     },
     configureServer(server) {
       // serve our index.html after vite history fallback

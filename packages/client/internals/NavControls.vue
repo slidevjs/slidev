@@ -136,8 +136,7 @@ if (__SLIDEV_FEATURE_RECORD__)
             <div v-else class="i-carbon-magic-wand" />
           </template>
           <template v-else>
-            <div v-if="showPresenterCursor" class="i-ph-cursor-fill" />
-            <div v-else class="i-ph-cursor-duotone" />
+            <div class="i-carbon:cursor-1" :class="showPresenterCursor ? '' : 'op50'" />
           </template>
         </IconButton>
         <IconButton

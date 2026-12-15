@@ -1,5 +1,5 @@
 import type { ResolvedSlidevOptions } from '@slidev/types'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createVuePlugin } from './vue'
 
 describe('createVuePlugin', () => {
@@ -43,5 +43,38 @@ describe('createVuePlugin', () => {
       '/app/Comp.tsx',
     )
     expect(result?.code).toContain('_createVNode("div"')
+  })
+
+  it('requests @vitejs/plugin-vue-jsx when missing on TSX transform and recovers after install', async () => {
+    const requestMissing = vi.fn(async () => false)
+    const plugins = await createVuePlugin({
+      utils: {
+        importOptionalDependency: async () => undefined,
+        requestOptionalDependency: requestMissing,
+      },
+    } as any, {})
+    const jsxPlugin = plugins.find(p => p.name === 'vite:vue-jsx')!
+    const transform = jsxPlugin.transform as { handler: (code: string, id: string) => Promise<any> }
+
+    await expect(
+      transform.handler.call({} as any, 'export const A = () => <div />', '/app/A.tsx'),
+    ).rejects.toThrow('@vitejs/plugin-vue-jsx')
+    expect(requestMissing).toHaveBeenCalledWith('@vitejs/plugin-vue-jsx', 'Vue JSX/TSX components')
+
+    let installed = false
+    const realJsx = await import('@vitejs/plugin-vue-jsx')
+    const plugins2 = await createVuePlugin({
+      utils: {
+        importOptionalDependency: async () => installed ? realJsx : undefined,
+        requestOptionalDependency: async () => {
+          installed = true
+          return true
+        },
+      },
+    } as any, {})
+    const jsxPlugin2 = plugins2.find(p => p.name === 'vite:vue-jsx')!
+    const transform2 = jsxPlugin2.transform as { handler: (code: string, id: string) => Promise<any> }
+    const res = await transform2.handler.call({} as any, 'export const B = () => <span>ok</span>', '/app/B.tsx')
+    expect(res?.code).toContain('_createVNode("span"')
   })
 })

@@ -9,7 +9,7 @@ import { isInstalledGlobally } from '../resolver'
 import { loadSetups } from '../setups/load'
 import { resolveSetupTemplate } from '../virtual/setups'
 import { createAddonDepsConfig } from '../vite/extendConfig'
-import { detectBuiltinAddons, resolveBuiltinAddons } from './addons'
+import { BUILTIN_ADDONS, detectBuiltinAddons, resolveBuiltinAddons } from './addons'
 
 function makeContext(overrides: {
   config?: Partial<SlidevConfig>
@@ -451,6 +451,88 @@ describe('detectBuiltinAddons (mermaid, plantuml, katex)', () => {
     ])
     expect(buildResult.roots).toEqual(['/fake/node_modules/@slidev/addon-typst'])
     expect(buildResult.missingOptionalAddons).toEqual([])
+  })
+
+  it.each([
+    {
+      id: 'monaco',
+      packageName: '@slidev/addon-monaco',
+      purpose: 'Monaco editor',
+      ctx: {
+        features: {
+          monaco: { types: [], deps: [] },
+        },
+      },
+    },
+    {
+      id: 'mermaid',
+      packageName: '@slidev/addon-mermaid',
+      purpose: 'Mermaid diagrams',
+      ctx: {
+        features: { mermaid: true },
+      },
+    },
+    {
+      id: 'katex',
+      packageName: '@slidev/addon-katex',
+      purpose: 'KaTeX math rendering',
+      ctx: {
+        features: { katex: true },
+      },
+    },
+    {
+      id: 'twoslash',
+      packageName: '@slidev/addon-twoslash',
+      purpose: 'TwoSlash type hover',
+      ctx: {
+        slides: makeSlides('```ts twoslash\nconst x = 1\n```'),
+      },
+    },
+  ])('handles missing optional $id addon gracefully in dev and prompts in build', async ({ id, packageName, purpose, ctx }) => {
+    const devResult = await resolveBuiltinAddons(
+      makeContext({ ...ctx, mode: 'dev' }),
+      {
+        userRoot: '/fake',
+        resolveOptionalPkgRoot: async () => undefined,
+      },
+    )
+    expect(devResult.ids).toEqual([id])
+    expect(devResult.roots).toEqual([])
+    expect(devResult.missingOptionalAddons).toEqual([
+      { id, packageName, purpose },
+    ])
+
+    let installed = false
+    const installedCalls: Array<{ pkg: string, purpose: string }> = []
+    const buildResult = await resolveBuiltinAddons(
+      makeContext({ ...ctx, mode: 'build' }),
+      {
+        userRoot: '/fake',
+        resolveOptionalPkgRoot: async () => installed
+          ? `/fake/node_modules/${packageName}`
+          : undefined,
+        installOptional: async (pkg, p) => {
+          installedCalls.push({ pkg, purpose: p })
+          installed = true
+        },
+      },
+    )
+    expect(installedCalls).toEqual([
+      { pkg: packageName, purpose },
+    ])
+    expect(buildResult.roots).toEqual([`/fake/node_modules/${packageName}`])
+    expect(buildResult.missingOptionalAddons).toEqual([])
+  })
+
+  it('keeps plantuml and pwa as bundled non-optional addons', () => {
+    const optionalIds = BUILTIN_ADDONS.filter(a => a.optional).map(a => a.id)
+    expect(optionalIds).toEqual([
+      'monaco',
+      'mermaid',
+      'katex',
+      'typst',
+      'twoslash',
+    ])
   })
 
   it.each([

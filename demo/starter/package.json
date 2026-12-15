@@ -8,10 +8,16 @@
     "export-notes": "slidev export-notes"
   },
   "devDependencies": {
+    "@slidev/addon-katex": "workspace:*",
+    "@slidev/addon-mermaid": "workspace:*",
+    "@slidev/addon-monaco": "workspace:*",
+    "@slidev/addon-twoslash": "workspace:*",
     "@slidev/cli": "workspace:*",
+    "@slidev/export": "workspace:*",
     "@slidev/theme-default": "catalog:themes",
     "@slidev/theme-seriph": "catalog:themes",
     "nodemon": "catalog:dev",
+    "vite-plugin-inspect": "catalog:prod",
     "vue": "catalog:frontend"
   }
 }

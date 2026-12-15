@@ -3,24 +3,21 @@ import { resolve } from 'node:path'
 
 const path = resolve('./package.json')
 
-const OVERRIDDEN_PKGS = [
-  '@slidev/cli',
-  '@slidev/types',
-  '@slidev/parser',
-  '@slidev/client',
-]
+function isOverriddenPkg(name) {
+  return name.startsWith('@slidev/') && !name.startsWith('@slidev/theme-')
+}
 
 async function removeDeps() {
   const pkgJson = JSON.parse(await fs.readFile(path, 'utf-8'))
   let count = 0
   for (const key in pkgJson.dependencies) {
-    if (OVERRIDDEN_PKGS.includes(key)) {
+    if (isOverriddenPkg(key)) {
       delete pkgJson.dependencies[key]
       count++
     }
   }
   for (const key in pkgJson.devDependencies) {
-    if (OVERRIDDEN_PKGS.includes(key)) {
+    if (isOverriddenPkg(key)) {
       delete pkgJson.devDependencies[key]
       count++
     }
