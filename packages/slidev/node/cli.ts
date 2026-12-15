@@ -462,6 +462,8 @@ cli.command(
     .help(),
   async (args) => {
     const { entry, theme, base, download, out, inspect, index, serve, 'without-notes': withoutNotes, 'router-mode': routerMode } = args
+    if (args.format === 'html')
+      throw new Error('[slidev] Use "slidev export --format html" for standalone HTML export')
     const entries = entry as unknown as string[]
     if (serve && entries.length > 1) {
       console.error(red('\n  "--serve" is not supported when building multiple entries.\n'))
@@ -701,32 +703,52 @@ cli.command(
 
 cli.command(
   'export [entry..]',
-  'Export slides to PDF',
+  'Export slides to PDF or other formats',
   args => exportOptions(commonOptions(args))
     .strict()
     .help(),
   async (args) => {
     const { entry, theme } = args
-    const [
-      ,
-      { exportSlides, getExportOptions },
-      { getPort },
-      { createServer },
-      { resolveOptions },
-    ] = await Promise.all([
+    const [, { resolveOptions }] = await Promise.all([
       ensurePreparser(),
-      import('@slidev/export'),
-      import('get-port-please'),
-      import('./commands/serve'),
       import('./options'),
     ])
-    const candidatePort = await getPort(12445)
 
+    const entries = entry as unknown as string[]
     let warned = false
-    for (const entryFile of entry as unknown as string) {
-      const options = await resolveOptions({ entry: entryFile, theme }, 'export')
+    let candidatePort: number | undefined
 
-      if (options.data.config.browserExporter !== false && !warned) {
+    for (const entryFile of entries) {
+      const options = args.format === 'html'
+        ? undefined
+        : await resolveOptions({ entry: entryFile, theme }, 'export')
+      const format = args.format || options?.data.config.export.format || 'pdf'
+
+      if (format === 'html') {
+        if (entries.length > 1 && args.output)
+          throw new Error('[slidev] --output cannot name one HTML file for multiple entries')
+        const { exportHtml } = await import('./commands/html')
+        const buildOptions = await resolveOptions({
+          entry: entryFile,
+          theme,
+          base: './',
+          singleFile: true,
+          dark: args.dark,
+        }, 'build')
+        await printInfo(buildOptions)
+        const result = await exportHtml(buildOptions, { ...args, entry: entryFile })
+        console.log(`${green('  ✓ ')}${dim('exported to ')}${result}\n`)
+        continue
+      }
+
+      const [{ exportSlides, getExportOptions }, { getPort }, { createServer }] = await Promise.all([
+        import('@slidev/export'),
+        import('get-port-please'),
+        import('./commands/serve'),
+      ])
+      candidatePort ??= await getPort(12445)
+
+      if (options!.data.config.browserExporter !== false && !warned) {
         warned = true
         console.log(cyanBright('[Slidev] Try the new browser exporter!'))
         console.log(
@@ -738,7 +760,7 @@ cli.command(
       let server: ViteDevServer | undefined
       try {
         server = await createServer(
-          options,
+          options!,
           {
             server: { port: candidatePort },
             clearScreen: false,
@@ -746,10 +768,10 @@ cli.command(
         )
         await server.listen(candidatePort)
         const port = getViteServerPort(server)
-        await printInfo(options)
+        await printInfo(options!)
         const result = await exportSlides({
           port,
-          ...getExportOptions({ ...args, entry: entryFile }, options),
+          ...getExportOptions({ ...args, entry: entryFile }, options!),
         })
         console.log(`${green('  ✓ ')}${dim('exported to ')}${result}\n`)
       }
@@ -880,6 +902,7 @@ function exportOptions<T>(args: Argv<T>) {
         'pptx',
         'pptx-editable',
         'md',
+        'html',
       ],
       describe: 'output format',
     })

@@ -1,11 +1,11 @@
 ---
 name: exporting
-description: Export presentations to PDF, PPTX, PNG, or Markdown
+description: Export presentations to PDF, PPTX, PNG, Markdown, or standalone HTML
 ---
 
 # Exporting Slides
 
-Export presentations to PDF, PPTX, PNG, or Markdown.
+Export presentations to PDF, PPTX, PNG, Markdown, or standalone HTML.
 
 ## Browser Exporter
 
@@ -16,10 +16,19 @@ Access at `http://localhost:3030/export`:
 
 ## CLI Export
 
-Requires playwright:
+Static CLI exports require Playwright (standalone HTML does not):
 ```bash
 pnpm add -D playwright-chromium
 ```
+
+### Standalone HTML Export
+
+```bash
+slidev export --format html
+slidev export --format html --output presentation.html
+```
+
+Bundles JavaScript, CSS, and local assets into a single interactive HTML file with hash routing that opens directly in a browser without a server. Slides with `export: false` are excluded.
 
 ### PDF Export
 
