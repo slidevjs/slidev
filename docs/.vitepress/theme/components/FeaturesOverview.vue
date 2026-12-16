@@ -18,7 +18,7 @@ defineProps<{
       <div font-bold text-wrap leading-5> {{ feature.title }} </div>
       <div text-wrap leading-5 op-75 overflow-hidden text-sm> {{ feature.description }} </div>
       <div flex-grow />
-      <div flex gap-1 pointer-events-auto>
+      <div flex flex-wrap gap-1 pointer-events-auto>
         <FeatureTag v-for="tag in feature.tags" :key="tag" :tag />
       </div>
     </a>
@@ -29,7 +29,11 @@ defineProps<{
 .features-grid {
   display: grid;
   grid-gap: 0.75rem;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.features-grid :deep(.feature-tag) {
+  --uno: 'text-xs px-1.5';
 }
 
 .features-grid > a {
