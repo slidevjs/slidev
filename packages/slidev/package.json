@@ -41,17 +41,17 @@
     "start": "tsx node/cli.ts"
   },
   "peerDependencies": {
-    "@comark/markdown-it": "^0.4.0",
     "@slidev/addon-anime": "workspace:^",
+    "@slidev/addon-comark": "workspace:^",
     "@slidev/addon-typst": "workspace:^",
     "playwright-chromium": "^1.10.0",
     "vite-plugin-pwa": "^1.0.0 || ^2.0.0"
   },
   "peerDependenciesMeta": {
-    "@comark/markdown-it": {
+    "@slidev/addon-anime": {
       "optional": true
     },
-    "@slidev/addon-anime": {
+    "@slidev/addon-comark": {
       "optional": true
     },
     "@slidev/addon-typst": {
@@ -135,7 +135,6 @@
     "zod": "catalog:prod"
   },
   "devDependencies": {
-    "@comark/markdown-it": "catalog:prod",
     "@hedgedoc/markdown-it-plugins": "catalog:prod"
   }
 }

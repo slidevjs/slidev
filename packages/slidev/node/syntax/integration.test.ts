@@ -1,4 +1,5 @@
 import type MagicString from 'magic-string-stack'
+import { comarkMarkdownPlugin } from '@slidev/addon-comark'
 import { MarkdownItKatex } from '@slidev/addon-katex'
 import { mermaidTransformer } from '@slidev/addon-mermaid'
 import { monacoTransformer } from '@slidev/addon-monaco'
@@ -202,7 +203,7 @@ it('mdc with task list items does not render stray characters', async () => {
       shikiOptions: { theme: 'nord' },
       katexOptions: {},
     },
-  } as any, map, [])
+  } as any, map, [], [comarkMarkdownPlugin])
 
   const result = await md.renderAsync(`
 - [x] checked item
@@ -255,10 +256,14 @@ it('comark does not capture footnote references as inline spans', async () => {
       shikiOptions: { theme: 'nord' },
       katexOptions: {},
     },
-  } as any, map, [])
+  } as any, map, [], [comarkMarkdownPlugin])
 
   const result = await md.renderAsync(`
 Test[^note], again[^note] and [span]{.custom}
+
+::right::
+
+Right slot content
 
 [^note]: Some test
 `)
@@ -269,4 +274,5 @@ Test[^note], again[^note] and [span]{.custom}
   expect(result).toContain('<li id="fn1" class="footnote-item"><p>Some test')
   expect(result).not.toContain('<span>^note</span>')
   expect(result).toContain('<span class="custom">span</span>')
+  expect(result).toContain('<template v-slot:right="slotProps">')
 })

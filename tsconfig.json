@@ -9,6 +9,8 @@
       "vitepress/dist/client/theme-default/components/VPMenuLink.vue": ["./docs/.vitepress/shims/VPMenuLink.ts"],
       "@slidev/addon-anime": ["./packages/addon-anime/client/index.ts"],
       "@slidev/addon-anime/*": ["./packages/addon-anime/*"],
+      "@slidev/addon-comark": ["./packages/addon-comark/node/index.ts"],
+      "@slidev/addon-comark/*": ["./packages/addon-comark/*"],
       "@slidev/addon-drawing": ["./packages/addon-drawing/node/index.ts"],
       "@slidev/addon-drawing/*": ["./packages/addon-drawing/*"],
       "@slidev/addon-katex": ["./packages/addon-katex/node/index.ts"],

@@ -665,7 +665,7 @@ overrides:
   workbox-build: 7.3.0
 
 patchedDependencies:
-  '@hedgedoc/markdown-it-plugins@2.1.4': 49e14003b6caa0b7d164cbe71da573809d375babb2012c0a5ac943573e063c90
+  '@hedgedoc/markdown-it-plugins@2.1.4': 0568dff22759e1127abde55fa611033ca766a76e7bd8937c148f89a04ae79d1f
 
 importers:
 
@@ -692,6 +692,9 @@ importers:
       '@slidev/addon-anime':
         specifier: workspace:*
         version: link:packages/addon-anime
+      '@slidev/addon-comark':
+        specifier: workspace:*
+        version: link:packages/addon-comark
       '@slidev/cli':
         specifier: workspace:*
         version: link:packages/slidev
@@ -987,6 +990,22 @@ importers:
       vue:
         specifier: catalog:frontend
         version: 3.5.47(typescript@6.0.3)
+
+  packages/addon-comark:
+    dependencies:
+      '@comark/markdown-it':
+        specifier: catalog:prod
+        version: 0.4.0(@types/markdown-it@14.2.0)(markdown-it@14.3.2)
+      '@slidev/types':
+        specifier: workspace:*
+        version: link:../types
+    devDependencies:
+      markdown-exit:
+        specifier: ^2.1.3
+        version: 2.1.3
+      tsdown:
+        specifier: catalog:dev
+        version: 0.23.10(@volar/typescript@2.4.33(typescript@6.0.3))(@vue/language-core@3.4.1)(tsx@4.23.16)(typescript@6.0.3)(vue-tsc@3.4.1(typescript@6.0.3))
 
   packages/addon-drawing:
     dependencies:
@@ -1449,6 +1468,9 @@ importers:
       '@slidev/addon-anime':
         specifier: workspace:^
         version: link:../addon-anime
+      '@slidev/addon-comark':
+        specifier: workspace:^
+        version: link:../addon-comark
       '@slidev/addon-drawing':
         specifier: workspace:*
         version: link:../addon-drawing
@@ -1544,7 +1566,7 @@ importers:
         version: 4.0.0
       markdown-it-github-alerts:
         specifier: catalog:prod
-        version: 1.0.1(markdown-it@14.3.2)
+        version: 1.0.1(markdown-it@15.0.3)
       mlly:
         specifier: catalog:prod
         version: 1.8.2
@@ -1639,12 +1661,9 @@ importers:
         specifier: catalog:prod
         version: 4.6.7
     devDependencies:
-      '@comark/markdown-it':
-        specifier: catalog:prod
-        version: 0.4.0(@types/markdown-it@14.2.0)(markdown-it@14.3.2)
       '@hedgedoc/markdown-it-plugins':
         specifier: catalog:prod
-        version: 2.1.4(patch_hash=49e14003b6caa0b7d164cbe71da573809d375babb2012c0a5ac943573e063c90)(markdown-it@14.3.2)
+        version: 2.1.4(patch_hash=0568dff22759e1127abde55fa611033ca766a76e7bd8937c148f89a04ae79d1f)(markdown-it@15.0.3)
 
   packages/types:
     dependencies:
@@ -10547,11 +10566,11 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@hedgedoc/markdown-it-plugins@2.1.4(patch_hash=49e14003b6caa0b7d164cbe71da573809d375babb2012c0a5ac943573e063c90)(markdown-it@14.3.2)':
+  '@hedgedoc/markdown-it-plugins@2.1.4(patch_hash=0568dff22759e1127abde55fa611033ca766a76e7bd8937c148f89a04ae79d1f)(markdown-it@15.0.3)':
     dependencies:
       '@mrdrogdrog/optional': 1.2.1
       html-entities: 2.6.0
-      markdown-it: 14.3.2
+      markdown-it: 15.0.3
 
   '@henrygd/queue@1.2.0': {}
 
@@ -14825,10 +14844,6 @@ snapshots:
       uc.micro: 3.0.0
 
   markdown-it-footnote@4.0.0: {}
-
-  markdown-it-github-alerts@1.0.1(markdown-it@14.3.2):
-    dependencies:
-      markdown-it: 14.3.2
 
   markdown-it-github-alerts@1.0.1(markdown-it@15.0.3):
     dependencies:

@@ -712,6 +712,79 @@ describe('detectBuiltinAddons (mermaid, plantuml, katex)', () => {
     expect(buildResult.roots).toEqual(['/fake/node_modules/@slidev/addon-anime'])
     expect(buildResult.missingOptionalAddons).toEqual([])
   })
+
+  it('activates comark only when comark/mdc is enabled or explicitly listed in addons', () => {
+    expect(detectBuiltinAddons(makeContext())).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { comark: true },
+    })).map(a => a.id)).toEqual(['comark'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { mdc: true },
+    })).map(a => a.id)).toEqual(['comark'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['comark'],
+      },
+    })).map(a => a.id)).toEqual(['comark'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['@slidev/addon-comark'],
+      },
+    })).map(a => a.id)).toEqual(['comark'])
+  })
+
+  it('queues missing optional @slidev/addon-comark in dev mode and prompts install in build mode', async () => {
+    const devResult = await resolveBuiltinAddons(
+      makeContext({
+        config: { comark: true },
+        mode: 'dev',
+      }),
+      {
+        userRoot: '/fake',
+        resolveOptionalPkgRoot: async () => undefined,
+      },
+    )
+    expect(devResult.ids).toEqual(['comark'])
+    expect(devResult.roots).toEqual([])
+    expect(devResult.missingOptionalAddons).toEqual([
+      {
+        id: 'comark',
+        packageName: '@slidev/addon-comark',
+        purpose: 'Comark syntax (`comark: true`)',
+      },
+    ])
+
+    let installed = false
+    const installedCalls: Array<{ pkg: string, purpose: string }> = []
+    const buildResult = await resolveBuiltinAddons(
+      makeContext({
+        config: { mdc: true },
+        mode: 'build',
+      }),
+      {
+        userRoot: '/fake',
+        resolveOptionalPkgRoot: async () => installed
+          ? '/fake/node_modules/@slidev/addon-comark'
+          : undefined,
+        installOptional: async (pkg, purpose) => {
+          installedCalls.push({ pkg, purpose })
+          installed = true
+        },
+      },
+    )
+    expect(installedCalls).toEqual([
+      {
+        pkg: '@slidev/addon-comark',
+        purpose: 'MDC syntax (`mdc: true`)',
+      },
+    ])
+    expect(buildResult.roots).toEqual(['/fake/node_modules/@slidev/addon-comark'])
+    expect(buildResult.missingOptionalAddons).toEqual([])
+  })
 })
 
 describe('dynamic virtual setups & multi-extension loadSetups', () => {
