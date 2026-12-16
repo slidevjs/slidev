@@ -44,6 +44,10 @@ export const Guides = [
     link: '/guide/work-with-ai',
   },
   {
+    text: 'Migrating to v54',
+    link: '/guide/migration-v54',
+  },
+  {
     text: 'FAQ',
     link: '/guide/faq',
   },

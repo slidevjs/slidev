@@ -635,6 +635,55 @@ cli.command(
 )
 
 cli.command(
+  'migrate [entry..]',
+  'Scan slides and project config to install required v54 optional packages',
+  args => args
+    .positional('entry', {
+      default: 'slides.md',
+      type: 'string',
+      describe: 'path to the slides markdown entry',
+    })
+    .option('dry-run', {
+      default: false,
+      type: 'boolean',
+      describe: 'report missing optional packages without installing',
+    })
+    .option('yes', {
+      alias: 'y',
+      default: false,
+      type: 'boolean',
+      describe: 'install missing packages without interactive confirmation',
+    })
+    .option('dev', {
+      default: true,
+      type: 'boolean',
+      describe: 'install missing packages as devDependencies (use --no-dev for dependencies)',
+    })
+    .strict()
+    .help(),
+  async ({ entry, 'dry-run': dryRun, yes, dev }) => {
+    const [, { runMigrate }] = await Promise.all([
+      ensurePreparser(),
+      import('./commands/migrate'),
+    ])
+    try {
+      await runMigrate({
+        entries: entry as unknown as string[],
+        dryRun,
+        yes,
+        dev,
+      })
+    }
+    catch (err) {
+      console.error(red(`\n  ${err instanceof Error
+        ? err.message
+        : String(err)}\n`))
+      process.exit(1)
+    }
+  },
+)
+
+cli.command(
   'theme [subcommand]',
   'Theme related operations',
   (command) => {

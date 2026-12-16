@@ -234,18 +234,25 @@ export async function importOptionalDependency<T = any>(name: string): Promise<T
   return undefined
 }
 
+function optionalInstallArgs(pkgNames: string | string[], dev: boolean): string[] {
+  const pkgs = toArray(pkgNames)
+  if (isInstalledGlobally.value)
+    return ['-g', ...pkgs]
+  return dev
+    ? ['-D', ...pkgs]
+    : pkgs
+}
+
 /**
  * Build the human-readable CLI command to install one or more optional packages
  * with the detected package manager (e.g. `pnpm add -D vite-plugin-pwa`).
  */
-export async function getOptionalInstallCommand(pkgNames: string | string[], cwd?: string): Promise<string> {
-  const pkgs = toArray(pkgNames)
-  const args = [
-    isInstalledGlobally.value
-      ? '-g'
-      : '-D',
-    ...pkgs,
-  ]
+export async function getOptionalInstallCommand(
+  pkgNames: string | string[],
+  cwd?: string,
+  dev = true,
+): Promise<string> {
+  const args = optionalInstallArgs(pkgNames, dev)
   try {
     const agent = (await detect({ cwd, programmatic: true })) || 'npm'
     const resolved = await parseNi(agent, args)
@@ -254,23 +261,19 @@ export async function getOptionalInstallCommand(pkgNames: string | string[], cwd
       return serialized
   }
   catch { }
-  return isInstalledGlobally.value
-    ? `npm i -g ${pkgs.join(' ')}`
-    : `npm i -D ${pkgs.join(' ')}`
+  return `npm i ${args.join(' ')}`
 }
 
 /**
  * Install one or more optional packages using `@antfu/ni`, globally when Slidev
- * itself is installed globally, or as a dev dependency in the user's project otherwise.
+ * itself is installed globally, or in the user's project otherwise.
  */
-export async function installOptionalPackage(pkgNames: string | string[], cwd?: string): Promise<void> {
-  const args = [
-    isInstalledGlobally.value
-      ? '-g'
-      : '-D',
-    ...toArray(pkgNames),
-  ]
-  await run(parseNi, args, cwd
+export async function installOptionalPackage(
+  pkgNames: string | string[],
+  cwd?: string,
+  dev = true,
+): Promise<void> {
+  await run(parseNi, optionalInstallArgs(pkgNames, dev), cwd
     ? { cwd }
     : undefined)
 }

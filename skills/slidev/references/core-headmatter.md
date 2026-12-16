@@ -27,8 +27,19 @@ fonts:
   sans: Roboto
   serif: Roboto Slab
   mono: Fira Code
+  math: STIX Two Math       # MathML font family (used with math: typst)
   provider: google          # 'google' | 'coollabs' | 'none'
   preload: true             # Preload declared web fonts on startup
+---
+```
+
+## Math & Syntax
+
+```yaml
+---
+math: katex                 # 'katex' | 'typst' | false (optional @slidev/addon-katex / @slidev/addon-typst)
+typst: true                 # Enable/disable fenced ```typst blocks (false to disable)
+comark: false               # Enable Comark/MDC syntax (optional @slidev/addon-comark)
 ---
 ```
 
@@ -106,7 +117,7 @@ seoMeta:
 
 ## Addons & Themes
 
-Built-in official addons (`monaco`, `mermaid`, `plantuml`, `katex`, `twoslash`, `pwa`) ship with `@slidev/cli` and activate automatically when detected.
+Lightweight official addons (`drawing`, `plantuml`, `pwa`, `recording`) are bundled with `@slidev/cli`. Heavyweight official addons (`anime`, `mermaid`, `katex`, `typst`, `monaco`, `twoslash`, `comark`, `vueuse-motion`) are **optional peer dependencies** that auto-activate and prompt to install when detected (see [tool-builtin-addons](tool-builtin-addons.md)).
 
 ```yaml
 ---

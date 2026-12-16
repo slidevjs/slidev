@@ -24,7 +24,7 @@ description: |
 
 Slidev organizes its core integrations as official built-in addons. Each addon activates automatically only when your deck uses it, keeping startup time and production bundles lean when features are unused.
 
-To keep `@slidev/cli` fast and lightweight to install, heavyweight and optional official addons (`monaco`, `mermaid`, `katex`, `typst`, `twoslash`, `vueuse-motion`, `anime`, `comark`) are **optional peer dependencies** rather than bundled by default. When your deck uses one that isn't installed yet, Slidev prompts you to install it automatically.
+To keep `@slidev/cli` fast and lightweight to install, heavyweight and optional official addons (`monaco`, `mermaid`, `katex`, `typst`, `twoslash`, `vueuse-motion`, `anime`, `comark`) are **optional peer dependencies** rather than bundled by default. When your deck uses one that isn't installed yet, Slidev prompts you to install it automatically. Upgrading from v53? See <LinkInline link="guide/migration-v54" /> or run `slidev migrate`.
 
 ## Auto-Detected Addons {#auto-detected}
 

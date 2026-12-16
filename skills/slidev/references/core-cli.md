@@ -24,6 +24,7 @@ Options:
 | `--base` | / | Base URL path |
 | `--log` | warn | Log level |
 | `--force` | false | Force optimizer re-bundle |
+| `--inspect` | false | Enable Vite inspector _(requires optional `vite-plugin-inspect`)_ |
 | `--theme` | - | Override theme |
 
 Examples:
@@ -79,16 +80,19 @@ Options:
 slidev export [entry]
 ```
 
+> Static CLI formats (`pdf`, `png`, `pptx`, `pptx-editable`, `md`) require optional `@slidev/export` and `playwright-chromium`. `--format html` works without either.
+
 Options:
 | Option | Default | Description |
 |--------|---------|-------------|
 | `--output` | - | Output filename |
-| `--format` | pdf | pdf / png / pptx / pptx-editable / md |
+| `--format` | pdf | pdf / png / pptx / pptx-editable / md / html |
 | `--timeout` | 30000 | Timeout per slide (ms) |
 | `--range` | - | Slide range (e.g., 1,4-7) |
 | `--dark` | false | Export dark mode |
 | `--with-clicks` | false (true for PPTX) | Include click steps |
 | `--with-toc` | false | PDF table of contents |
+| `--tagged` / `--no-tagged` | true | Generate tagged (accessible) PDF |
 | `--wait` | 0 | Wait ms before export |
 | `--wait-until` | networkidle | Wait condition |
 | `--omit-background` | false | Transparent background |
@@ -117,7 +121,22 @@ Formats the slides markdown file.
 slidev mcp [entry]
 ```
 
-Starts an MCP (Model Context Protocol) server over stdio for AI agents to inspect and edit the slides. When a dev server is running, an HTTP MCP endpoint is also available at `http://localhost:<port>/__mcp`. See [tool-mcp](tool-mcp.md).
+Starts an MCP (Model Context Protocol) server over stdio for AI agents to inspect and edit the slides (requires optional `@modelcontextprotocol/server` and `zod`; dev server HTTP endpoint `http://localhost:<port>/__mcp` also requires `@modelcontextprotocol/node`). See [tool-mcp](tool-mcp.md).
+
+## Migrate (v54 Optional Packages)
+
+```bash
+slidev migrate [entry..]
+```
+
+Scans slide entries (including `src:` imports), `package.json` scripts, and local `components/` / `layouts/` / `setup/` to detect and install missing v54 optional packages (`@slidev/addon-*`, `@slidev/export`, `pptxgenjs`, MCP deps, `vite-plugin-inspect`, `@vitejs/plugin-vue-jsx`, `@iconify-json/ph`). See [tool-builtin-addons](tool-builtin-addons.md).
+
+Options:
+| Option | Default | Description |
+|--------|---------|-------------|
+| `--dry-run` | false | Report missing packages and install command without installing |
+| `--yes`, `-y` | false | Install missing packages without confirmation |
+| `--dev` / `--no-dev` | true | Install as `devDependencies` (`--no-dev` for `dependencies`) |
 
 ## Theme Eject
 
