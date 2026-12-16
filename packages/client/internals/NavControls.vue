@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref } from 'vue'
 import CustomNavControls from '#slidev/custom-nav-controls'
 import { useNav } from '../composables/useNav'
 import { configs } from '../env'
 import { isColorSchemaConfigured, isDark, toggleDark } from '../logic/dark'
 import { formatGridCoord } from '../logic/grid'
-import { activeElement, breakpoints, cursorStyle, fullscreen, hasViewerCssFilter, presenterLayout, showEditor, showInfoDialog, showPresenterCursor, toggleOverview, togglePresenterCursor, togglePresenterLayout } from '../state'
+import { activeElement, cursorStyle, fullscreen, hasViewerCssFilter, presenterLayout, showEditor, showInfoDialog, showPresenterCursor, toggleOverview, togglePresenterCursor, togglePresenterLayout } from '../state'
 import { downloadPDF } from '../utils'
 import IconButton from './IconButton.vue'
 import MenuButton from './MenuButton.vue'
@@ -47,7 +47,6 @@ const {
 
 const currentGridCoord = computed(() => formatGridCoord(currentGridCol.value, currentGridRow.value))
 
-const md = breakpoints.smaller('md')
 const { isFullscreen, toggle: toggleFullscreen } = fullscreen
 
 const root = ref<HTMLDivElement>()
@@ -59,10 +58,6 @@ function onMouseLeave() {
 const barStyle = computed(() => props.persist
   ? 'text-$slidev-controls-foreground bg-transparent pb-[max(0.25rem,env(safe-area-inset-bottom))]'
   : 'rounded-md bg-main shadow-xl border border-main')
-
-const RecordingControls = shallowRef<any>()
-if (__SLIDEV_FEATURE_RECORD__)
-  import('./RecordingControls.vue').then(v => RecordingControls.value = v.default)
 </script>
 
 <template>
@@ -113,11 +108,6 @@ if (__SLIDEV_FEATURE_RECORD__)
       <VerticalDivider class="lt-sm:hidden" />
 
       <template v-if="!isEmbedded">
-        <template v-if="!isPresenter && !md && RecordingControls">
-          <RecordingControls />
-          <VerticalDivider class="lt-sm:hidden" />
-        </template>
-
         <IconButton
           v-if="isPresenter"
           :title="cursorStyle === 'laser'

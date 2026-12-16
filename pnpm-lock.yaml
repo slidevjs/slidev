@@ -1166,6 +1166,37 @@ importers:
         specifier: catalog:frontend
         version: 3.5.47(typescript@6.0.3)
 
+  packages/addon-recording:
+    dependencies:
+      '@antfu/utils':
+        specifier: catalog:frontend
+        version: 9.3.0
+      '@fix-webm-duration/fix':
+        specifier: catalog:frontend
+        version: 1.0.1
+      '@sapphi-red/web-noise-suppressor':
+        specifier: catalog:frontend
+        version: 0.4.2
+      '@slidev/types':
+        specifier: workspace:*
+        version: link:../types
+      '@vueuse/core':
+        specifier: catalog:frontend
+        version: 15.1.0(vue@3.5.47(typescript@6.0.3))
+      recordrtc:
+        specifier: catalog:frontend
+        version: 5.6.2
+      vue:
+        specifier: catalog:frontend
+        version: 3.5.47(typescript@6.0.3)
+    devDependencies:
+      '@types/recordrtc':
+        specifier: catalog:types
+        version: 5.6.15
+      vite:
+        specifier: catalog:prod
+        version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1)
+
   packages/addon-twoslash:
     dependencies:
       '@shikijs/twoslash':
@@ -1243,9 +1274,6 @@ importers:
       '@antfu/utils':
         specifier: catalog:frontend
         version: 9.3.0
-      '@fix-webm-duration/fix':
-        specifier: catalog:frontend
-        version: 1.0.1
       '@iconify-json/carbon':
         specifier: catalog:icons
         version: 1.2.30
@@ -1255,9 +1283,6 @@ importers:
       '@iconify-json/svg-spinners':
         specifier: catalog:icons
         version: 1.2.4
-      '@sapphi-red/web-noise-suppressor':
-        specifier: catalog:frontend
-        version: 0.4.2
       '@shikijs/engine-javascript':
         specifier: catalog:frontend
         version: 4.6.1
@@ -1318,9 +1343,6 @@ importers:
       pptxgenjs:
         specifier: catalog:prod
         version: 4.0.1
-      recordrtc:
-        specifier: catalog:frontend
-        version: 5.6.2
       shiki:
         specifier: catalog:frontend
         version: 4.6.1
@@ -1489,6 +1511,9 @@ importers:
       '@slidev/addon-pwa':
         specifier: workspace:*
         version: link:../addon-pwa
+      '@slidev/addon-recording':
+        specifier: workspace:*
+        version: link:../addon-recording
       '@slidev/addon-twoslash':
         specifier: workspace:*
         version: link:../addon-twoslash

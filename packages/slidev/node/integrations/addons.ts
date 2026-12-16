@@ -208,6 +208,15 @@ export const BUILTIN_ADDONS: BuiltinAddonDefinition[] = [
     },
   },
   {
+    id: 'recording',
+    packageName: '@slidev/addon-recording',
+    shouldActivate({ config, mode, isExplicit }) {
+      if (config.record === false)
+        return false
+      return Boolean(matchMode(config.record, mode) || isExplicit)
+    },
+  },
+  {
     id: 'comark',
     packageName: '@slidev/addon-comark',
     optional: true,

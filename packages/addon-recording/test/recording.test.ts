@@ -8,7 +8,7 @@ vi.mock('@fix-webm-duration/fix', () => ({
   fixWebmDuration: fixWebmDurationMock,
 }))
 
-vi.mock('../state', () => ({
+vi.mock('../client/state', () => ({
   currentCamera: ref('default'),
   currentMic: ref('default'),
 }))
@@ -34,7 +34,7 @@ async function loadRecordingModule(supported?: string[]) {
       isTypeSupported: (mime: string) => supported.includes(mime),
     })
   }
-  return await import('./recording')
+  return await import('../client/recording')
 }
 
 describe('recording MIME selection and MP4 compatibility', () => {
