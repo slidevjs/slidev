@@ -303,12 +303,19 @@ export async function load(
   if (slides[0]?.title)
     headmatter.title ??= slides[0].title
 
-  // Nested slides continue down the current column; other slides start a new one.
+  // Nested slides continue down the current column; a subsequent nested `src:` import starts a new one.
   let col = 0
   let row = 0
   for (let i = 0; i < slides.length; i++) {
     if (i > 0) {
-      if (slides[i].frontmatter.nested) {
+      const prevRoot = slides[i - 1].importChain?.[0]
+      const currRoot = slides[i].importChain?.[0]
+      const isSubsequentNestedImport = Boolean(
+        currRoot?.frontmatter.nested
+        && prevRoot?.frontmatter.nested
+        && currRoot !== prevRoot,
+      )
+      if (slides[i].frontmatter.nested && !isSubsequentNestedImport) {
         row++
       }
       else {
