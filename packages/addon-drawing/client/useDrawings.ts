@@ -41,6 +41,7 @@ export const useDrawings = createSharedComposable(() => {
   )
   const syncUp = computed(() => configs.drawings.syncAll || isPresenter.value)
   let disableDump = false
+  let lastSyncedContent = ''
 
   const drawingMode = computed({
     get() {
@@ -76,9 +77,13 @@ export const useDrawings = createSharedComposable(() => {
   const drauu = markRaw(createDrauu(drauuOptions))
 
   function clearDrauu() {
+    if (!drauu.mounted)
+      return
     drauu.clear()
-    if (syncUp.value)
+    if (syncUp.value) {
+      lastSyncedContent = ''
       patchDrawingState(currentSlideNo.value, '')
+    }
   }
 
   function updateState() {
@@ -88,31 +93,52 @@ export const useDrawings = createSharedComposable(() => {
   }
 
   function loadCanvas(page?: number) {
+    if (!drauu.mounted)
+      return
     disableDump = true
-    const data = drawingState[page || currentSlideNo.value]
-    if (data != null)
-      drauu.load(data)
-    else
-      drauu.clear()
-    updateState()
-    disableDump = false
+    try {
+      const data = drawingState[page || currentSlideNo.value]
+      if (data != null)
+        drauu.load(data)
+      else
+        drauu.clear()
+      lastSyncedContent = data || ''
+      updateState()
+    }
+    finally {
+      disableDump = false
+    }
   }
 
   drauu.on('changed', () => {
     updateState()
-    if (!disableDump) {
+    if (!disableDump && drauu.mounted) {
       const dump = drauu.dump()
       const key = currentSlideNo.value
-      if ((drawingState[key] || '') !== dump && syncUp.value)
-        patchDrawingState(key, drauu.dump())
+      if ((drawingState[key] || '') !== dump && syncUp.value) {
+        lastSyncedContent = dump
+        patchDrawingState(key, dump)
+      }
     }
   })
 
   onPatchDrawingState((state) => {
+    if (!drauu.mounted)
+      return
+    const next = state[currentSlideNo.value]
+    if (next == null)
+      return
+    const content = next || ''
+    if (content === lastSyncedContent || drauu.dump() === content)
+      return
     disableDump = true
-    if (state[currentSlideNo.value] != null)
-      drauu.load(state[currentSlideNo.value] || '')
-    disableDump = false
+    try {
+      drauu.load(content)
+      lastSyncedContent = content
+    }
+    finally {
+      disableDump = false
+    }
     updateState()
   })
 
@@ -128,7 +154,7 @@ export const useDrawings = createSharedComposable(() => {
   drauu.on('end', () => isDrawing.value = false)
 
   window.addEventListener('keydown', (e) => {
-    if (!drawingAllowed.value || !drawingEnabled.value || isInputting.value)
+    if (!drawingAllowed.value || !drawingEnabled.value || !drauu.mounted || isInputting.value)
       return
 
     const noModifier = !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey
