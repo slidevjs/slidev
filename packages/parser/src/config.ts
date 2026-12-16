@@ -183,14 +183,17 @@ export function resolveFonts(fonts: FontOptions = {}): ResolvedFontOptions {
     body = 'sans',
     preload = true,
   } = fonts
-  let sans = toArray(fonts.sans).flatMap(i => i.split(',')).map(i => i.trim())
-  let serif = toArray(fonts.serif).flatMap(i => i.split(',')).map(i => i.trim())
-  let mono = toArray(fonts.mono).flatMap(i => i.split(',')).map(i => i.trim())
-  let math = toArray(fonts.math).flatMap(i => i.split(',')).map(i => i.trim()).filter(Boolean)
-  const weights = toArray(fonts.weights || '200,400,600').flatMap(i => i.toString().split(',')).map(i => i.trim())
-  const custom = toArray(fonts.custom).flatMap(i => i.split(',')).map(i => i.trim())
+  function parseFontList(value?: string | number | (string | number)[]) {
+    return toArray(value).flatMap(i => i.toString().split(',')).map(i => i.trim()).filter(Boolean)
+  }
 
-  const local = toArray(fonts.local).flatMap(i => i.split(',')).map(i => i.trim())
+  let sans = parseFontList(fonts.sans)
+  let serif = parseFontList(fonts.serif)
+  let mono = parseFontList(fonts.mono)
+  let math = parseFontList(fonts.math)
+  const weights = parseFontList(fonts.weights || '200,400,600')
+  const custom = parseFontList(fonts.custom)
+  const local = parseFontList(fonts.local)
   const webfonts = fonts.webfonts
     ? fonts.webfonts
     : fallbacks

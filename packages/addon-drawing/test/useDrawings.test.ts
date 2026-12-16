@@ -11,6 +11,8 @@ interface SetupOptions {
   isEmbedded?: boolean
   isPrintMode?: boolean
   initialDrawingEnabled?: boolean
+  initialMounted?: boolean
+  initialDrawings?: Record<number, string | undefined>
 }
 
 function createKeydownEvent(code: string) {
@@ -34,6 +36,8 @@ async function setup(options: SetupOptions = {}) {
     isEmbedded = false,
     isPrintMode = false,
     initialDrawingEnabled = false,
+    initialMounted = true,
+    initialDrawings = {},
   } = options
 
   const store = new Map<string, string>()
@@ -69,26 +73,36 @@ async function setup(options: SetupOptions = {}) {
   const isEmbeddedRef = ref(isEmbedded)
   const isPrintModeRef = ref(isPrintMode)
   const isInputtingRef = ref(false)
-  const drawingState = reactive<Record<number, string | undefined>>({})
-  const patchDrawingState = vi.fn()
+  const drawingState = reactive<Record<number, string | undefined>>({ ...initialDrawings })
+  const patchDrawingState = vi.fn((key: number, value: string | undefined) => {
+    drawingState[key] = value
+  })
+  const patchListeners: Array<(state: Record<number, string | undefined>) => void> = []
+  const drauuListeners: Record<string, Array<() => void>> = {}
   const clearSpy = vi.fn()
+  const loadSpy = vi.fn()
+  let currentDump = ''
   const drauuMock = {
-    el: {
-      children: [{}],
-    },
-    mounted: true,
+    el: initialMounted
+      ? {
+          children: [{}],
+        }
+      : null as { children: unknown[] } | null,
+    mounted: initialMounted,
     mode: 'stylus',
     options: {} as Record<string, any>,
     mount: vi.fn(),
     unmount: vi.fn(),
     clear: clearSpy,
-    load: vi.fn(),
-    dump: vi.fn(() => ''),
+    load: loadSpy,
+    dump: vi.fn(() => currentDump),
     undo: vi.fn(),
     redo: vi.fn(),
     canUndo: vi.fn(() => false),
     canRedo: vi.fn(() => false),
-    on: vi.fn(),
+    on: vi.fn((event: string, fn: () => void) => {
+      (drauuListeners[event] ||= []).push(fn)
+    }),
   }
 
   vi.doMock('@vueuse/core', async (importOriginal) => {
@@ -193,7 +207,9 @@ async function setup(options: SetupOptions = {}) {
     drawingState,
     initDrawingState: vi.fn(),
     onDrawingUpdate: vi.fn(),
-    onPatchDrawingState: vi.fn(),
+    onPatchDrawingState: (fn: (state: Record<number, string | undefined>) => void) => {
+      patchListeners.push(fn)
+    },
     patchDrawingState,
   }))
 
@@ -252,7 +268,19 @@ async function setup(options: SetupOptions = {}) {
     isPrintMode: isPrintModeRef,
     magicKeys,
     clearSpy,
+    loadSpy,
+    drauuMock,
+    drawingState,
     patchDrawingState,
+    setDump(value: string) {
+      currentDump = value
+    },
+    emitDrauu(event: string) {
+      (drauuListeners[event] || []).forEach(fn => fn())
+    },
+    emitPatch(state: Record<number, string | undefined>) {
+      patchListeners.forEach(fn => fn(state))
+    },
     dispatchKeydown(code: string) {
       const event = createKeydownEvent(code)
       keydownListeners.forEach(fn => fn(event))
@@ -441,6 +469,125 @@ describe('useDrawings permissions', () => {
     getShortcutContext().toggleDrawing()
     expect(drawings.drawingEnabled.value).toBe(false)
     expect(getKeyRef('toggle_dark').value).toBe(true)
+
+    scope.stop()
+  })
+
+  it('safely ignores sync patches, clear, loadCanvas, and keydown when drauu is unmounted', async () => {
+    const {
+      drawings,
+      drauuMock,
+      clearSpy,
+      loadSpy,
+      patchDrawingState,
+      setDump,
+      emitDrauu,
+      emitPatch,
+      dispatchKeydown,
+      scope,
+    } = await setup({
+      featureDrawings: true,
+      initialDrawingEnabled: true,
+      initialMounted: false,
+    })
+
+    await Promise.resolve()
+
+    expect(() => emitPatch({ 1: '<path d="M0 0"/>' })).not.toThrow()
+    expect(() => drawings.loadCanvas()).not.toThrow()
+    expect(() => drawings.clear()).not.toThrow()
+    expect(loadSpy).not.toHaveBeenCalled()
+    expect(clearSpy).not.toHaveBeenCalled()
+    expect(patchDrawingState).not.toHaveBeenCalled()
+
+    const clearEvent = dispatchKeydown('KeyC')
+    const modeEvent = dispatchKeydown('KeyR')
+    expect(clearSpy).not.toHaveBeenCalled()
+    expect(drawings.drawingMode.value).toBe('stylus')
+    expect(clearEvent.preventDefault).not.toHaveBeenCalled()
+    expect(modeEvent.preventDefault).not.toHaveBeenCalled()
+
+    // Once mounted again, local edits still sync normally (disableDump is not stuck)
+    drauuMock.mounted = true
+    drauuMock.el = {
+      children: [{}],
+    }
+    setDump('<path d="M1 1"/>')
+    emitDrauu('changed')
+    expect(patchDrawingState).toHaveBeenCalledWith(1, '<path d="M1 1"/>')
+
+    scope.stop()
+  })
+
+  it('resets disableDump via finally if drauu.load throws during sync', async () => {
+    const { loadSpy, patchDrawingState, setDump, emitDrauu, emitPatch, scope } = await setup({
+      featureDrawings: true,
+      initialMounted: true,
+    })
+
+    await Promise.resolve()
+    patchDrawingState.mockClear()
+
+    loadSpy.mockImplementationOnce(() => {
+      throw new Error('load failed')
+    })
+
+    expect(() => emitPatch({ 1: '<path d="M0 0"/>' })).toThrow('load failed')
+
+    // Subsequent local changes must still sync because disableDump was reset in finally
+    setDump('<path d="M2 2"/>')
+    emitDrauu('changed')
+    expect(patchDrawingState).toHaveBeenCalledWith(1, '<path d="M2 2"/>')
+
+    scope.stop()
+  })
+
+  it('skips reloading the current slide when a remote patch only edits another slide', async () => {
+    const { drawings, loadSpy, setDump, emitPatch, scope } = await setup({
+      featureDrawings: true,
+      initialMounted: true,
+      initialDrawings: {
+        1: '<path id="s1"/>',
+      },
+    })
+
+    await Promise.resolve()
+    setDump('<path id="s1"/>')
+    drawings.loadCanvas(1)
+    loadSpy.mockClear()
+
+    // Remote tab edits slide 2 while slide 1 is unchanged -> must not reload slide 1
+    emitPatch({
+      1: '<path id="s1"/>',
+      2: '<path id="s2"/>',
+    })
+    expect(loadSpy).not.toHaveBeenCalled()
+
+    // Even if slide 1 has an unsynced / in-progress local stroke, another slide's edit must not wipe it
+    setDump('<path id="s1"/><path id="wip"/>')
+    emitPatch({
+      1: '<path id="s1"/>',
+      2: '<path id="s2-updated"/>',
+    })
+    expect(loadSpy).not.toHaveBeenCalled()
+
+    // When slide 1 itself is actually updated remotely, it must reload
+    emitPatch({
+      1: '<path id="s1-remote"/>',
+      2: '<path id="s2-updated"/>',
+    })
+    expect(loadSpy).toHaveBeenCalledTimes(1)
+    expect(loadSpy).toHaveBeenCalledWith('<path id="s1-remote"/>')
+
+    // When slide 1 is cleared remotely, it must reload with empty string
+    loadSpy.mockClear()
+    setDump('<path id="s1-remote"/>')
+    emitPatch({
+      1: '',
+      2: '<path id="s2-updated"/>',
+    })
+    expect(loadSpy).toHaveBeenCalledTimes(1)
+    expect(loadSpy).toHaveBeenCalledWith('')
 
     scope.stop()
   })

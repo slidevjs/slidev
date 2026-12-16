@@ -1,7 +1,7 @@
 {
   "name": "@slidev/addon-pwa",
   "type": "module",
-  "version": "53.4.0",
+  "version": "53.5.0",
   "description": "Progressive Web App (offline caching) addon for Slidev",
   "author": "Anthony Fu <anthonyfu117@hotmail.com>",
   "license": "MIT",
