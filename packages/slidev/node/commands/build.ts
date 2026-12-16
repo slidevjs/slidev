@@ -7,6 +7,7 @@ import connect from 'connect'
 import { join, resolve } from 'pathe'
 import sirv from 'sirv'
 import { build as viteBuild } from 'vite'
+import { ensureOptionalDependency } from '../resolver'
 import { resolveViteConfigs } from './shared'
 
 export async function buildPresentation(
@@ -86,6 +87,11 @@ export async function build(
       await fs.copyFile(projectOgImagePath, outputOgImagePath)
     }
     else if (options.data.config.seoMeta?.ogImage === 'auto') {
+      const { exportSlides, resolveExportDarkMode } = await ensureOptionalDependency<typeof import('@slidev/export')>(
+        '@slidev/export',
+        'Auto-generating "ogImage"',
+        { cwd: options.userProjectRoot ?? options.userRoot },
+      )
       const port = 12445
       const app = connect()
       const server = http.createServer(app)
@@ -99,7 +105,6 @@ export async function build(
       )
       server.listen(port)
 
-      const { exportSlides, resolveExportDarkMode } = await import('@slidev/export')
       const tempDir = resolve(outDir, 'temp')
       await fs.mkdir(tempDir, { recursive: true })
 
@@ -150,7 +155,11 @@ export async function build(
     await fs.writeFile(redirectsPath, `${config.base}*    ${config.base}index.html   200\n`, 'utf-8')
 
   if ([true, 'true', 'auto'].includes(options.data.config.download)) {
-    const { exportSlides, getExportOptions } = await import('@slidev/export')
+    const { exportSlides, getExportOptions } = await ensureOptionalDependency<typeof import('@slidev/export')>(
+      '@slidev/export',
+      'The "download" build option',
+      { cwd: options.userProjectRoot ?? options.userRoot },
+    )
 
     const port = 12445
     const app = connect()

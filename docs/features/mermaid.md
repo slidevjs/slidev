@@ -12,6 +12,10 @@ description: |
 
 # Mermaid Diagrams
 
+::: info Optional Addon
+Powered by the opt-in `@slidev/addon-mermaid` addon (pre-installed in the `starter` and `full-demo` templates). For standalone `@slidev/cli` projects, install it with `pnpm add -D @slidev/addon-mermaid` or let Slidev prompt you on first use. See <LinkInline link="features/builtin-addons#optional-dependencies" />.
+:::
+
 You can also create diagrams/graphs from textual descriptions in your Markdown, powered by [Mermaid](https://mermaid.js.org/).
 
 Code blocks marked as `mermaid` will be converted to diagrams, for example:

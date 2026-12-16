@@ -6,7 +6,7 @@ export const official: AddonInfo[] = [
   {
     id: '@slidev/addon-monaco',
     name: 'Monaco Editor',
-    description: 'Interactive code and diff editors with live code runners and write-back support.',
+    description: 'Opt-in interactive code and diff editors with live code runners and write-back support.',
     tags: ['Editor', 'Codeblock'],
     link: '/features/monaco-editor',
     author: {
@@ -18,7 +18,7 @@ export const official: AddonInfo[] = [
   {
     id: '@slidev/addon-mermaid',
     name: 'Mermaid',
-    description: 'Create diagrams and graphs from textual descriptions with Mermaid.',
+    description: 'Opt-in diagrams and graphs from textual descriptions with Mermaid (pre-installed in starter).',
     tags: ['Diagram'],
     link: '/features/mermaid',
     author: {
@@ -30,7 +30,7 @@ export const official: AddonInfo[] = [
   {
     id: '@slidev/addon-plantuml',
     name: 'PlantUML',
-    description: 'Render UML diagrams from textual descriptions with PlantUML.',
+    description: 'Bundled UML diagram rendering from textual descriptions with PlantUML.',
     tags: ['Diagram'],
     link: '/features/plantuml',
     author: {
@@ -42,7 +42,7 @@ export const official: AddonInfo[] = [
   {
     id: '@slidev/addon-katex',
     name: 'KaTeX',
-    description: 'Inline and block LaTeX math equations with line highlighting, powered by KaTeX.',
+    description: 'Opt-in inline and block LaTeX math equations with line highlighting, powered by KaTeX.',
     tags: ['Syntax', 'Math'],
     link: '/features/latex',
     author: {
@@ -66,7 +66,7 @@ export const official: AddonInfo[] = [
   {
     id: '@slidev/addon-twoslash',
     name: 'TwoSlash',
-    description: 'TypeScript code blocks with hover and inlined type information via TwoSlash.',
+    description: 'Opt-in TypeScript code blocks with hover and inlined type information via TwoSlash.',
     tags: ['Codeblock'],
     link: '/features/twoslash',
     author: {
@@ -78,7 +78,7 @@ export const official: AddonInfo[] = [
   {
     id: '@slidev/addon-pwa',
     name: 'PWA',
-    description: 'Opt-in service worker precaching so built decks run fully offline.',
+    description: 'Bundled service worker precaching addon (requires optional vite-plugin-pwa) so built decks run offline.',
     tags: ['Build', 'Offline'],
     link: '/features/pwa',
     author: {
@@ -90,7 +90,7 @@ export const official: AddonInfo[] = [
   {
     id: '@slidev/addon-anime',
     name: 'Anime.js',
-    description: 'Declarative v-anime directive and Slidev-aware composables powered by Anime.js v4.',
+    description: 'Opt-in declarative v-anime directive and Slidev-aware composables powered by Anime.js v4 (recommended; pre-installed in starter).',
     tags: ['Animation'],
     link: '/features/anime',
     author: {
@@ -102,7 +102,7 @@ export const official: AddonInfo[] = [
   {
     id: '@slidev/addon-vueuse-motion',
     name: 'VueUse Motion',
-    description: 'Compatibility addon providing the legacy v-motion directive powered by @vueuse/motion.',
+    description: 'Opt-in compatibility addon providing the legacy v-motion directive (use @slidev/addon-anime for new decks).',
     tags: ['Animation'],
     link: '/guide/animations#motion',
     author: {
@@ -114,7 +114,7 @@ export const official: AddonInfo[] = [
   {
     id: '@slidev/addon-drawing',
     name: 'Drawing',
-    description: 'Draw and annotate slides in real time with SVG persistence, powered by drauu.',
+    description: 'Bundled real-time drawing and annotation on slides with SVG persistence, powered by drauu.',
     tags: ['Tool', 'Drawing'],
     link: '/features/drawing',
     author: {

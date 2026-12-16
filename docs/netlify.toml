@@ -31,6 +31,12 @@ status = 301
 force = true
 
 [[redirects]]
+from = "/demo/full-demo/*"
+to = "https://demo.sli.dev/full-demo"
+status = 301
+force = true
+
+[[redirects]]
 from = "/*"
 to = "/index.html"
 status = 200

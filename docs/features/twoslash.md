@@ -12,6 +12,10 @@ description: |
 
 # TwoSlash Integration
 
+::: info Optional Addon
+Powered by the opt-in `@slidev/addon-twoslash` addon (pre-installed in the `full-demo` template). Install it with `pnpm add -D @slidev/addon-twoslash`, or add `twoslash` to a code block and let Slidev prompt you automatically. See <LinkInline link="features/builtin-addons#optional-dependencies" />.
+:::
+
 [TwoSlash](https://twoslash.netlify.app/) is a powerful tool for rendering TypeScript code blocks with type information on hover or inlined. It's quite useful for preparing slides for JavaScript/TypeScript-related topics.
 
 To use it, you can add `twoslash` to the code block's language identifier:

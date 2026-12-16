@@ -3,7 +3,8 @@ import { objectMap } from '@antfu/utils'
 import { fs } from 'zx'
 
 const templates = [
-  'packages/create-app/template',
+  'packages/create-app/template-starter',
+  'packages/create-app/template-full-demo',
   'packages/create-theme/template',
 ]
 

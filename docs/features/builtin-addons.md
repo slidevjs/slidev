@@ -22,24 +22,37 @@ description: |
 
 # Built-in Addons
 
-Slidev ships its core integrations as official built-in addons bundled with `@slidev/cli`. Each addon activates automatically only when your deck uses it, keeping startup time and production bundles lean when features are unused.
+Slidev organizes its core integrations as official built-in addons. Each addon activates automatically only when your deck uses it, keeping startup time and production bundles lean when features are unused.
+
+To keep `@slidev/cli` fast and lightweight to install, heavyweight and optional official addons (`monaco`, `mermaid`, `katex`, `typst`, `twoslash`, `vueuse-motion`, `anime`, `comark`) are **optional peer dependencies** rather than bundled by default. When your deck uses one that isn't installed yet, Slidev prompts you to install it automatically. Upgrading from v53? See <LinkInline link="guide/migration-v54" /> or run `slidev migrate`.
 
 ## Auto-Detected Addons {#auto-detected}
 
-| Addon                         | Short ID        | Auto-activation triggers                                                                                                                | Opt-out                        |
-| ----------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `@slidev/addon-monaco`        | `monaco`        | `{monaco}`, `{monaco-diff}`, `{monaco-run}`, `{monaco-write}` blocks, `monaco` headmatter, or `setup/monaco.*` / `setup/code-runners.*` | `monaco: false`                |
-| `@slidev/addon-mermaid`       | `mermaid`       | `mermaid` code blocks, `<Mermaid>`, or `setup/mermaid.*` / `setup/mermaid-renderer.*`                                                   | —                              |
-| `@slidev/addon-plantuml`      | `plantuml`      | `plantuml` code blocks or `<PlantUml>`                                                                                                  | —                              |
-| `@slidev/addon-katex`         | `katex`         | Inline/block LaTeX (`$...$`, `$$...$$`), `katex` code blocks, `<KaTexBlockWrapper>`, `katex` headmatter, or `setup/katex.*`             | `katex: false` / `math: false` |
-| `@slidev/addon-typst`         | `typst`         | `math: typst`, ` ```typst ` code blocks, `<TypstBlockWrapper>`, `typst` headmatter, or `setup/typst.*` _(optional peer dependency)_     | `typst: false` / `math: katex` |
-| `@slidev/addon-twoslash`      | `twoslash`      | `twoslash` code/snippet blocks or `twoslash` headmatter                                                                                 | `twoslash: false`              |
-| `@slidev/addon-pwa`           | `pwa`           | `pwa: true`, `pwa: 'dev'`, or `pwa: 'build'` in headmatter                                                                              | `pwa: false` (default)         |
-| `@slidev/addon-anime`         | `anime`         | `v-anime` directive or `@slidev/addon-anime` imports in slides _(optional peer dependency)_                                             | —                              |
-| `@slidev/addon-vueuse-motion` | `vueuse-motion` | `v-motion` directive in slides (soft-deprecated compatibility addon)                                                                    | —                              |
-| `@slidev/addon-drawing`       | `drawing`       | Enabled by default (`drawings.enabled: true` / `'dev'` / `'build'`, or `drawings.persist` set)                                          | `drawings.enabled: false`      |
-| `@slidev/addon-recording`     | `recording`     | Enabled in dev by default (`record: 'dev'` / `true` / `'build'`)                                                                        | `record: false`                |
-| `@slidev/addon-comark`        | `comark`        | `comark: true` or `mdc: true` in headmatter _(optional peer dependency)_                                                                | `comark: false` (default)      |
+### Bundled Official Addons
+
+These lightweight addons are bundled directly with `@slidev/cli`:
+
+| Addon                     | Short ID    | Auto-activation triggers                                                                           | Opt-out                   |
+| ------------------------- | ----------- | -------------------------------------------------------------------------------------------------- | ------------------------- |
+| `@slidev/addon-drawing`   | `drawing`   | Enabled by default (`drawings.enabled: true` / `'dev'` / `'build'`, or `drawings.persist` set)     | `drawings.enabled: false` |
+| `@slidev/addon-plantuml`  | `plantuml`  | `plantuml` code blocks or `<PlantUml>`                                                             | —                         |
+| `@slidev/addon-pwa`       | `pwa`       | `pwa: true`, `pwa: 'dev'`, or `pwa: 'build'` in headmatter _(requires optional `vite-plugin-pwa`)_ | `pwa: false` (default)    |
+| `@slidev/addon-recording` | `recording` | Enabled in dev by default (`record: 'dev'` / `true` / `'build'`)                                   | `record: false`           |
+
+### Optional (Opt-in) Official Addons
+
+These addons are optional peer dependencies of `@slidev/cli`. Slidev detects them automatically and prompts to install them on first use:
+
+| Addon                         | Short ID        | Pre-installed in       | Auto-activation triggers                                                                                                                | Opt-out                        |
+| ----------------------------- | --------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `@slidev/addon-anime`         | `anime`         | `starter`, `full-demo` | `v-anime` directive or `@slidev/addon-anime` imports in slides _(recommended for animations)_                                           | —                              |
+| `@slidev/addon-mermaid`       | `mermaid`       | `starter`, `full-demo` | `mermaid` code blocks, `<Mermaid>`, or `setup/mermaid.*` / `setup/mermaid-renderer.*`                                                   | —                              |
+| `@slidev/addon-katex`         | `katex`         | `full-demo`            | Inline/block LaTeX (`$...$`, `$$...$$`), `katex` code blocks, `<KaTexBlockWrapper>`, `katex` headmatter, or `setup/katex.*`             | `katex: false` / `math: false` |
+| `@slidev/addon-typst`         | `typst`         | `full-demo`            | `math: typst`, ` ```typst ` code blocks, `<TypstBlockWrapper>`, `typst` headmatter, or `setup/typst.*`                                  | `typst: false` / `math: katex` |
+| `@slidev/addon-monaco`        | `monaco`        | `full-demo`            | `{monaco}`, `{monaco-diff}`, `{monaco-run}`, `{monaco-write}` blocks, `monaco` headmatter, or `setup/monaco.*` / `setup/code-runners.*` | `monaco: false`                |
+| `@slidev/addon-twoslash`      | `twoslash`      | `full-demo`            | `twoslash` code/snippet blocks or `twoslash` headmatter                                                                                 | `twoslash: false`              |
+| `@slidev/addon-vueuse-motion` | `vueuse-motion` | `full-demo`            | `v-motion` directive in slides _(soft-deprecated; use `@slidev/addon-anime` for new decks)_                                             | —                              |
+| `@slidev/addon-comark`        | `comark`        | —                      | `comark: true` or `mdc: true` in headmatter                                                                                             | `comark: false` (default)      |
 
 You can also list any built-in addon explicitly in `addons` (by short ID or full package name) to force activation:
 
@@ -53,9 +66,20 @@ addons:
 
 In development mode, adding syntax or a `setup/*` file that activates a previously inactive built-in addon automatically restarts the dev server so the addon loads without manual intervention.
 
+## Starter vs Full Demo Templates {#templates}
+
+When scaffolding a new project with `create-slidev`:
+
+- **`starter` (default)**: keeps dependencies lean by pre-installing only `@slidev/addon-anime` and `@slidev/addon-mermaid`. Add math, Monaco, TwoSlash, or CLI export whenever you need them.
+- **`full-demo` (`--template full-demo`)**: pre-installs all optional official addons (`anime`, `mermaid`, `katex`, `typst`, `monaco`, `twoslash`, and `vueuse-motion`) to showcase every feature together.
+
 ## Optional Dependency Installer {#optional-dependencies}
 
-Some built-in and community addons rely on optional peer dependencies (such as [`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/) for <LinkInline link="features/pwa" />) so projects that do not use the feature never download those packages.
+Heavyweight official addons and power-user CLI/Vite features are declared as optional peer dependencies so projects that do not use them never download those packages:
+
+- **Official addons**: `@slidev/addon-monaco`, `@slidev/addon-mermaid`, `@slidev/addon-katex`, `@slidev/addon-typst`, `@slidev/addon-twoslash`, `@slidev/addon-vueuse-motion`, `@slidev/addon-anime`, `@slidev/addon-comark`
+- **Exporting**: `@slidev/export` (for CLI PDF/PPTX/PNG/Markdown export and `download` / `ogImage: auto` builds; standalone HTML export works without it) and `pptxgenjs` (for Browser Exporter PPTX)
+- **CLI / Vite tools**: `@modelcontextprotocol/node`, `@modelcontextprotocol/server`, and `zod` (for <LinkInline link="features/mcp" />), `vite-plugin-inspect` (for `--inspect`), `@vitejs/plugin-vue-jsx` (for `.jsx`/`.tsx` Vue components), and `vite-plugin-pwa` (for <LinkInline link="features/pwa" />)
 
 When a required optional dependency is missing:
 

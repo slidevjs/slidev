@@ -12,13 +12,13 @@ Export presentations to PDF, PPTX, PNG, Markdown, or standalone HTML.
 Access at `http://localhost:3030/export`:
 - Select format and options
 - Preview and download
-- PPTX here is image-based; use the CLI for `pptx-editable`
+- PPTX here is image-based and requires optional `pptxgenjs` (`pnpm add -D pptxgenjs`; Slidev prompts in dev mode if missing); PDF and `PNGs.gz` work without it; use the CLI for `pptx-editable`
 
 ## CLI Export
 
-Static CLI exports require Playwright (standalone HTML does not):
+Static CLI exports (`pdf`, `png`, `pptx`, `pptx-editable`, `md`) require optional `@slidev/export` and `playwright-chromium` (standalone `--format html` needs neither):
 ```bash
-pnpm add -D playwright-chromium
+pnpm add -D @slidev/export playwright-chromium
 ```
 
 ### Standalone HTML Export
@@ -28,14 +28,17 @@ slidev export --format html
 slidev export --format html --output presentation.html
 ```
 
-Bundles JavaScript, CSS, and local assets into a single interactive HTML file with hash routing that opens directly in a browser without a server. Slides with `export: false` are excluded.
+Bundles JavaScript, CSS, and local assets into a single interactive HTML file with hash routing that opens directly in a browser without a server, `@slidev/export`, or Playwright. Slides with `export: false` are excluded.
 
 ### PDF Export
 
 ```bash
 slidev export
 slidev export --output my-slides.pdf
+slidev export --no-tagged              # Disable tagged (accessible) PDF output
 ```
+
+Generates **tagged (accessible) PDFs** by default (`--tagged`). Note: `--per-slide` does not preserve PDF accessibility tags.
 
 ### PowerPoint Export
 

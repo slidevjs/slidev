@@ -141,13 +141,26 @@ async function capturePngs() {
   return capturedImages.value
 }
 
+const pptxMissing = ref(false)
+
 async function pptx() {
+  pptxMissing.value = false
+  let PptxGen: (typeof import('pptxgenjs'))['default'] | null = null
+  try {
+    PptxGen = (await import('pptxgenjs')).default
+  }
+  catch {
+    PptxGen = null
+  }
+  if (!PptxGen) {
+    pptxMissing.value = true
+    return
+  }
+
   const pngs = await capturePngs()
   if (!pngs?.length)
     return
-  const pptx = await import('pptxgenjs')
-    .then(r => r.default)
-    .then(PptxGen => new PptxGen())
+  const pptx = new PptxGen()
 
   const layoutName = `${slideWidth.value}x${slideHeight.value}`
   pptx.defineLayout({
@@ -298,6 +311,9 @@ if (import.meta.hot) {
           </div>
           <div v-if="noSlidesToExport" role="status" class="p-2 bg-orange/10 rounded text-sm">
             No slides to export. Check the range and slide export settings.
+          </div>
+          <div v-if="pptxMissing" role="alert" class="p-2 bg-orange/10 border border-orange/40 rounded text-sm">
+            Browser PPTX export requires the <code>pptxgenjs</code> package. Install it in your project (e.g. <code>npm i -D pptxgenjs</code>) and try again.
           </div>
           <div class="flex flex-col gap-2">
             <button class="slidev-form-button" :disabled="noSlidesToExport" @click="pptx">

@@ -5,7 +5,7 @@ description: Create diagrams from text descriptions
 
 # Mermaid Diagrams
 
-Create diagrams from text descriptions.
+Create diagrams from text descriptions via the optional `@slidev/addon-mermaid` addon (pre-installed in `starter` and `full-demo` templates; `pnpm add -D @slidev/addon-mermaid` for standalone `@slidev/cli` installs, or let Slidev prompt on first use).
 
 ## Basic Usage
 

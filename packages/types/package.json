@@ -28,11 +28,16 @@
     "prepublishOnly": "npm run build"
   },
   "peerDependencies": {
+    "@vitejs/plugin-vue-jsx": "*",
     "katex": "*",
     "mermaid": "*",
-    "monaco-editor": "*"
+    "monaco-editor": "*",
+    "vite-plugin-inspect": "*"
   },
   "peerDependenciesMeta": {
+    "@vitejs/plugin-vue-jsx": {
+      "optional": true
+    },
     "katex": {
       "optional": true
     },
@@ -41,17 +46,18 @@
     },
     "monaco-editor": {
       "optional": true
+    },
+    "vite-plugin-inspect": {
+      "optional": true
     }
   },
   "dependencies": {
     "@antfu/utils": "catalog:frontend",
     "@vitejs/plugin-vue": "catalog:prod",
-    "@vitejs/plugin-vue-jsx": "catalog:prod",
     "shiki": "catalog:frontend",
     "unocss": "catalog:prod",
     "unplugin-icons": "catalog:prod",
     "unplugin-vue-markdown": "catalog:prod",
-    "vite-plugin-inspect": "catalog:prod",
     "vite-plugin-remote-assets": "catalog:prod",
     "vite-plugin-static-copy": "catalog:prod",
     "vite-plugin-vue-server-ref": "catalog:prod",
@@ -59,9 +65,11 @@
     "vue-router": "catalog:frontend"
   },
   "devDependencies": {
+    "@vitejs/plugin-vue-jsx": "catalog:prod",
     "katex": "catalog:frontend",
     "mermaid": "catalog:frontend",
     "monaco-editor": "catalog:monaco",
-    "tsdown-stale-guard": "catalog:dev"
+    "tsdown-stale-guard": "catalog:dev",
+    "vite-plugin-inspect": "catalog:prod"
   }
 }

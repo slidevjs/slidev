@@ -8,6 +8,8 @@
     "export": "slidev export"
   },
   "dependencies": {
+    "@slidev/addon-anime": "^53.5.0",
+    "@slidev/addon-mermaid": "^53.5.0",
     "@slidev/cli": "^53.5.0",
     "@slidev/theme-default": "latest",
     "@slidev/theme-seriph": "latest",

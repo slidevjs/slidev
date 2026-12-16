@@ -7,6 +7,18 @@ description: Built-in MCP server for AI agents to inspect, edit, reorder, and na
 
 Slidev ships a built-in MCP (Model Context Protocol) server exposing structured tools to read, edit, reorder, and navigate a deck. When available, prefer these tools over raw text edits for slide-level operations (update/insert/remove/move) — they handle Slidev's compound separators correctly and hot-reload the presentation.
 
+## Installation (Optional Dependencies)
+
+MCP runtime packages are optional peer dependencies of `@slidev/cli`:
+
+```bash
+# Dev server HTTP endpoint (/__mcp) + stdio
+pnpm add -D @modelcontextprotocol/node @modelcontextprotocol/server zod
+
+# Stdio-only (`slidev mcp`)
+pnpm add -D @modelcontextprotocol/server zod
+```
+
 ## Usage
 
 With a running dev server (streamable HTTP):
