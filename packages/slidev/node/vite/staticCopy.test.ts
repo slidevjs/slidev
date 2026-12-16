@@ -1,5 +1,5 @@
 import type { ResolvedSlidevOptions, SlidevPluginOptions } from '@slidev/types'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'pathe'
 import { build } from 'vite'
@@ -7,7 +7,8 @@ import { expect, it, onTestFinished } from 'vitest'
 import { createStaticCopyPlugin } from './staticCopy'
 
 async function buildDeck(options: SlidevPluginOptions = {}) {
-  const root = mkdtempSync(join(tmpdir(), 'slidev-copy-'))
+  // Match Vite's resolved root even when Windows supplies an 8.3 temp path.
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'slidev-copy-')))
   onTestFinished(() => rmSync(root, { recursive: true, force: true }))
   const theme = join(root, 'my-theme')
   const addon = join(root, 'my-addon[1]')
