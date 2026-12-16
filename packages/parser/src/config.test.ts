@@ -42,6 +42,65 @@ describe('resolveConfig colorSchema', () => {
   })
 })
 
+describe('resolveConfig fonts', () => {
+  it('ignores empty entries from trailing commas', () => {
+    const { fonts } = resolveConfig({
+      fonts: {
+        sans: 'Roboto, ',
+        serif: 'Merriweather, ',
+        mono: 'Fira Code,',
+        math: 'STIX Two Math, ',
+        custom: 'Lato, ',
+        local: 'Inter,',
+        weights: '400,',
+      },
+    })
+    expect(fonts.webfonts).toEqual([
+      'Roboto',
+      'Merriweather',
+      'Fira Code',
+      'Lato',
+    ])
+    expect(fonts.sans[0]).toBe('"Roboto"')
+    expect(fonts.sans).not.toContain('""')
+    expect(fonts.serif[0]).toBe('"Merriweather"')
+    expect(fonts.serif).not.toContain('""')
+    expect(fonts.mono[0]).toBe('"Fira Code"')
+    expect(fonts.mono).not.toContain('""')
+    expect(fonts.math).toEqual(['"STIX Two Math"', 'math'])
+    expect(fonts.local).toEqual(['Inter'])
+    expect(fonts.weights).toEqual(['400'])
+  })
+
+  it('ignores whitespace-only entries and repeated commas in string and array inputs', () => {
+    const fromStrings = resolveFonts({
+      sans: ' , Roboto , , Open Sans , ',
+      serif: '  ,  ',
+      math: '  , ',
+      weights: ' , 400 , , 700 , ',
+      fallbacks: false,
+    })
+    expect(fromStrings.sans).toEqual(['Roboto', 'Open Sans'])
+    expect(fromStrings.serif).toEqual([])
+    expect(fromStrings.math).toEqual([])
+    expect(fromStrings.weights).toEqual(['400', '700'])
+
+    const fromArrays = resolveFonts({
+      sans: ['Roboto', '', '  ', 'Open Sans, '],
+      serif: [' , ', 'Georgia'],
+      mono: ['Fira Code, , JetBrains Mono'],
+      local: ['', '  ', 'Inter, '],
+      weights: ['400,', 600, '  ', ''],
+      fallbacks: false,
+    })
+    expect(fromArrays.sans).toEqual(['Roboto', 'Open Sans'])
+    expect(fromArrays.serif).toEqual(['Georgia'])
+    expect(fromArrays.mono).toEqual(['Fira Code', 'JetBrains Mono'])
+    expect(fromArrays.local).toEqual(['Inter'])
+    expect(fromArrays.weights).toEqual(['400', '600'])
+  })
+})
+
 describe('verifyConfig colorSchema', () => {
   it.each([
     ['light', 'dark'],
