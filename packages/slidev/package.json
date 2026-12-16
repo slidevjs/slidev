@@ -42,12 +42,16 @@
   },
   "peerDependencies": {
     "@slidev/addon-anime": "workspace:^",
+    "@slidev/addon-comark": "workspace:^",
     "@slidev/addon-typst": "workspace:^",
     "playwright-chromium": "^1.10.0",
     "vite-plugin-pwa": "^1.0.0 || ^2.0.0"
   },
   "peerDependenciesMeta": {
     "@slidev/addon-anime": {
+      "optional": true
+    },
+    "@slidev/addon-comark": {
       "optional": true
     },
     "@slidev/addon-typst": {
@@ -63,14 +67,12 @@
   "dependencies": {
     "@antfu/ni": "catalog:prod",
     "@antfu/utils": "catalog:frontend",
-    "@comark/markdown-it": "catalog:prod",
     "@iconify-json/carbon": "catalog:icons",
     "@iconify-json/ph": "catalog:icons",
     "@iconify-json/svg-spinners": "catalog:icons",
     "@modelcontextprotocol/node": "catalog:prod",
     "@modelcontextprotocol/server": "catalog:prod",
     "@shikijs/magic-move": "catalog:frontend",
-    "@shikijs/markdown-it": "catalog:frontend",
     "@slidev/addon-drawing": "workspace:*",
     "@slidev/addon-katex": "workspace:*",
     "@slidev/addon-mermaid": "workspace:*",

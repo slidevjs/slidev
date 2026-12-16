@@ -45,7 +45,6 @@
   },
   "dependencies": {
     "@antfu/utils": "catalog:frontend",
-    "@shikijs/markdown-it": "catalog:frontend",
     "@vitejs/plugin-vue": "catalog:prod",
     "@vitejs/plugin-vue-jsx": "catalog:prod",
     "shiki": "catalog:frontend",

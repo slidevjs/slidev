@@ -34,6 +34,7 @@ const CONFIG_RESTART_FIELDS: (keyof SlidevConfig)[] = [
   'routerMode',
   'fonts',
   'css',
+  'comark',
   'mdc',
   'editor',
   'theme',

@@ -9,6 +9,7 @@ const packages = {
   'types': './packages/types',
   'parser': './packages/parser',
   'addon-anime': './packages/addon-anime',
+  'addon-comark': './packages/addon-comark',
   'addon-drawing': './packages/addon-drawing',
   'addon-katex': './packages/addon-katex',
   'addon-mermaid': './packages/addon-mermaid',

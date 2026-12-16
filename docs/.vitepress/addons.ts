@@ -135,6 +135,18 @@ export const official: AddonInfo[] = [
     },
     repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-recording',
   },
+  {
+    id: '@slidev/addon-comark',
+    name: 'Comark',
+    description: 'Opt-in Comark (MDC) syntax for inline attributes and block components, powered by @comark/markdown-it.',
+    tags: ['Syntax'],
+    link: '/features/comark',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-comark',
+  },
 ]
 
 // Please add your addon to the end of the list.

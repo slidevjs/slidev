@@ -14,6 +14,7 @@ relates:
   - features/pwa
   - features/drawing
   - features/recording
+  - features/comark
 tags: [addon, build]
 description: |
   Auto-detected official addons and interactive installation for optional peer dependencies.
@@ -38,6 +39,7 @@ Slidev ships its core integrations as official built-in addons bundled with `@sl
 | `@slidev/addon-vueuse-motion` | `vueuse-motion` | `v-motion` directive in slides (soft-deprecated compatibility addon)                                                                    | —                              |
 | `@slidev/addon-drawing`       | `drawing`       | Enabled by default (`drawings.enabled: true` / `'dev'` / `'build'`, or `drawings.persist` set)                                          | `drawings.enabled: false`      |
 | `@slidev/addon-recording`     | `recording`     | Enabled in dev by default (`record: 'dev'` / `true` / `'build'`)                                                                        | `record: false`                |
+| `@slidev/addon-comark`        | `comark`        | `comark: true` or `mdc: true` in headmatter _(optional peer dependency)_                                                                | `comark: false` (default)      |
 
 You can also list any built-in addon explicitly in `addons` (by short ID or full package name) to force activation:
 

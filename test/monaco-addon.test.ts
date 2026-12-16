@@ -203,4 +203,14 @@ describe('auto-detected built-in addons integration', () => {
     expect(animeImport.options.addonRoots.some(r => r.endsWith('addon-anime'))).toBe(true)
     expect(animeImport.pluginNames).toContain('slidev:addon-anime-config')
   })
+
+  it('auto-activates @slidev/addon-comark only when comark or mdc is enabled', async () => {
+    const plain = await resolveDeck('---\ntheme: none\n---\n\n# Plain Slide\n')
+    expect(plain.options.builtinAddons).toEqual(['drawing', 'recording'])
+    expect(plain.options.addonRoots.some(r => r.endsWith('addon-comark'))).toBe(false)
+
+    const comark = await resolveDeck('---\ntheme: none\ncomark: true\n---\n\n[red]{style="color:red"}\n')
+    expect(comark.options.builtinAddons).toEqual(['drawing', 'recording', 'comark'])
+    expect(comark.options.addonRoots.some(r => r.endsWith('addon-comark'))).toBe(true)
+  })
 })

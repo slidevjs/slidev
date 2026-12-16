@@ -216,6 +216,19 @@ export const BUILTIN_ADDONS: BuiltinAddonDefinition[] = [
       return Boolean(matchMode(config.record, mode) || isExplicit)
     },
   },
+  {
+    id: 'comark',
+    packageName: '@slidev/addon-comark',
+    optional: true,
+    purpose: ({ config }) => config.comark
+      ? 'Comark syntax (`comark: true`)'
+      : config.mdc
+        ? 'MDC syntax (`mdc: true`)'
+        : 'Comark syntax (`@slidev/addon-comark`)',
+    shouldActivate({ config, isExplicit }) {
+      return Boolean(config.comark || config.mdc || isExplicit)
+    },
+  },
 ]
 
 export const OFFICIAL_ADDONS: Record<string, string> = Object.fromEntries(
