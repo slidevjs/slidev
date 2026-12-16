@@ -67,6 +67,34 @@ To provide default Slidev configurations, you can add a `slidev.defaults` field 
 }
 ```
 
+### Public Assets
+
+Slidev serves files from a theme's or addon's `public/` directory under `/theme/`, preserving paths relative to that directory. The slides project's own `public/` directory maps directly to the deployment base. Themes and addons share the same prefix, so choose distinct paths.
+
+```text
+deck/
+├── my-theme/public/theme.svg
+├── my-addon/public/icons/addon.svg
+├── public/icons/deck.svg
+└── slides.md
+```
+
+In a Vue layout or component, use the configured base URL, which already ends in a slash:
+
+```vue
+<script setup>
+const base = import.meta.env.BASE_URL
+</script>
+
+<template>
+  <img :src="`${base}theme/theme.svg`" alt="Theme top">
+  <img :src="`${base}theme/icons/addon.svg`" alt="Addon">
+  <img :src="`${base}icons/deck.svg`" alt="Deck">
+</template>
+```
+
+With `--base /talks/deck/`, the addon image loads from `/talks/deck/theme/icons/addon.svg` and the project's image loads from `/talks/deck/icons/deck.svg`.
+
 ### Require Slidev Version
 
 If the theme is relying on a specific feature of Slidev that is newly introduced, you can set the minimal Slidev version required to have your theme working properly:
