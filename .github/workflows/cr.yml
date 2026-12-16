@@ -25,9 +25,10 @@ jobs:
         run: nr build
 
       - run: nlx pkg-pr-new publish './packages/addon-anime'
-          './packages/addon-drawing' './packages/addon-katex'
-          './packages/addon-mermaid' './packages/addon-monaco'
-          './packages/addon-plantuml' './packages/addon-pwa'
+          './packages/addon-comark' './packages/addon-drawing'
+          './packages/addon-katex' './packages/addon-mermaid'
+          './packages/addon-monaco' './packages/addon-plantuml'
+          './packages/addon-pwa' './packages/addon-recording'
           './packages/addon-twoslash' './packages/addon-typst'
           './packages/addon-vueuse-motion' './packages/create-app'
           './packages/client' './packages/create-theme' './packages/export'

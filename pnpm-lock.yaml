@@ -298,9 +298,6 @@ catalogs:
     '@shikijs/magic-move':
       specifier: ^4.6.1
       version: 4.6.1
-    '@shikijs/markdown-it':
-      specifier: ^4.6.1
-      version: 4.6.1
     '@slidev/rough-notation':
       specifier: ^0.1.0
       version: 0.1.0
@@ -665,7 +662,7 @@ overrides:
   workbox-build: 7.3.0
 
 patchedDependencies:
-  '@hedgedoc/markdown-it-plugins@2.1.4': 49e14003b6caa0b7d164cbe71da573809d375babb2012c0a5ac943573e063c90
+  '@hedgedoc/markdown-it-plugins@2.1.4': 0568dff22759e1127abde55fa611033ca766a76e7bd8937c148f89a04ae79d1f
 
 importers:
 
@@ -689,12 +686,12 @@ importers:
       '@playwright/test':
         specifier: catalog:dev
         version: 1.66.0
-      '@shikijs/markdown-it':
-        specifier: catalog:frontend
-        version: 4.6.1
       '@slidev/addon-anime':
         specifier: workspace:*
         version: link:packages/addon-anime
+      '@slidev/addon-comark':
+        specifier: workspace:*
+        version: link:packages/addon-comark
       '@slidev/cli':
         specifier: workspace:*
         version: link:packages/slidev
@@ -1063,6 +1060,22 @@ importers:
         specifier: catalog:frontend
         version: 3.5.47(typescript@6.0.3)
 
+  packages/addon-comark:
+    dependencies:
+      '@comark/markdown-it':
+        specifier: catalog:prod
+        version: 0.4.0(@types/markdown-it@14.2.0)(markdown-it@14.3.2)
+      '@slidev/types':
+        specifier: workspace:*
+        version: link:../types
+    devDependencies:
+      markdown-exit:
+        specifier: ^2.1.3
+        version: 2.1.3
+      tsdown:
+        specifier: catalog:dev
+        version: 0.23.10(@volar/typescript@2.4.33(typescript@6.0.3))(@vue/language-core@3.4.1)(tsx@4.23.16)(typescript@6.0.3)(vue-tsc@3.4.1(typescript@6.0.3))
+
   packages/addon-drawing:
     dependencies:
       '@slidev/types':
@@ -1222,6 +1235,37 @@ importers:
         specifier: catalog:frontend
         version: 3.5.47(typescript@6.0.3)
 
+  packages/addon-recording:
+    dependencies:
+      '@antfu/utils':
+        specifier: catalog:frontend
+        version: 9.3.0
+      '@fix-webm-duration/fix':
+        specifier: catalog:frontend
+        version: 1.0.1
+      '@sapphi-red/web-noise-suppressor':
+        specifier: catalog:frontend
+        version: 0.4.2
+      '@slidev/types':
+        specifier: workspace:*
+        version: link:../types
+      '@vueuse/core':
+        specifier: catalog:frontend
+        version: 15.1.0(vue@3.5.47(typescript@6.0.3))
+      recordrtc:
+        specifier: catalog:frontend
+        version: 5.6.2
+      vue:
+        specifier: catalog:frontend
+        version: 3.5.47(typescript@6.0.3)
+    devDependencies:
+      '@types/recordrtc':
+        specifier: catalog:types
+        version: 5.6.15
+      vite:
+        specifier: catalog:prod
+        version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1)
+
   packages/addon-twoslash:
     dependencies:
       '@shikijs/twoslash':
@@ -1299,18 +1343,12 @@ importers:
       '@antfu/utils':
         specifier: catalog:frontend
         version: 9.3.0
-      '@fix-webm-duration/fix':
-        specifier: catalog:frontend
-        version: 1.0.1
       '@iconify-json/carbon':
         specifier: catalog:icons
         version: 1.2.30
       '@iconify-json/svg-spinners':
         specifier: catalog:icons
         version: 1.2.4
-      '@sapphi-red/web-noise-suppressor':
-        specifier: catalog:frontend
-        version: 0.4.2
       '@shikijs/engine-javascript':
         specifier: catalog:frontend
         version: 4.6.1
@@ -1368,9 +1406,6 @@ importers:
       nanotar:
         specifier: catalog:frontend
         version: 0.3.0
-      recordrtc:
-        specifier: catalog:frontend
-        version: 5.6.2
       shiki:
         specifier: catalog:frontend
         version: 4.6.1
@@ -1500,9 +1535,6 @@ importers:
       '@antfu/utils':
         specifier: catalog:frontend
         version: 9.3.0
-      '@comark/markdown-it':
-        specifier: catalog:prod
-        version: 0.4.0(@types/markdown-it@14.2.0)(markdown-it@14.3.2)
       '@iconify-json/carbon':
         specifier: catalog:icons
         version: 1.2.30
@@ -1512,9 +1544,9 @@ importers:
       '@shikijs/magic-move':
         specifier: catalog:frontend
         version: 4.6.1(shiki@4.6.1)(vue@3.5.47(typescript@6.0.3))
-      '@shikijs/markdown-it':
-        specifier: catalog:frontend
-        version: 4.6.1
+      '@slidev/addon-comark':
+        specifier: workspace:^
+        version: link:../addon-comark
       '@slidev/addon-drawing':
         specifier: workspace:*
         version: link:../addon-drawing
@@ -1524,6 +1556,9 @@ importers:
       '@slidev/addon-pwa':
         specifier: workspace:*
         version: link:../addon-pwa
+      '@slidev/addon-recording':
+        specifier: workspace:*
+        version: link:../addon-recording
       '@slidev/addon-typst':
         specifier: workspace:^
         version: link:../addon-typst
@@ -1589,7 +1624,7 @@ importers:
         version: 4.0.0
       markdown-it-github-alerts:
         specifier: catalog:prod
-        version: 1.0.1(markdown-it@14.3.2)
+        version: 1.0.1(markdown-it@15.0.3)
       mlly:
         specifier: catalog:prod
         version: 1.8.2
@@ -1680,7 +1715,7 @@ importers:
     devDependencies:
       '@hedgedoc/markdown-it-plugins':
         specifier: catalog:prod
-        version: 2.1.4(patch_hash=49e14003b6caa0b7d164cbe71da573809d375babb2012c0a5ac943573e063c90)(markdown-it@14.3.2)
+        version: 2.1.4(patch_hash=0568dff22759e1127abde55fa611033ca766a76e7bd8937c148f89a04ae79d1f)(markdown-it@15.0.3)
       '@modelcontextprotocol/node':
         specifier: catalog:prod
         version: 2.1.2(@modelcontextprotocol/server@2.5.0)
@@ -1723,9 +1758,6 @@ importers:
       '@antfu/utils':
         specifier: catalog:frontend
         version: 9.3.0
-      '@shikijs/markdown-it':
-        specifier: catalog:frontend
-        version: 4.6.1
       '@vitejs/plugin-vue':
         specifier: catalog:prod
         version: 6.1.1(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
@@ -4543,15 +4575,6 @@ packages:
       svelte:
         optional: true
       vue:
-        optional: true
-
-  '@shikijs/markdown-it@4.6.1':
-    resolution: {integrity: sha512-cvutVWInTFaUjpxyg+LsOKQfkvhyJTgW2YZUiOvaMkt+zZGegV4LoXf7hGt1TNfGMWa1P4sgE61TkmmR2UGU9Q==}
-    engines: {node: '>=20'}
-    peerDependencies:
-      markdown-it-async: ^2.2.0
-    peerDependenciesMeta:
-      markdown-it-async:
         optional: true
 
   '@shikijs/monaco@4.6.1':
@@ -10628,11 +10651,11 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@hedgedoc/markdown-it-plugins@2.1.4(patch_hash=49e14003b6caa0b7d164cbe71da573809d375babb2012c0a5ac943573e063c90)(markdown-it@14.3.2)':
+  '@hedgedoc/markdown-it-plugins@2.1.4(patch_hash=0568dff22759e1127abde55fa611033ca766a76e7bd8937c148f89a04ae79d1f)(markdown-it@15.0.3)':
     dependencies:
       '@mrdrogdrog/optional': 1.2.1
       html-entities: 2.6.0
-      markdown-it: 14.3.2
+      markdown-it: 15.0.3
 
   '@henrygd/queue@1.2.0': {}
 
@@ -11735,11 +11758,6 @@ snapshots:
     optionalDependencies:
       shiki: 4.6.1
       vue: 3.5.47(typescript@6.0.3)
-
-  '@shikijs/markdown-it@4.6.1':
-    dependencies:
-      markdown-it: 15.0.3
-      shiki: 4.6.1
 
   '@shikijs/monaco@4.6.1':
     dependencies:
@@ -14907,10 +14925,6 @@ snapshots:
       uc.micro: 3.0.0
 
   markdown-it-footnote@4.0.0: {}
-
-  markdown-it-github-alerts@1.0.1(markdown-it@14.3.2):
-    dependencies:
-      markdown-it: 14.3.2
 
   markdown-it-github-alerts@1.0.1(markdown-it@15.0.3):
     dependencies:

@@ -123,6 +123,30 @@ export const official: AddonInfo[] = [
     },
     repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-drawing',
   },
+  {
+    id: '@slidev/addon-recording',
+    name: 'Recording',
+    description: 'Built-in presentation recording, camera view overlay, and WebAssembly audio noise suppression.',
+    tags: ['Tool', 'Recording'],
+    link: '/features/recording',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-recording',
+  },
+  {
+    id: '@slidev/addon-comark',
+    name: 'Comark',
+    description: 'Opt-in Comark (MDC) syntax for inline attributes and block components, powered by @comark/markdown-it.',
+    tags: ['Syntax'],
+    link: '/features/comark',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-comark',
+  },
 ]
 
 // Please add your addon to the end of the list.

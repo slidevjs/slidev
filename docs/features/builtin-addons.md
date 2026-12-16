@@ -13,6 +13,8 @@ relates:
   - features/twoslash
   - features/pwa
   - features/drawing
+  - features/recording
+  - features/comark
 tags: [addon, build]
 description: |
   Auto-detected official addons and interactive installation for optional peer dependencies.
@@ -22,7 +24,7 @@ description: |
 
 Slidev organizes its core integrations as official built-in addons. Each addon activates automatically only when your deck uses it, keeping startup time and production bundles lean when features are unused.
 
-To keep `@slidev/cli` fast and lightweight to install, heavyweight and optional official addons (`monaco`, `mermaid`, `katex`, `typst`, `twoslash`, `vueuse-motion`, `anime`) are **optional peer dependencies** rather than bundled by default. When your deck uses one that isn't installed yet, Slidev prompts you to install it automatically.
+To keep `@slidev/cli` fast and lightweight to install, heavyweight and optional official addons (`monaco`, `mermaid`, `katex`, `typst`, `twoslash`, `vueuse-motion`, `anime`, `comark`) are **optional peer dependencies** rather than bundled by default. When your deck uses one that isn't installed yet, Slidev prompts you to install it automatically.
 
 ## Auto-Detected Addons {#auto-detected}
 
@@ -30,11 +32,12 @@ To keep `@slidev/cli` fast and lightweight to install, heavyweight and optional 
 
 These lightweight addons are bundled directly with `@slidev/cli`:
 
-| Addon                    | Short ID   | Auto-activation triggers                                                                           | Opt-out                   |
-| ------------------------ | ---------- | -------------------------------------------------------------------------------------------------- | ------------------------- |
-| `@slidev/addon-drawing`  | `drawing`  | Enabled by default (`drawings.enabled: true` / `'dev'` / `'build'`, or `drawings.persist` set)     | `drawings.enabled: false` |
-| `@slidev/addon-plantuml` | `plantuml` | `plantuml` code blocks or `<PlantUml>`                                                             | —                         |
-| `@slidev/addon-pwa`      | `pwa`      | `pwa: true`, `pwa: 'dev'`, or `pwa: 'build'` in headmatter _(requires optional `vite-plugin-pwa`)_ | `pwa: false` (default)    |
+| Addon                     | Short ID    | Auto-activation triggers                                                                           | Opt-out                   |
+| ------------------------- | ----------- | -------------------------------------------------------------------------------------------------- | ------------------------- |
+| `@slidev/addon-drawing`   | `drawing`   | Enabled by default (`drawings.enabled: true` / `'dev'` / `'build'`, or `drawings.persist` set)     | `drawings.enabled: false` |
+| `@slidev/addon-plantuml`  | `plantuml`  | `plantuml` code blocks or `<PlantUml>`                                                             | —                         |
+| `@slidev/addon-pwa`       | `pwa`       | `pwa: true`, `pwa: 'dev'`, or `pwa: 'build'` in headmatter _(requires optional `vite-plugin-pwa`)_ | `pwa: false` (default)    |
+| `@slidev/addon-recording` | `recording` | Enabled in dev by default (`record: 'dev'` / `true` / `'build'`)                                   | `record: false`           |
 
 ### Optional (Opt-in) Official Addons
 
@@ -49,6 +52,7 @@ These addons are optional peer dependencies of `@slidev/cli`. Slidev detects the
 | `@slidev/addon-monaco`        | `monaco`        | `full-demo`            | `{monaco}`, `{monaco-diff}`, `{monaco-run}`, `{monaco-write}` blocks, `monaco` headmatter, or `setup/monaco.*` / `setup/code-runners.*` | `monaco: false`                |
 | `@slidev/addon-twoslash`      | `twoslash`      | `full-demo`            | `twoslash` code/snippet blocks or `twoslash` headmatter                                                                                 | `twoslash: false`              |
 | `@slidev/addon-vueuse-motion` | `vueuse-motion` | `full-demo`            | `v-motion` directive in slides _(soft-deprecated; use `@slidev/addon-anime` for new decks)_                                             | —                              |
+| `@slidev/addon-comark`        | `comark`        | —                      | `comark: true` or `mdc: true` in headmatter                                                                                             | `comark: false` (default)      |
 
 You can also list any built-in addon explicitly in `addons` (by short ID or full package name) to force activation:
 
@@ -73,7 +77,7 @@ When scaffolding a new project with `create-slidev`:
 
 Heavyweight official addons and power-user CLI/Vite features are declared as optional peer dependencies so projects that do not use them never download those packages:
 
-- **Official addons**: `@slidev/addon-monaco`, `@slidev/addon-mermaid`, `@slidev/addon-katex`, `@slidev/addon-typst`, `@slidev/addon-twoslash`, `@slidev/addon-vueuse-motion`, `@slidev/addon-anime`
+- **Official addons**: `@slidev/addon-monaco`, `@slidev/addon-mermaid`, `@slidev/addon-katex`, `@slidev/addon-typst`, `@slidev/addon-twoslash`, `@slidev/addon-vueuse-motion`, `@slidev/addon-anime`, `@slidev/addon-comark`
 - **Exporting**: `@slidev/export` (for CLI PDF/PPTX/PNG/Markdown export and `download` / `ogImage: auto` builds; standalone HTML export works without it) and `pptxgenjs` (for Browser Exporter PPTX)
 - **CLI / Vite tools**: `@modelcontextprotocol/node`, `@modelcontextprotocol/server`, and `zod` (for <LinkInline link="features/mcp" />), `vite-plugin-inspect` (for `--inspect`), `@vitejs/plugin-vue-jsx` (for `.jsx`/`.tsx` Vue components), and `vite-plugin-pwa` (for <LinkInline link="features/pwa" />)
 

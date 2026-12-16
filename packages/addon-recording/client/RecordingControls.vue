@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import IconButton from '@slidev/client/internals/IconButton.vue'
+import MenuButton from '@slidev/client/internals/MenuButton.vue'
 import { useLocalStorage } from '@vueuse/core'
 import { onMounted, watch } from 'vue'
-import { recorder, supportedMimeTypes } from '../logic/recording'
-import { currentCamera, showRecordingDialog } from '../state'
 import DevicesSelectors from './DevicesSelectors.vue'
-import IconButton from './IconButton.vue'
-import MenuButton from './MenuButton.vue'
+import { recorder, supportedMimeTypes } from './recording'
+import { currentCamera, showRecordingDialog } from './state'
 import VideoFormat from './VideoFormat.vue'
 
 const {

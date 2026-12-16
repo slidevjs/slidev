@@ -6,7 +6,7 @@ import {
   projectCamera,
   resolveCamera,
   unprojectCamera,
-} from './camera'
+} from '../client/camera'
 
 const canvas = { width: 980, height: 551 }
 

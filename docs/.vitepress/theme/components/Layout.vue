@@ -1,35 +1,32 @@
 <script setup lang="ts">
-import { Dropdown } from 'floating-vue'
 import { useRoute } from 'vitepress'
 import VPMenuLink from 'vitepress/dist/client/theme-default/components/VPMenuLink.vue'
 import DefaultTheme from 'vitepress/theme'
+import { version } from '../../../package.json'
 import FeatureTag from './FeatureTag.vue'
 
 const { Layout } = DefaultTheme
 const route = useRoute()
+
+function openRelease() {
+  window.open(`https://github.com/slidevjs/slidev/releases/tag/v${version}`, '_blank', 'noopener,noreferrer')
+}
 </script>
 
 <template>
   <Layout>
     <template #nav-bar-title-after>
-      <a @click.prevent>
-        <Dropdown :triggers="['hover', 'click']" :popper-triggers="['hover']" theme="twoslash" popper-class="z-1000">
-          <Badge class="scale-80 translate-x--1 select-none">
-            New Docs!
-          </Badge>
-          <template #popper>
-            <div class="p3 text-sm">
-              <p>
-                You are viewing the new Slidev documentation.
-              </p>
-              <p>
-                The old one is available
-                <a href="https://docs-legacy.sli.dev/" class="underline text-primary" target="_blank">here</a>.
-              </p>
-            </div>
-          </template>
-        </Dropdown>
-      </a>
+      <button
+        type="button"
+        :title="`Release v${version}`"
+        :aria-label="`Release v${version}`"
+        class="inline-flex shrink-0 items-center"
+        @click.prevent.stop="openRelease"
+      >
+        <Badge class="scale-80 translate-x--1 select-none cursor-pointer hover:opacity-80 transition">
+          v{{ version }}
+        </Badge>
+      </button>
     </template>
     <template #sidebar-nav-after>
       <div flex="~ col gap-2">

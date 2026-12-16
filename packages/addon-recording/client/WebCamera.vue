@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import type { CameraConfig } from '@slidev/types'
-import type { CameraPlacement, CameraScreenRect } from '../logic/camera'
+import type { CameraPlacement, CameraScreenRect } from './camera'
+import { configs, slideHeight, slideWidth, useNav } from '@slidev/client'
+import { mainSlideElement } from '@slidev/client/internals/SlideContainer.vue'
 import { StorageSerializers, useDraggable, useElementBounding, useLocalStorage } from '@vueuse/core'
 import { computed, nextTick, onUnmounted, ref, watch, watchEffect } from 'vue'
-import { useNav } from '../composables/useNav'
-import { configs, slideHeight, slideWidth } from '../env'
-import { CAMERA_MIN_SIZE, clampCameraToWindow, hasCameraConfig, migrateLegacyCamera, projectCamera, resolveCamera, unprojectCamera } from '../logic/camera'
-import { recorder } from '../logic/recording'
-import { currentCamera } from '../state'
-import { mainSlideElement } from './SlideContainer.vue'
+import { CAMERA_MIN_SIZE, clampCameraToWindow, hasCameraConfig, migrateLegacyCamera, projectCamera, resolveCamera, unprojectCamera } from './camera'
+import { recorder } from './recording'
+import { currentCamera } from './state'
 
 const CAMERA_MOVE_MS = 450
 

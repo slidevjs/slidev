@@ -19,10 +19,8 @@ const MISSING_PPTXGENJS_ID = '\0slidev:missing-pptxgenjs'
 const RE_MISSING_PPTXGENJS = /^\0slidev:missing-pptxgenjs$/
 
 const INCLUDE_GLOBAL = [
-  '@fix-webm-duration/fix',
   'file-saver',
   'lz-string',
-  'recordrtc',
   'yaml',
   'ansis',
 ]
@@ -124,11 +122,7 @@ export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
   return {
     name: 'slidev:config',
     async config(config) {
-      const includeDeps = INCLUDE_GLOBAL.filter((dep) => {
-        if ((dep === 'recordrtc' || dep === '@fix-webm-duration/fix') && options.utils.define.__SLIDEV_FEATURE_RECORD__ !== 'true')
-          return false
-        return true
-      })
+      const includeDeps = INCLUDE_GLOBAL
 
       const pptxSearchRoots = uniq([
         options.userRoot,

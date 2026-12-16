@@ -23,6 +23,7 @@ function makeContext(overrides: {
   return {
     config: {
       ...getDefaultConfig(),
+      record: false,
       ...overrides.config,
     },
     headmatter: overrides.headmatter ?? {},
@@ -308,6 +309,73 @@ describe('detectBuiltinAddons (monaco)', () => {
       },
       mode: 'dev',
     })).map(a => a.id)).toEqual(['drawing'])
+  })
+
+  it('auto-activates recording based on config.record mode and suppresses when record is false', () => {
+    // Default config (`record: 'dev'`) is active in dev and inactive in build/export
+    expect(detectBuiltinAddons(makeContext({
+      config: { record: getDefaultConfig().record },
+      mode: 'dev',
+    })).map(a => a.id)).toEqual(['recording'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { record: getDefaultConfig().record },
+      mode: 'build',
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { record: getDefaultConfig().record },
+      mode: 'export',
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { record: false },
+      mode: 'dev',
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        record: false,
+        addons: ['recording'],
+      },
+      mode: 'dev',
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { record: true },
+      mode: 'dev',
+    })).map(a => a.id)).toEqual(['recording'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { record: true },
+      mode: 'build',
+    })).map(a => a.id)).toEqual(['recording'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { record: 'build' },
+      mode: 'dev',
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { record: 'build' },
+      mode: 'build',
+    })).map(a => a.id)).toEqual(['recording'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        record: 'dev',
+        addons: ['recording'],
+      },
+      mode: 'build',
+    })).map(a => a.id)).toEqual(['recording'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        record: 'dev',
+        addons: ['@slidev/addon-recording'],
+      },
+      mode: 'build',
+    })).map(a => a.id)).toEqual(['recording'])
   })
 })
 
@@ -635,7 +703,7 @@ describe('detectBuiltinAddons (mermaid, plantuml, katex)', () => {
     expect(buildResult.missingOptionalAddons).toEqual([])
   })
 
-  it('keeps plantuml and pwa as bundled non-optional addons', () => {
+  it('keeps plantuml, pwa, drawing, and recording as bundled non-optional addons', () => {
     const optionalIds = BUILTIN_ADDONS.filter(a => a.optional).map(a => a.id)
     expect(optionalIds).toEqual([
       'monaco',
@@ -645,6 +713,7 @@ describe('detectBuiltinAddons (mermaid, plantuml, katex)', () => {
       'twoslash',
       'vueuse-motion',
       'anime',
+      'comark',
     ])
   })
   it.each([
@@ -800,6 +869,79 @@ describe('detectBuiltinAddons (mermaid, plantuml, katex)', () => {
       },
     ])
     expect(buildResult.roots).toEqual(['/fake/node_modules/@slidev/addon-anime'])
+    expect(buildResult.missingOptionalAddons).toEqual([])
+  })
+
+  it('activates comark only when comark/mdc is enabled or explicitly listed in addons', () => {
+    expect(detectBuiltinAddons(makeContext())).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { comark: true },
+    })).map(a => a.id)).toEqual(['comark'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: { mdc: true },
+    })).map(a => a.id)).toEqual(['comark'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['comark'],
+      },
+    })).map(a => a.id)).toEqual(['comark'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['@slidev/addon-comark'],
+      },
+    })).map(a => a.id)).toEqual(['comark'])
+  })
+
+  it('queues missing optional @slidev/addon-comark in dev mode and prompts install in build mode', async () => {
+    const devResult = await resolveBuiltinAddons(
+      makeContext({
+        config: { comark: true },
+        mode: 'dev',
+      }),
+      {
+        userRoot: '/fake',
+        resolveOptionalPkgRoot: async () => undefined,
+      },
+    )
+    expect(devResult.ids).toEqual(['comark'])
+    expect(devResult.roots).toEqual([])
+    expect(devResult.missingOptionalAddons).toEqual([
+      {
+        id: 'comark',
+        packageName: '@slidev/addon-comark',
+        purpose: 'Comark syntax (`comark: true`)',
+      },
+    ])
+
+    let installed = false
+    const installedCalls: Array<{ pkg: string, purpose: string }> = []
+    const buildResult = await resolveBuiltinAddons(
+      makeContext({
+        config: { mdc: true },
+        mode: 'build',
+      }),
+      {
+        userRoot: '/fake',
+        resolveOptionalPkgRoot: async () => installed
+          ? '/fake/node_modules/@slidev/addon-comark'
+          : undefined,
+        installOptional: async (pkg, purpose) => {
+          installedCalls.push({ pkg, purpose })
+          installed = true
+        },
+      },
+    )
+    expect(installedCalls).toEqual([
+      {
+        pkg: '@slidev/addon-comark',
+        purpose: 'MDC syntax (`mdc: true`)',
+      },
+    ])
+    expect(buildResult.roots).toEqual(['/fake/node_modules/@slidev/addon-comark'])
     expect(buildResult.missingOptionalAddons).toEqual([])
   })
 })

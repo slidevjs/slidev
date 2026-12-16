@@ -2,16 +2,17 @@
 depends:
   - guide/ui#navigation-bar
 relates:
+  - features/builtin-addons
   - RecordRTC: https://github.com/muaz-khan/RecordRTC
   - WebRTC API: https://webrtc.org/
-tags: [presenter, tool]
+tags: [presenter, tool, addon]
 description: |
   Record your presentation with the built-in camera view and recording feature.
 ---
 
 # Recording
 
-Slidev comes with a built-in camera view and recording feature. They make it simple for you to record your presentation without having to switch between other recording tools while delivering a presentation.
+Slidev comes with a built-in camera view and recording feature provided by the official <LinkInline link="features/builtin-addons" /> `@slidev/addon-recording`. It activates automatically in development mode (`record: 'dev'` by default) and stays out of production builds unless enabled via `record: true` or `record: 'build'`, keeping unused recording and audio-processing dependencies out of your static bundle. You can disable it completely with `record: false`.
 
 ## Camera View {#camera-view}
 

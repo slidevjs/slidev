@@ -44,6 +44,7 @@
     "@modelcontextprotocol/node": "^2.0.0",
     "@modelcontextprotocol/server": "^2.0.0",
     "@slidev/addon-anime": "workspace:^",
+    "@slidev/addon-comark": "workspace:^",
     "@slidev/addon-katex": "workspace:^",
     "@slidev/addon-mermaid": "workspace:^",
     "@slidev/addon-monaco": "workspace:^",
@@ -65,6 +66,9 @@
       "optional": true
     },
     "@slidev/addon-anime": {
+      "optional": true
+    },
+    "@slidev/addon-comark": {
       "optional": true
     },
     "@slidev/addon-katex": {
@@ -107,14 +111,13 @@
   "dependencies": {
     "@antfu/ni": "catalog:prod",
     "@antfu/utils": "catalog:frontend",
-    "@comark/markdown-it": "catalog:prod",
     "@iconify-json/carbon": "catalog:icons",
     "@iconify-json/svg-spinners": "catalog:icons",
     "@shikijs/magic-move": "catalog:frontend",
-    "@shikijs/markdown-it": "catalog:frontend",
     "@slidev/addon-drawing": "workspace:*",
     "@slidev/addon-plantuml": "workspace:*",
     "@slidev/addon-pwa": "workspace:*",
+    "@slidev/addon-recording": "workspace:*",
     "@slidev/client": "workspace:*",
     "@slidev/parser": "workspace:*",
     "@slidev/types": "workspace:*",

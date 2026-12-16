@@ -1,8 +1,32 @@
-import type { MarkdownItShikiOptions } from '@shikijs/markdown-it'
 import type { KatexOptions } from 'katex'
-import type { CodeOptionsThemes, ShorthandsBundle } from 'shiki/core'
+import type { BuiltinLanguage, CodeOptionsMeta, CodeOptionsThemes, LanguageInput, ShorthandsBundle, TransformerOptions } from 'shiki'
 import type { UserConfig } from 'vite'
 import type { SlidevData } from './types'
+
+export type SlidevShikiOptions = CodeOptionsThemes & TransformerOptions & CodeOptionsMeta & {
+  /**
+   * Custom meta string parser.
+   * Return an object to merge with `meta`.
+   */
+  parseMetaString?: (metaString: string, code: string, lang: string) => Record<string, any> | undefined | null
+  /**
+   * Remove the trailing newline added by markdown-it's highlight function.
+   * @default true
+   */
+  trimEndingNewline?: boolean
+  /**
+   * Default language used when a fenced code block has no language specified.
+   * @default 'text'
+   */
+  defaultLanguage?: BuiltinLanguage | (string & {})
+  /**
+   * Fallback language used when the specified language is unknown to Shiki.
+   * @default 'text'
+   */
+  fallbackLanguage?: BuiltinLanguage | (string & {})
+  langs?: Array<LanguageInput | BuiltinLanguage>
+  langAlias?: Record<string, string>
+}
 
 export interface AddonDepsConfigOptions {
   /**
@@ -144,7 +168,7 @@ export interface ServerRefEntry<T = any> {
 
 export interface ResolvedSlidevUtils {
   shiki: ShorthandsBundle<string, string>
-  shikiOptions: MarkdownItShikiOptions & CodeOptionsThemes
+  shikiOptions: SlidevShikiOptions
   shikiLanguageNames?: string[]
   shikiThemeNames?: string[]
   /**

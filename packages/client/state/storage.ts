@@ -3,7 +3,6 @@ import { breakpointsTailwind, isClient, useActiveElement, useBreakpoints, useFul
 import { computed, reactive, ref, shallowRef } from 'vue'
 import { slideAspect } from '../env'
 
-export const showRecordingDialog = ref(false)
 export const showInfoDialog = ref(false)
 export const showGotoDialog = ref(false)
 export const showOverview = ref(false)
@@ -46,8 +45,6 @@ export const activeElement = useActiveElement()
 export const isInputting = computed(() => ['INPUT', 'TEXTAREA'].includes(activeElement.value?.tagName || ''))
 export const isOnFocus = computed(() => ['BUTTON', 'A'].includes(activeElement.value?.tagName || ''))
 
-export const currentCamera = useLocalStorage<string>('slidev-camera', 'default', { listenToStorageChanges: false })
-export const currentMic = useLocalStorage<string>('slidev-mic', 'default', { listenToStorageChanges: false })
 export const slideScale = useLocalStorage<number>('slidev-scale', 0)
 export const wakeLockEnabled = useLocalStorage('slidev-wake-lock', true)
 export const hideCursorIdle = useLocalStorage('slidev-hide-cursor-idle', true)

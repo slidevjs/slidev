@@ -14,7 +14,6 @@ info: |
   Learn more at [Sli.dev](https://sli.dev)
 transition: slide-left
 title: Welcome to Slidev
-comark: true
 ---
 
 # Welcome to Slidev

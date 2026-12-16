@@ -37,10 +37,8 @@
   },
   "dependencies": {
     "@antfu/utils": "catalog:frontend",
-    "@fix-webm-duration/fix": "catalog:frontend",
     "@iconify-json/carbon": "catalog:icons",
     "@iconify-json/svg-spinners": "catalog:icons",
-    "@sapphi-red/web-noise-suppressor": "catalog:frontend",
     "@shikijs/engine-javascript": "catalog:frontend",
     "@shikijs/magic-move": "catalog:frontend",
     "@slidev/parser": "workspace:*",
@@ -60,7 +58,6 @@
     "lz-string": "catalog:frontend",
     "markdown-it-github-alerts": "catalog:prod",
     "nanotar": "catalog:frontend",
-    "recordrtc": "catalog:frontend",
     "shiki": "catalog:frontend",
     "unocss": "catalog:prod",
     "vue": "catalog:frontend",
