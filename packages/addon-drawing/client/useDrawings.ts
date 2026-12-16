@@ -27,12 +27,13 @@ export const useDrawings = createSharedComposable(() => {
     size: 4,
     mode: 'stylus',
   })
+  if (!brush.value.color)
+    brush.value.color = brushColors[0]
 
   const canUndo = ref(false)
   const canRedo = ref(false)
   const canClear = ref(false)
 
-  const _mode = ref<DrawingMode | 'arrow'>('stylus')
   const drawingAllowed = computed(() =>
     __SLIDEV_FEATURE_DRAWINGS__
     && (!configs.drawings.presenterOnly || isPresenter.value)
@@ -43,12 +44,13 @@ export const useDrawings = createSharedComposable(() => {
   let disableDump = false
   let lastSyncedContent = ''
 
-  const drawingMode = computed({
+  const drawingMode = computed<DrawingMode | 'arrow'>({
     get() {
-      return _mode.value
+      if (brush.value.mode === 'line' && brush.value.arrowEnd)
+        return 'arrow'
+      return brush.value.mode || 'stylus'
     },
     set(v: DrawingMode | 'arrow') {
-      _mode.value = v
       if (v === 'arrow') {
         // eslint-disable-next-line ts/no-use-before-define
         drauu.mode = 'line'
@@ -186,8 +188,12 @@ export const useDrawings = createSharedComposable(() => {
     else if (e.code === 'KeyC' && noModifier) {
       clearDrauu()
     }
-    else if (e.code.startsWith('Digit') && noModifier && +e.code[5] <= brushColors.length) {
-      brush.value.color = brushColors[+e.code[5] - 1]
+    else if (e.code.startsWith('Digit') && noModifier) {
+      const index = Number(e.code.slice(5))
+      if (index >= 1 && index <= brushColors.length)
+        brush.value.color = brushColors[index - 1]
+      else
+        handled = false
     }
     else {
       handled = false
