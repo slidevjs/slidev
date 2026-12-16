@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createSSRApp, h, inject, ref, shallowRef } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { useTocTree } from '../composables/useTocTree'
@@ -20,9 +20,14 @@ vi.mock('#slidev/slides', async () => {
       { title: 'Index', level: 1, frontmatter: {} },
       { title: 'Second', level: 1, frontmatter: {} },
       {
-        title: 'Last',
+        title: 'Nested',
         level: 2,
         frontmatter: { routeAlias: 'intro' },
+      },
+      {
+        title: 'Numeric alias',
+        level: 3,
+        frontmatter: { routeAlias: '3' },
       },
     ].map((slide, i) => ({
       no: i + 1,
@@ -47,12 +52,30 @@ async function tocLinks(mode: 'play' | 'presenter' | 'print') {
 }
 
 describe('tocList', () => {
+  it('skips route searches for slides without aliases', () => {
+    const find = vi.spyOn(slides.value, 'find')
+    onTestFinished(() => {
+      find.mockRestore()
+    })
+
+    const numbered = shallowRef(slides.value.slice(0, 2))
+    const list = useTocTree(numbered, ref(1), shallowRef(numbered.value[0]))
+    expect(list.value.map(item => item.path)).toEqual(['/1', '/2'])
+    expect(find).not.toHaveBeenCalled()
+  })
+
   it('links to print anchors for numbered slides and nested aliases', async () => {
     expect(await tocLinks('print')).toEqual(slides.value.map(slide => `#${getPrintSlideAnchorId(slide.no)}`))
   })
 
   it('preserves route paths and aliases in play and presenter modes', async () => {
-    expect(await tocLinks('play')).toEqual(['/1', '/2', '/intro'])
-    expect(await tocLinks('presenter')).toEqual(['/presenter/1', '/presenter/2', '/presenter/intro'])
+    // The alias '3' matches slide 3 before it reaches slide 4.
+    expect(await tocLinks('play')).toEqual(['/1', '/2', '/intro', '/intro'])
+    expect(await tocLinks('presenter')).toEqual([
+      '/presenter/1',
+      '/presenter/2',
+      '/presenter/intro',
+      '/presenter/intro',
+    ])
   })
 })
