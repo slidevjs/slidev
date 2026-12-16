@@ -53,13 +53,15 @@ async function tocLinks(mode: 'play' | 'presenter' | 'print') {
 
 describe('tocList', () => {
   it('skips route searches for slides without aliases', () => {
+    const original = slides.value
+    slides.value = original.slice(0, 2)
     const find = vi.spyOn(slides.value, 'find')
     onTestFinished(() => {
       find.mockRestore()
+      slides.value = original
     })
 
-    const numbered = shallowRef(slides.value.slice(0, 2))
-    const list = useTocTree(numbered, ref(1), shallowRef(numbered.value[0]))
+    const list = useTocTree(slides, ref(1), shallowRef(slides.value[0]))
     expect(list.value.map(item => item.path)).toEqual(['/1', '/2'])
     expect(find).not.toHaveBeenCalled()
   })
