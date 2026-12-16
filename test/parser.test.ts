@@ -313,6 +313,26 @@ f
     }
   })
 
+  it('splits slides across inline triple-backtick code spans at the start of a line', async () => {
+    const block = '```ts\nconst a = 1\n```'
+    for (const indent of ['', '  ']) {
+      const markdown = `# A\n\n${indent}\`\`\`inline\`\`\` code\n\n---\n\n# B\n\n${block}\n`
+      const expected = [`# A\n\n${indent}\`\`\`inline\`\`\` code`, `# B\n\n${block}`]
+
+      expect((await parse(markdown, 'file.md')).slides.map(i => i.content.trim())).toEqual(expected)
+      expect(parseSync(markdown, 'file.md').slides.map(i => i.content.trim())).toEqual(expected)
+    }
+  })
+
+  it('splits slides across a longer backtick fence containing triple backticks', async () => {
+    const block = '````md\n```ts\nconst a = 1\n```\n````'
+    const markdown = `# A\n\n${block}\n\n---\n\n# B\n`
+    const expected = [`# A\n\n${block}`, '# B']
+
+    expect((await parse(markdown, 'file.md')).slides.map(i => i.content.trim())).toEqual(expected)
+    expect(parseSync(markdown, 'file.md').slides.map(i => i.content.trim())).toEqual(expected)
+  })
+
   it('ignores a leading UTF-8 BOM', async () => {
     const markdown = '﻿---\ntheme: seriph\ntitle: Hello\n---\n\n# Slide 1\n\n---\n\n# Slide 2\n'
 

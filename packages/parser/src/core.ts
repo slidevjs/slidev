@@ -66,6 +66,12 @@ function isClosingFence(line: string, opening: string) {
   return run.length >= fence.length && run === fence[0].repeat(run.length)
 }
 
+function isBacktickCodeFence(line: string) {
+  const fence = line.match(RE_LEADING_FENCE)![0]
+  // Backtick fence info strings cannot contain backticks, so ```inline``` is inline code
+  return !line.slice(fence.length).includes('`')
+}
+
 /** Remove fenced code blocks and preformatted HTML before extracting slide metadata. */
 function stripCodeBlocks(content: string) {
   const lines = content.split(RE_CRLF)
@@ -435,7 +441,7 @@ export async function parse(
       }
     }
     // skip code block
-    else if (line.trimStart().startsWith('```') || RE_TILDE_FENCE.test(line)) {
+    else if (RE_TILDE_FENCE.test(line) || (line.trimStart().startsWith('```') && isBacktickCodeFence(line))) {
       const codeBlockLevel = line.match(RE_LEADING_FENCE)![0]
       let j = i + 1
       for (; j < lines.length; j++) {
@@ -517,7 +523,7 @@ export function parseSync(
       }
     }
     // skip code block
-    else if (line.trimStart().startsWith('```') || RE_TILDE_FENCE.test(line)) {
+    else if (RE_TILDE_FENCE.test(line) || (line.trimStart().startsWith('```') && isBacktickCodeFence(line))) {
       const codeBlockLevel = line.match(RE_LEADING_FENCE)![0]
       let j = i + 1
       for (; j < lines.length; j++) {
