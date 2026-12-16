@@ -207,6 +207,15 @@ export const BUILTIN_ADDONS: BuiltinAddonDefinition[] = [
       )
     },
   },
+  {
+    id: 'recording',
+    packageName: '@slidev/addon-recording',
+    shouldActivate({ config, mode, isExplicit }) {
+      if (config.record === false)
+        return false
+      return Boolean(matchMode(config.record, mode) || isExplicit)
+    },
+  },
 ]
 
 export const OFFICIAL_ADDONS: Record<string, string> = Object.fromEntries(

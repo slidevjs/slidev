@@ -1,6 +1,6 @@
-import type { NoiseSuppressionMode } from './recording-audio'
+import type { NoiseSuppressionMode } from '../client/recording-audio'
 import { describe, expect, it } from 'vitest'
-import { getAudioConstraints, normalizeNoiseSuppressionMode, usesWorkletNoiseSuppression } from './recording-audio'
+import { getAudioConstraints, normalizeNoiseSuppressionMode, usesWorkletNoiseSuppression } from '../client/recording-audio'
 
 describe('getAudioConstraints', () => {
   it.each<[NoiseSuppressionMode, boolean]>([

@@ -123,6 +123,18 @@ export const official: AddonInfo[] = [
     },
     repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-drawing',
   },
+  {
+    id: '@slidev/addon-recording',
+    name: 'Recording',
+    description: 'Built-in presentation recording, camera view overlay, and WebAssembly audio noise suppression.',
+    tags: ['Tool', 'Recording'],
+    link: '/features/recording',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-recording',
+  },
 ]
 
 // Please add your addon to the end of the list.

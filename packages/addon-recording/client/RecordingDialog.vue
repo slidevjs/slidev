@@ -1,10 +1,10 @@
 <script setup lang="ts">
+import FormCheckbox from '@slidev/client/internals/FormCheckbox.vue'
+import Modal from '@slidev/client/internals/Modal.vue'
 import { useVModel } from '@vueuse/core'
 import { nextTick } from 'vue'
-import { bitRate, frameRate, getFilename, mimeType, recordCamera, recorder, recordingName, resolution, supportedMimeTypes } from '../logic/recording'
 import DevicesSelectors from './DevicesSelectors.vue'
-import FormCheckbox from './FormCheckbox.vue'
-import Modal from './Modal.vue'
+import { bitRate, frameRate, getFilename, mimeType, recordCamera, recorder, recordingName, resolution, supportedMimeTypes } from './recording'
 import VideoFormat from './VideoFormat.vue'
 
 const props = defineProps({

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { mimeExtMap, mimeType, supportedMimeTypes } from '../logic/recording'
-import SegmentControl from './SegmentControl.vue'
+import SegmentControl from '@slidev/client/internals/SegmentControl.vue'
+import { mimeExtMap, mimeType, supportedMimeTypes } from './recording'
 
 const mimeTypeOptions = supportedMimeTypes.map(mime => ({
   value: mime,

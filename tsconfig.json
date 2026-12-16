@@ -21,6 +21,8 @@
       "@slidev/addon-plantuml/*": ["./packages/addon-plantuml/*"],
       "@slidev/addon-pwa": ["./packages/addon-pwa/node/index.ts"],
       "@slidev/addon-pwa/*": ["./packages/addon-pwa/*"],
+      "@slidev/addon-recording": ["./packages/addon-recording/node/index.ts"],
+      "@slidev/addon-recording/*": ["./packages/addon-recording/*"],
       "@slidev/addon-twoslash": ["./packages/addon-twoslash/node/index.ts"],
       "@slidev/addon-twoslash/*": ["./packages/addon-twoslash/*"],
       "@slidev/addon-vueuse-motion": ["./packages/addon-vueuse-motion/node/index.ts"],

@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import type { NoiseSuppressionMode } from '../logic/recording'
-import type { SelectionItem } from './types'
+import type { SelectionItem } from '@slidev/client/internals/types.ts'
+import type { NoiseSuppressionMode } from './recording'
+import FormCheckbox from '@slidev/client/internals/FormCheckbox.vue'
+import SegmentControl from '@slidev/client/internals/SegmentControl.vue'
+import SelectList from '@slidev/client/internals/SelectList.vue'
 import { computed } from 'vue'
 import {
   cameras,
@@ -8,11 +11,8 @@ import {
   ensureDevicesListPermissions,
   microphones,
   noiseSuppression,
-} from '../logic/recording'
-import { currentCamera, currentMic } from '../state'
-import FormCheckbox from './FormCheckbox.vue'
-import SegmentControl from './SegmentControl.vue'
-import SelectList from './SelectList.vue'
+} from './recording'
+import { currentCamera, currentMic } from './state'
 
 withDefaults(defineProps<{
   variant?: 'menu' | 'dialog'
