@@ -3,7 +3,6 @@ import { useHead } from '@unhead/vue'
 import { useEventListener, useLocalStorage, useMediaQuery, useWindowFocus } from '@vueuse/core'
 import { computed, onMounted, ref, shallowRef, watch, watchEffect } from 'vue'
 import { createClicksContextBase } from '../composables/useClicks'
-import { useDrawings } from '../composables/useDrawings'
 import { useMousePosInSlide } from '../composables/useMousePosInSlide'
 import { useNav } from '../composables/useNav'
 import { useSwipeControls } from '../composables/useSwipeControls'
@@ -12,7 +11,6 @@ import { slidesTitle } from '../env'
 import ClicksSlider from '../internals/ClicksSlider.vue'
 import ContextMenu from '../internals/ContextMenu.vue'
 import CurrentProgressBar from '../internals/CurrentProgressBar.vue'
-import DrawingControls from '../internals/DrawingControls.vue'
 import Goto from '../internals/Goto.vue'
 import IconButton from '../internals/IconButton.vue'
 import LaserPointer from '../internals/LaserPointer.vue'
@@ -30,6 +28,7 @@ import TimerInlined from '../internals/TimerInlined.vue'
 import { onContextMenu } from '../logic/contextMenu'
 import { registerShortcuts } from '../logic/shortcuts'
 import { cursorStyle, decreasePresenterFontSize, increasePresenterFontSize, presenterLayout, presenterNotesFontSize, showEditor, showPresenterCursor } from '../state'
+import { isDrawing } from '../state/drawings'
 import { sharedState } from '../state/shared'
 
 const inFocus = useWindowFocus()
@@ -52,7 +51,6 @@ const {
   slides,
   getPrimaryClicks,
 } = useNav()
-const { isDrawing } = useDrawings()
 
 useHead({ title: `Presenter - ${slidesTitle}` })
 
@@ -88,6 +86,7 @@ watch(
 )
 
 const mainSlideMode = useLocalStorage<'slides' | 'mirror'>('slidev-presenter-main-slide-mode', 'slides')
+const notesMode = useLocalStorage<'rendered' | 'source'>('slidev-presenter-notes-mode', 'rendered')
 
 // Resize state (persisted)
 const notesWidth = useLocalStorage('slidev-presenter-notes-width', 360)
@@ -107,14 +106,14 @@ const RESIZER_LIMITS = {
   maxNotesRowHeightRatio: 0.75,
 }
 
+const isCompactViewport = useMediaQuery('(max-width: 767px)')
 const isLayout1Wide = useMediaQuery('(min-aspect-ratio: 1/1)')
 const isLayout1Stacked = useMediaQuery('(max-aspect-ratio: 3/5)')
-const isNotesOnRight = computed(() => presenterLayout.value === 1 && isLayout1Wide.value)
-const isNotesResizable = computed(() => !(presenterLayout.value === 1 && isLayout1Stacked.value))
-const isNotesRowResizable = computed(() =>
-  (presenterLayout.value === 1 && !isLayout1Stacked.value) || presenterLayout.value === 2 || presenterLayout.value === 3,
-)
-const isNotesOnBottom = computed(() => presenterLayout.value === 1 && !isLayout1Stacked.value)
+const isStackedLayout = computed(() => isCompactViewport.value || (presenterLayout.value === 1 && isLayout1Stacked.value))
+const isNotesOnRight = computed(() => !isStackedLayout.value && presenterLayout.value === 1 && isLayout1Wide.value)
+const isNotesResizable = computed(() => !isStackedLayout.value)
+const isNotesRowResizable = computed(() => !isStackedLayout.value)
+const isNotesOnBottom = computed(() => !isStackedLayout.value && presenterLayout.value === 1)
 
 function clampNotesWidth(width: number) {
   if (!Number.isFinite(width))
@@ -294,11 +293,12 @@ onMounted(() => {
         @pointerdown="onNotesResizeStart"
       />
       <div ref="main" class="relative grid-section main flex flex-col">
-        <div flex="~ gap-4 items-center" border="b main" p1>
-          <span op50 px2>Current</span>
+        <div flex="~ gap-2 sm:gap-4 items-center" border="b main" p1 class="min-w-0">
+          <span op50 px2 class="shrink-0 text-sm sm:text-base">Current</span>
           <div flex-auto />
           <SegmentControl
             v-model="mainSlideMode"
+            class="shrink-0"
             :options="[
               { label: 'Slides', value: 'slides' },
               { label: 'Screen Mirror', value: 'mirror' },
@@ -380,6 +380,7 @@ onMounted(() => {
             :key="`edit-${currentSlideNo}`"
             v-model:editing="notesEditing"
             :no="currentSlideNo"
+            :mode="notesMode"
             class="w-full max-w-full h-full overflow-auto p-2 lg:p-4"
             :clicks-context="clicksContext"
             :style="{ fontSize: `${presenterNotesFontSize}em` }"
@@ -394,7 +395,7 @@ onMounted(() => {
             auto-scroll
           />
           <div border-t border-main />
-          <div class="py-1 px-2 text-sm transition" :class="inFocus ? '' : 'op25'">
+          <div class="py-1 px-2 text-sm flex items-center gap-1 transition" :class="inFocus ? '' : 'op25'">
             <IconButton title="Increase font size" @click="increasePresenterFontSize">
               <div class="i-carbon:zoom-in" />
             </IconButton>
@@ -404,19 +405,29 @@ onMounted(() => {
             <IconButton
               v-if="__DEV__"
               title="Edit Notes"
+              :class="{ active: notesEditing }"
               @click="notesEditing = !notesEditing"
             >
               <div class="i-carbon:edit" />
             </IconButton>
+            <div flex-auto />
+            <SegmentControl
+              v-if="__DEV__"
+              v-model="notesMode"
+              :options="[
+                { label: 'Rendered', value: 'rendered' },
+                { label: 'Source', value: 'source' },
+              ]"
+              @update:model-value="notesEditing = false"
+            />
           </div>
         </div>
       </div>
-      <div ref="bottomSection" class="grid-section bottom flex">
-        <NavControls :persist="true" class="transition" :class="inFocus ? '' : 'op25'" />
+      <div ref="bottomSection" class="grid-section bottom flex items-center gap-x-1 sm:gap-x-2 min-w-0">
+        <NavControls :persist="true" class="min-w-0 transition" :class="inFocus ? '' : 'op25'" />
         <div flex-auto />
         <TimerInlined />
       </div>
-      <DrawingControls v-if="__SLIDEV_FEATURE_DRAWINGS__" />
     </div>
   </div>
   <Goto />
@@ -488,8 +499,22 @@ onMounted(() => {
     'bottom bottom';
 }
 
+@media (max-width: 767px) {
+  .grid-container.layout1,
+  .grid-container.layout2,
+  .grid-container.layout3 {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.9fr) min-content;
+    grid-template-areas:
+      'main'
+      'note'
+      'next'
+      'bottom';
+  }
+}
+
 .grid-section {
-  --uno: bg-main;
+  --uno: bg-main min-w-0;
 }
 .grid-section.top {
   grid-area: top;

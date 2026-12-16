@@ -1,5 +1,6 @@
 ---
 relates:
+  - features/builtin-addons
   - Plant UML: https://plantuml.com/
   - Plant UML Live Editor: https://plantuml.com/plantuml
   - Example Slide: https://sli.dev/demo/starter/12

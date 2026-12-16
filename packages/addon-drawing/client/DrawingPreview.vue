@@ -1,0 +1,13 @@
+<script setup lang="ts">
+import { drawingState } from './state'
+
+defineProps<{ page: number }>()
+</script>
+
+<template>
+  <svg
+    v-if="drawingState[page]"
+    class="w-full h-full absolute top-0 pointer-events-none"
+    v-html="drawingState[page]"
+  />
+</template>

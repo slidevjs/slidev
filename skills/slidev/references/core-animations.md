@@ -87,14 +87,29 @@ Show with previous element:
 
 ### v-switch
 
-Conditional rendering by click:
+Conditional rendering by click (use `#N-` for an open-ended range that stays visible through later clicks):
 
 ```md
 <v-switch>
   <template #1>First state</template>
   <template #2>Second state</template>
-  <template #3>Third state</template>
+  <template #3->Stays visible until slide advances</template>
 </v-switch>
+```
+
+### Collapse Hidden Elements (`v-click.display-none`)
+
+Collapse hidden elements with `display: none` while keeping them mounted in the DOM (preserving state and animation presets):
+
+```md
+<p v-click.display-none>Inserted on click</p>
+<v-click display-none>Inserted on click</v-click>
+<v-clicks display-none>
+
+- Item 1
+- Item 2
+
+</v-clicks>
 ```
 
 ## Custom Click Count
@@ -193,13 +208,22 @@ Define CSS classes:
 
 Use: `transition: my-transition`
 
-## CSS Classes
+## CSS Classes & Attributes
 
 Animation targets get these classes:
 - `.slidev-vclick-target` - Animated element
 - `.slidev-vclick-hidden` - Hidden state
 - `.slidev-vclick-current` - Current click target
 - `.slidev-vclick-prior` - Previously shown
+
+Each slide wrapper (`.slidev-page`) exposes the current click count via `data-slidev-clicks`, which can be targeted in CSS:
+
+```css
+.slidev-page[data-slidev-clicks='2'] .highlight {
+  opacity: 1;
+  transform: scale(1.1);
+}
+```
 
 ## Default Animation CSS
 

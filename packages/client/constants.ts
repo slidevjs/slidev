@@ -45,6 +45,7 @@ export const FRONTMATTER_FIELDS = [
   'transition',
   'zoom',
   'dragPos',
+  'camera',
   'lang',
   'clickAnimation',
 ]
@@ -87,6 +88,8 @@ export const HEADMATTER_FIELDS = [
   'contextMenu',
   'wakeLock',
   'pwa',
+  'math',
+  'typst',
   'seoMeta',
   'notesAutoRuby',
   'magicMoveDuration',

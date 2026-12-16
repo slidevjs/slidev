@@ -17,12 +17,14 @@ export interface ResolvedFontOptions {
   sans: string[]
   mono: string[]
   serif: string[]
+  math: string[]
   body: 'sans' | 'serif' | 'mono'
   weights: string[]
   italic: boolean
   provider: 'none' | 'google' | 'coollabs'
   webfonts: string[]
   local: string[]
+  preload: boolean
 }
 
 export interface ResolvedDrawingsOptions {

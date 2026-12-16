@@ -47,6 +47,18 @@
           "markdownDescription": "Manually specified the total clicks needed to this slide to start",
           "default": 0
         },
+        "export": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/ExportFrontmatterOptions"
+            }
+          ],
+          "description": "Configure export behavior for this slide. Set to `false` to exclude the slide from exports, or pass an object such as `{ clicks: true | false | number[] | string }`.\n\nSee https://sli.dev/features/slide-export",
+          "markdownDescription": "Configure export behavior for this slide.\nSet to `false` to exclude the slide from exports, or pass an object such as `{ clicks: true | false | number[] | string }`.\n\nSee https://sli.dev/features/slide-export"
+        },
         "preload": {
           "type": "boolean",
           "description": "Preload the slide when the previous slide is active",
@@ -83,6 +95,12 @@
           "description": "Custom zoom level for the slide",
           "markdownDescription": "Custom zoom level for the slide",
           "default": 1
+        },
+        "camera": {
+          "$ref": "#/definitions/CameraConfig",
+          "description": "Default position and size of the camera view overlay, in slide-canvas pixels",
+          "markdownDescription": "Default position and size of the camera view overlay, in slide-canvas pixels",
+          "default": {}
         },
         "clickAnimation": {
           "type": "string",
@@ -483,6 +501,36 @@
           "markdownDescription": "Enable PWA support: a service worker precaches all deck assets on first\nload so a served deck works fully offline afterward. Heavy; opt-in.",
           "default": false
         },
+        "math": {
+          "type": [
+            "string",
+            "boolean"
+          ],
+          "enum": [
+            "katex",
+            "typst",
+            false
+          ],
+          "description": "Math renderer for `$...$` and `$$...$$` expressions.\n\n- `'katex'` (default): LaTeX math rendered with KaTeX (`@slidev/addon-katex`)\n- `'typst'`: Typst math rendered with `@slidev/addon-typst`\n- `false`: disable math rendering",
+          "markdownDescription": "Math renderer for `$...$` and `$$...$$` expressions.\n\n- `'katex'` (default): LaTeX math rendered with KaTeX (`@slidev/addon-katex`)\n- `'typst'`: Typst math rendered with `@slidev/addon-typst`\n- `false`: disable math rendering",
+          "default": "katex"
+        },
+        "typst": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/TypstConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Configure Typst rendering for ```` ```typst ```` code blocks and Typst math, or set to `false` to disable automatic ```` ```typst ```` code block rendering.",
+          "markdownDescription": "Configure Typst rendering for ```` ```typst ```` code blocks and Typst math,\nor set to `false` to disable automatic ```` ```typst ```` code block rendering.",
+          "default": null
+        },
         "exportFilename": {
           "type": [
             "string",
@@ -651,6 +699,78 @@
         "two-cols"
       ]
     },
+    "ExportFrontmatterOptions": {
+      "type": "object",
+      "properties": {
+        "clicks": {
+          "$ref": "#/definitions/ExportClicksOption",
+          "description": "Configure which click steps to export for this slide.\n- `false`: export only the final click state\n- `true`: export all click steps\n- `number[]` or range string (e.g. `'1-3,5-'`, `'last'`): export specific click steps",
+          "markdownDescription": "Configure which click steps to export for this slide.\n- `false`: export only the final click state\n- `true`: export all click steps\n- `number[]` or range string (e.g. `'1-3,5-'`, `'last'`): export specific click steps"
+        }
+      }
+    },
+    "ExportClicksOption": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "CameraConfig": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/definitions/CameraAnchor"
+            }
+          ],
+          "description": "Horizontal position in canvas pixels from the left of the slide, or a named corner anchor",
+          "markdownDescription": "Horizontal position in canvas pixels from the left of the slide, or a named corner anchor"
+        },
+        "y": {
+          "type": "number",
+          "description": "Vertical position in canvas pixels from the top of the slide",
+          "markdownDescription": "Vertical position in canvas pixels from the top of the slide"
+        },
+        "size": {
+          "type": "number",
+          "description": "Diameter of the camera bubble in canvas pixels",
+          "markdownDescription": "Diameter of the camera bubble in canvas pixels"
+        },
+        "position": {
+          "$ref": "#/definitions/CameraAnchor",
+          "description": "Named corner of the slide (`top-left`, `top-right`, `bottom-left`, `bottom-right`)",
+          "markdownDescription": "Named corner of the slide (`top-left`, `top-right`, `bottom-left`, `bottom-right`)"
+        }
+      },
+      "description": "Position and size of the camera view overlay, in slide-canvas pixels",
+      "markdownDescription": "Position and size of the camera view overlay, in slide-canvas pixels"
+    },
+    "CameraAnchor": {
+      "type": "string",
+      "enum": [
+        "top-left",
+        "top-right",
+        "bottom-left",
+        "bottom-right"
+      ]
+    },
     "BuiltinSlideTransition": {
       "type": "string",
       "enum": [
@@ -789,6 +909,21 @@
           "description": "Monospace fonts, for code blocks and etc.",
           "markdownDescription": "Monospace fonts, for code blocks and etc."
         },
+        "math": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
+          "description": "Math fonts, for browser-rendered MathML. Excluded from webfont provider requests by default.",
+          "markdownDescription": "Math fonts, for browser-rendered MathML.\nExcluded from webfont provider requests by default."
+        },
         "body": {
           "type": "string",
           "enum": [
@@ -874,6 +1009,12 @@
           "description": "Use fonts fallback",
           "markdownDescription": "Use fonts fallback",
           "default": true
+        },
+        "preload": {
+          "type": "boolean",
+          "description": "Preload declared web font faces at startup to prevent FOUT on clicks",
+          "markdownDescription": "Preload declared web font faces at startup to prevent FOUT on clicks",
+          "default": true
         }
       }
     },
@@ -916,6 +1057,24 @@
           "description": "Sync drawing for all instances",
           "markdownDescription": "Sync drawing for all instances",
           "default": true
+        }
+      }
+    },
+    "TypstConfig": {
+      "type": "object",
+      "properties": {
+        "prelude": {
+          "type": "string",
+          "description": "Typst code prepended before every compiled Typst block or math expression.",
+          "markdownDescription": "Typst code prepended before every compiled Typst block or math expression."
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Key-value inputs passed to Typst via `sys.inputs`.",
+          "markdownDescription": "Key-value inputs passed to Typst via `sys.inputs`."
         }
       }
     },
@@ -1100,6 +1259,18 @@
           "markdownDescription": "Manually specified the total clicks needed to this slide to start",
           "default": 0
         },
+        "export": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/ExportFrontmatterOptions"
+            }
+          ],
+          "description": "Configure export behavior for this slide. Set to `false` to exclude the slide from exports, or pass an object such as `{ clicks: true | false | number[] | string }`.\n\nSee https://sli.dev/features/slide-export",
+          "markdownDescription": "Configure export behavior for this slide.\nSet to `false` to exclude the slide from exports, or pass an object such as `{ clicks: true | false | number[] | string }`.\n\nSee https://sli.dev/features/slide-export"
+        },
         "preload": {
           "type": "boolean",
           "description": "Preload the slide when the previous slide is active",
@@ -1142,6 +1313,11 @@
           "markdownDescription": "Custom zoom level for the slide",
           "default": 1
         },
+        "camera": {
+          "$ref": "#/definitions/CameraConfig",
+          "description": "Position and size of the camera view overlay for this slide, in slide-canvas pixels",
+          "markdownDescription": "Position and size of the camera view overlay for this slide, in slide-canvas pixels"
+        },
         "clickAnimation": {
           "type": "string",
           "description": "Default click animation for the slide",
@@ -1154,6 +1330,12 @@
           },
           "description": "Store the positions of draggable elements Normally you don't need to set this manually\n\nSee https://sli.dev/features/draggable",
           "markdownDescription": "Store the positions of draggable elements\nNormally you don't need to set this manually\n\nSee https://sli.dev/features/draggable"
+        },
+        "nested": {
+          "type": "boolean",
+          "description": "Place this slide in the next row of the current column in a 2D slide grid\n\nSee https://sli.dev/features/nested-slides",
+          "markdownDescription": "Place this slide in the next row of the current column in a 2D slide grid\n\nSee https://sli.dev/features/nested-slides",
+          "default": false
         },
         "src": {
           "type": "string",

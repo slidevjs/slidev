@@ -28,6 +28,12 @@ export default function setupRoutes() {
         beforeEnter: passwordGuard,
       },
       {
+        name: 'clicker',
+        path: '/clicker',
+        component: () => import('../pages/clicker.vue'),
+        beforeEnter: passwordGuard,
+      },
+      {
         name: 'overview',
         path: '/overview',
         component: () => import('../pages/overview.vue'),

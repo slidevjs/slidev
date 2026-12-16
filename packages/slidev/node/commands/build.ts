@@ -9,12 +9,12 @@ import sirv from 'sirv'
 import { build as viteBuild } from 'vite'
 import { resolveViteConfigs } from './shared'
 
-export async function build(
+export async function buildPresentation(
   options: ResolvedSlidevOptions,
   viteConfig: InlineConfig = {},
-  args: BuildArgs,
 ) {
   const indexHtmlId = resolve(options.userRoot, 'index.html')
+  const indexHtmlRe = new RegExp(`^${indexHtmlId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`)
 
   let config: ResolvedConfig = undefined!
 
@@ -29,6 +29,7 @@ export async function build(
           },
           resolveId: {
             order: 'pre',
+            filter: { id: indexHtmlRe },
             handler(id) {
               if (id === indexHtmlId)
                 return id
@@ -37,6 +38,7 @@ export async function build(
           },
           load: {
             order: 'pre',
+            filter: { id: indexHtmlRe },
             handler(id) {
               if (id === indexHtmlId) {
                 return options.utils.indexHtml
@@ -47,7 +49,7 @@ export async function build(
       ],
       build: {
         chunkSizeWarningLimit: 2000,
-        rollupOptions: {
+        rolldownOptions: {
           input: {
             index: indexHtmlId,
           },
@@ -60,6 +62,15 @@ export async function build(
 
   await viteBuild(inlineConfig)
 
+  return config
+}
+
+export async function build(
+  options: ResolvedSlidevOptions,
+  viteConfig: InlineConfig = {},
+  args: BuildArgs,
+) {
+  const config = await buildPresentation(options, viteConfig)
   const outDir = resolve(options.userRoot, config.build.outDir)
 
   // copy or generate ogImage if it's a relative path, skip if not
@@ -88,7 +99,7 @@ export async function build(
       )
       server.listen(port)
 
-      const { exportSlides, resolveExportDarkMode } = await import('./export')
+      const { exportSlides, resolveExportDarkMode } = await import('@slidev/export')
       const tempDir = resolve(outDir, 'temp')
       await fs.mkdir(tempDir, { recursive: true })
 
@@ -111,6 +122,8 @@ export async function build(
         perSlide: true,
         omitBackground: false,
         dark: resolveExportDarkMode(args.dark, options.data.config.colorSchema),
+        userRoot: options.userRoot,
+        userWorkspaceRoot: options.userWorkspaceRoot,
       })
 
       const tempFiles = await fs.readdir(tempDir)
@@ -137,7 +150,7 @@ export async function build(
     await fs.writeFile(redirectsPath, `${config.base}*    ${config.base}index.html   200\n`, 'utf-8')
 
   if ([true, 'true', 'auto'].includes(options.data.config.download)) {
-    const { exportSlides, getExportOptions } = await import('./export')
+    const { exportSlides, getExportOptions } = await import('@slidev/export')
 
     const port = 12445
     const app = connect()
@@ -155,7 +168,9 @@ export async function build(
     await exportSlides({
       port,
       base: config.base,
-      ...getExportOptions(args, options, join(outDir, `${filename}.pdf`)),
+      ...getExportOptions(options.data.config.export.format === 'html' && !args.format
+        ? { ...args, format: 'pdf' }
+        : args, options, join(outDir, `${filename}.pdf`)),
     })
     server.close()
   }

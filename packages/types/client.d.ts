@@ -119,6 +119,13 @@ declare module '#slidev/monaco-types' {
 }
 
 declare module '#slidev/monaco-run-deps' {
-  const modules: Recored<string, unknown>
+  const modules: Record<string, unknown>
   export default modules
+}
+
+declare module '#slidev/shiki-bundled' {
+  import type { LanguageInput, ThemeInput } from 'shiki'
+
+  export const bundledLanguages: Record<string, LanguageInput>
+  export const bundledThemes: Record<string, ThemeInput>
 }

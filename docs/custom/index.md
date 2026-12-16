@@ -60,6 +60,13 @@ remoteAssets: false
 selectable: true
 # enable slide recording, can be boolean, 'dev' or 'build'
 record: dev
+# default camera bubble position and size, in slide-canvas pixels
+# Learn more: https://sli.dev/features/recording.html#camera-view
+camera:
+  x: undefined # number (canvas px), or top-left | top-right | bottom-left | bottom-right
+  y: undefined # number (canvas px)
+  size: undefined # number (canvas px)
+  position: undefined # top-left | top-right | bottom-left | bottom-right
 # enable Slidev's context menu, can be boolean, 'dev' or 'build'
 contextMenu: true
 # enable wake lock, can be boolean, 'dev' or 'build'
@@ -67,8 +74,11 @@ wakeLock: true
 # enable PWA support to precache assets for offline use, can be boolean, 'dev' or 'build'
 # Learn more: https://sli.dev/features/pwa.html
 pwa: false
-# take snapshot for each slide in the overview
-overviewSnapshots: false
+# math renderer for $...$ and $$...$$ expressions: 'katex' (default), 'typst', or false
+# Learn more: https://sli.dev/features/typst.html
+math: katex
+# configure Typst prelude/inputs, or set to false to disable typst code block rendering
+typst: null
 # router mode for vue-router, can be "history", "hash", or "memory"
 routerMode: history
 # ignore duplicate forward navigation within this many milliseconds (0 disables it)
@@ -104,6 +114,7 @@ fonts:
   sans: Roboto
   serif: Roboto Slab
   mono: Fira Code
+  preload: true
 
 # default frontmatter applies to all slides
 defaults:
@@ -153,6 +164,9 @@ Also every slide accepts the following configuration in its frontmatter block. T
 clicks: 0
 # custom start clicks count
 clicksStart: 0
+# configure export behavior for this slide (exclude with `false`, or configure `{ clicks }`)
+# Learn more: https://sli.dev/features/slide-export
+export: undefined # or boolean | { clicks?: boolean | (number | string)[] | string }
 # background image URL, local asset path, or color/gradient
 background: undefined # or string (e.g. 'https://cover.sli.dev' or '/image.png')
 # completely disable and hide the slide
@@ -170,10 +184,13 @@ class: undefined # or string | string[] | Record<string, unknown>
 level: 1
 # mount this slide before entering
 preload: true
+# mark this slide as nested below the previous non-nested slide
+# Learn more: https://sli.dev/features/nested-slides
+nested: false
 # create a route alias that can be used in the URL or with the <Link> component
 routeAlias: undefined # or string
-# includes a markdown file
-# Learn more: https://sli.dev/guide/syntax.html#importing-slides
+# includes one or more external markdown files (supports `#range` suffixes and glob patterns like `./pages/*.md`)
+# Learn more: https://sli.dev/features/importing-slides
 src: undefined # or string
 # override the title for the <TitleRenderer> and <Toc> components
 # only if `title` has also been declared
@@ -187,6 +204,14 @@ clickAnimation: undefined # or comma-delimited string
 # custom zoom scale
 # useful for slides with a lot of content
 zoom: 1
+# camera bubble position and size for this slide, in slide-canvas pixels
+# overrides the deck-level camera for the fields that are set
+# Learn more: https://sli.dev/features/recording.html#camera-view
+camera:
+  x: undefined # number (canvas px), or top-left | top-right | bottom-left | bottom-right
+  y: undefined # number (canvas px)
+  size: undefined # number (canvas px)
+  position: undefined # top-left | top-right | bottom-left | bottom-right
 # used as positions of draggable elements
 # Learn more: https://sli.dev/features/draggable.html
 dragPos: {} # type: Record<string, string>

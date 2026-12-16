@@ -9,6 +9,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { slides } from '#slidev/slides'
 import { CLICKS_MAX, injectionSlidevContext } from '../constants'
 import { configs } from '../env'
+import { getGridTarget, hasSlideGrid } from '../logic/grid'
 import { useRouteQuery } from '../logic/route'
 import { getSlide, getSlidePath } from '../logic/slides'
 import { getCurrentTransition } from '../logic/transition'
@@ -38,13 +39,28 @@ export interface SlidevContextNav {
   clicksStart: ComputedRef<number>
   clicksTotal: ComputedRef<number>
 
+  /** Whether the presentation uses a 2D grid layout (any slide has `nested: true`) */
+  hasGrid: ComputedRef<boolean>
+  /** Current column index in the 2D grid (0-indexed) */
+  currentGridCol: ComputedRef<number>
+  /** Current row index in the 2D grid (0-indexed) */
+  currentGridRow: ComputedRef<number>
+  /** Whether a previous column exists in the 2D grid */
+  hasLeft: ComputedRef<boolean>
+  /** Whether a next column exists in the 2D grid */
+  hasRight: ComputedRef<boolean>
+  /** Whether a previous nested slide exists in the current column */
+  hasUp: ComputedRef<boolean>
+  /** Whether a next nested slide exists in the current column */
+  hasDown: ComputedRef<boolean>
+
   /** The table of content tree */
   tocTree: ComputedRef<TocItem[]>
   /** The direction of the navigation, 1 for forward, -1 for backward */
   navDirection: Ref<number>
   /** The direction of the clicks, 1 for forward, -1 for backward */
   clicksDirection: Ref<number>
-  /** Utility function for open file in editor, only avaible in dev mode  */
+  /** Utility function for open file in editor, only available in dev mode  */
   openInEditor: (url?: string) => Promise<boolean>
 
   /** Go to next click */
@@ -61,6 +77,14 @@ export interface SlidevContextNav {
   goFirst: () => Promise<void>
   /** Go to the last slide */
   goLast: () => Promise<void>
+  /** Go to the previous column in the 2D grid (no-op when not in grid mode) */
+  goLeft: () => Promise<void>
+  /** Go to the next column in the 2D grid (no-op when not in grid mode) */
+  goRight: () => Promise<void>
+  /** Go to the previous nested slide in the current column (no-op when not in grid mode) */
+  goUp: () => Promise<void>
+  /** Go to the next nested slide in the current column (no-op when not in grid mode) */
+  goDown: () => Promise<void>
 
   /** Enter presenter mode */
   enterPresenter: () => void
@@ -123,6 +147,14 @@ export function useNavBase(
     ? 'cover'
     : 'default'))
   const currentFrontmatter = computed(() => currentSlideRoute.value.meta.slide.frontmatter)
+
+  const hasGrid = computed(() => hasSlideGrid(slides.value))
+  const currentGridCol = computed(() => currentSlideRoute.value.meta.slide?.gridCol ?? 0)
+  const currentGridRow = computed(() => currentSlideRoute.value.meta.slide?.gridRow ?? 0)
+  const hasLeft = computed(() => hasGrid.value && !!getGridTarget(slides.value, currentSlideNo.value, -1, 0))
+  const hasRight = computed(() => hasGrid.value && !!getGridTarget(slides.value, currentSlideNo.value, 1, 0))
+  const hasUp = computed(() => hasGrid.value && !!getGridTarget(slides.value, currentSlideNo.value, 0, -1))
+  const hasDown = computed(() => hasGrid.value && !!getGridTarget(slides.value, currentSlideNo.value, 0, 1))
 
   const clicks = computed(() => clicksContext.value.current)
   const clicksStart = computed(() => clicksContext.value.clicksStart)
@@ -218,6 +250,19 @@ export function useNavBase(
     return go(total.value)
   }
 
+  async function goGrid(colDelta: number, rowDelta: number) {
+    if (!hasGrid.value)
+      return
+    const target = getGridTarget(slides.value, currentSlideNo.value, colDelta, rowDelta)
+    if (target)
+      await go(target.no, 0)
+  }
+
+  const goLeft = () => goGrid(-1, 0)
+  const goRight = () => goGrid(1, 0)
+  const goUp = () => goGrid(0, -1)
+  const goDown = () => goGrid(0, 1)
+
   async function go(no: number | string, clicks: number = 0, force = false) {
     lastAdvance = Number.NEGATIVE_INFINITY
     await navigate(no, clicks, force)
@@ -278,6 +323,13 @@ export function useNavBase(
     clicksTotal,
     hasNext,
     hasPrev,
+    hasGrid,
+    currentGridCol,
+    currentGridRow,
+    hasLeft,
+    hasRight,
+    hasUp,
+    hasDown,
     tocTree,
     navDirection,
     openInEditor,
@@ -286,6 +338,10 @@ export function useNavBase(
     go,
     goLast,
     goFirst,
+    goLeft,
+    goRight,
+    goUp,
+    goDown,
     nextSlide,
     prevSlide,
     enterPresenter,
@@ -313,6 +369,10 @@ export function useFixedNav(
     goFirst: noop,
     goLast: noop,
     go: noop,
+    goLeft: noop,
+    goRight: noop,
+    goUp: noop,
+    goDown: noop,
   }
 }
 
@@ -337,7 +397,13 @@ const useNavState = createSharedComposable((): SlidevContextNavState => {
     ? getSlide(currentRoute.params.no as string)?.no ?? 1
     : 1)
   const currentSlideRoute = computed(() => slides.value[currentSlideNo.value - 1])
-  const printRange = ref(parseRangeString(slides.value.length, currentRoute?.query?.range as string | undefined))
+
+  // The router may still be resolving, and hash exports put the query before the hash.
+  const routeRange = currentRoute?.query?.range
+  const initialRange = typeof routeRange === 'string'
+    ? routeRange
+    : query.value.get('range') ?? undefined
+  const printRange = ref(parseRangeString(slides.value.length, initialRange))
 
   const queryClicksRaw = useRouteQuery<string>('clicks', '0')
 

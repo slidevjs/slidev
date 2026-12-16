@@ -1,63 +1,89 @@
-import type { ResolvedSlidevOptions } from '@slidev/types'
+import type { ResolvedSlidevOptions, ShikiTransformersHook } from '@slidev/types'
+import type MarkdownExit from 'markdown-exit'
 import type { ShikiTransformer } from 'shiki'
 import { isTruthy } from '@antfu/utils'
-import { fromAsyncCodeToHtml } from '@shikijs/markdown-it/async'
 
-export default async function MarkdownItShiki({ data: { config }, mode, utils: { shiki, shikiOptions } }: ResolvedSlidevOptions) {
-  async function getTwoslashTransformer() {
-    const [, , { transformerTwoslash }] = await Promise.all([
-      // trigger shiki to load the langs
-      shiki.codeToHast('', { lang: 'js', ...shikiOptions }),
-      shiki.codeToHast('', { lang: 'ts', ...shikiOptions }),
+const RE_UNKNOWN_LANG = /^Language `.*` (?:is not included in this bundle|not found)/
 
-      import('@shikijs/vitepress-twoslash'),
-    ])
-    return transformerTwoslash({
-      explicitTrigger: true,
-      twoslashOptions: {
-        compilerOptions: {
-          ignoreDeprecations: '6.0',
-        },
-        handbookOptions: {
-          noErrorValidation: true,
-        },
-      },
-    })
+export default async function MarkdownItShiki(
+  options: ResolvedSlidevOptions,
+  extraShikiHooks: (ShikiTransformersHook | false)[] = [],
+) {
+  const { utils: { shiki, shikiOptions } } = options
+  const hooks = extraShikiHooks.filter((h): h is ShikiTransformersHook => Boolean(h))
+
+  const {
+    parseMetaString,
+    trimEndingNewline = true,
+    defaultLanguage = 'text',
+    fallbackLanguage = 'text',
+    ...renderShikiOptions
+  } = shikiOptions
+
+  const preTransformer: ShikiTransformer = {
+    pre(pre) {
+      this.addClassToHast(pre, 'slidev-code')
+      delete pre.properties.tabindex
+    },
   }
 
-  const transformers = [
-    ...shikiOptions.transformers || [],
-    (config.twoslash === true || config.twoslash === mode) && await getTwoslashTransformer(),
-    (config.twoslash === true || config.twoslash === mode) && transformerTwoslashConditional(),
-    {
-      pre(pre) {
-        this.addClassToHast(pre, 'slidev-code')
-        delete pre.properties.tabindex
-      },
-    } satisfies ShikiTransformer,
-  ].filter(isTruthy) as ShikiTransformer[]
+  const userTransformers = (renderShikiOptions.transformers || []).filter(isTruthy) as ShikiTransformer[]
 
-  return fromAsyncCodeToHtml(shiki.codeToHtml, {
-    ...shikiOptions,
-    transformers,
-  })
-}
+  return (md: MarkdownExit) => {
+    md.options.highlight = async (code, lang, attrs = '') => {
+      const resolvedLang = lang || defaultLanguage
+      const meta = parseMetaString?.(attrs, code, resolvedLang) || {}
 
-// Fix #2202
-function transformerTwoslashConditional(): ShikiTransformer {
-  return {
-    name: 'slidev:twoslash-conditional',
-    code: function applyConditionalFlag(this: any, node) {
-      if (node.tagName === 'v-menu') {
-        if (node.properties[':shown'] === 'true')
-          node.properties[':shown'] = '$nav.currentPage === $page'
+      const dynamic: ShikiTransformer[] = []
+      for (const hook of hooks) {
+        const res = await hook(options, { raw: attrs })
+        if (res?.length)
+          dynamic.push(...res)
       }
-      else {
-        for (const child of node.children) {
-          if (child.type === 'element')
-            applyConditionalFlag(child)
+
+      const content = trimEndingNewline && code.endsWith('\n')
+        ? code.slice(0, -1)
+        : code
+
+      const highlightWith = (targetLang: string) => {
+        const blockClassTransformer: ShikiTransformer = {
+          name: 'slidev:shiki-block-class',
+          code(node) {
+            node.properties.class = `language-${targetLang}`
+          },
         }
+
+        return shiki.codeToHtml(content, {
+          ...renderShikiOptions,
+          lang: targetLang,
+          meta: {
+            ...renderShikiOptions.meta,
+            ...meta,
+            __raw: attrs,
+          },
+          transformers: [
+            blockClassTransformer,
+            ...userTransformers,
+            ...dynamic,
+            preTransformer,
+          ],
+        })
       }
-    },
+
+      try {
+        return await highlightWith(resolvedLang)
+      }
+      catch (err) {
+        if (
+          fallbackLanguage
+          && resolvedLang !== fallbackLanguage
+          && err instanceof Error
+          && RE_UNKNOWN_LANG.test(err.message)
+        ) {
+          return await highlightWith(fallbackLanguage)
+        }
+        throw err
+      }
+    }
   }
 }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ClicksContext } from '@slidev/types'
-import { computed, nextTick, onMounted, ref, watch, watchEffect } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef, watch, watchEffect } from 'vue'
 import { CLICKS_MAX } from '../constants'
 
 const props = withDefaults(
@@ -8,12 +8,14 @@ const props = withDefaults(
     class?: string | string[]
     noteHtml?: string
     note?: string
+    mode?: 'rendered' | 'source'
     highlight?: boolean
     placeholder?: string
     clicksContext?: ClicksContext
     autoScroll?: boolean
   }>(),
   {
+    mode: 'rendered',
     highlight: true,
   },
 )
@@ -25,6 +27,36 @@ const emit = defineEmits<{
 
 const CLASS_FADE = 'slidev-note-fade'
 const CLASS_MARKER = 'slidev-note-click-mark'
+
+const sourceHtml = shallowRef<string | null>(null)
+let sourceRequestId = 0
+
+watch(
+  () => [props.mode, props.note] as const,
+  async ([mode, note]) => {
+    const requestId = ++sourceRequestId
+    if (mode !== 'source' || !note) {
+      sourceHtml.value = null
+      return
+    }
+    try {
+      const { default: setupShiki } = await import('../setup/shiki')
+      const { getEagerHighlighter, defaultHighlightOptions } = await setupShiki()
+      const highlighter = await getEagerHighlighter()
+      if (requestId !== sourceRequestId)
+        return
+      sourceHtml.value = highlighter.codeToHtml(note, {
+        ...defaultHighlightOptions,
+        lang: 'markdown',
+      })
+    }
+    catch {
+      if (requestId === sourceRequestId)
+        sourceHtml.value = null
+    }
+  },
+  { immediate: true },
+)
 
 const withClicks = computed(() => props.clicksContext != null && props.noteHtml?.includes(CLASS_MARKER))
 const noteDisplay = ref<HTMLElement | null>(null)
@@ -128,7 +160,7 @@ function processNote() {
 const applyHighlight = ref<ReturnType<typeof processNote>>()
 
 watch(
-  () => [props.noteHtml, props.highlight],
+  () => [props.noteHtml, props.highlight, props.mode],
   () => {
     nextTick(() => {
       applyHighlight.value = processNote()
@@ -149,7 +181,15 @@ watchEffect(() => {
 
 <template>
   <div
-    v-if="noteHtml"
+    v-if="mode === 'source' && note"
+    class="overflow-auto outline-none slidev-note slidev-note-source"
+    :class="props.class"
+  >
+    <div v-if="sourceHtml" v-html="sourceHtml" />
+    <pre v-else><code v-text="note" /></pre>
+  </div>
+  <div
+    v-else-if="noteHtml"
     ref="noteDisplay"
     class="prose dark:prose-invert overflow-auto outline-none slidev-note"
     :class="[props.class, withClicks ? 'slidev-note-with-clicks' : '']"
@@ -179,5 +219,31 @@ watchEffect(() => {
 .slidev-note {
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+.slidev-note pre {
+  background-color: var(--slidev-code-background);
+  color: var(--slidev-code-foreground);
+  border-radius: var(--slidev-code-radius);
+  padding: 0.75em 1em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-x: hidden;
+  outline: none;
+}
+
+.slidev-note pre code {
+  background-color: transparent;
+  padding: 0;
+  color: inherit;
+  font-family: var(--slidev-code-font-family);
+  font-size: 0.875em;
+  line-height: 1.6;
+}
+
+.slidev-note-source pre {
+  margin: 0;
+  background-color: transparent;
+  padding: 0;
 }
 </style>

@@ -2,11 +2,10 @@ import type { Ref } from 'vue'
 import { timestamp, usePointerSwipe } from '@vueuse/core'
 import { ref } from 'vue'
 import { useNav } from '../composables/useNav'
-import { useDrawings } from './useDrawings'
+import { isDrawing } from '../state/drawings'
 
 export function useSwipeControls(root: Ref<HTMLElement | undefined>) {
   const { next, nextSlide, prev, prevSlide } = useNav()
-  const { isDrawing } = useDrawings()
 
   const swipeBegin = ref(0)
   const { direction, distanceX, distanceY } = usePointerSwipe(root, {

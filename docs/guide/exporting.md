@@ -4,9 +4,9 @@ outline: deep
 
 # Exporting
 
-Usually the slides are displayed in a web browser, but you can also export them to PDF, PPTX, PNG, or Markdown files for sharing or printing. This feature is available through the CLI command [`slidev export`](../builtin/cli#export).
+Usually the slides are displayed in a web browser, but you can also export them to PDF, PPTX, PNG, Markdown, or standalone HTML files for sharing or printing. This feature is available through the CLI command [`slidev export`](../builtin/cli#export).
 
-However, interactive features in your slides may not be available in the exported files. You can build and host your slides as a web application to keep the interactivity. See [Building and Hosting](./hosting) for more information.
+Static exports (PDF, PPTX, PNG, Markdown) do not preserve interactivity. Use standalone HTML to share an interactive presentation as a single file, or build and host your slides as a web application. See [Building and Hosting](./hosting) for more information.
 
 ## The Browser Exporter <Badge> Recommended </Badge> {#browser}
 
@@ -46,9 +46,24 @@ $ bun add -D playwright-chromium
 $ deno add -D npm:playwright-chromium
 ```
 
+```bash [vlt]
+$ vlt install -D playwright-chromium
+```
+
 :::
 
 ## Formats
+
+### Standalone HTML
+
+Export the presentation as a single self-contained HTML file that can be opened directly in a browser without a server or Playwright:
+
+```bash
+$ slidev export --format html
+$ slidev export --format html --output presentation.html
+```
+
+Standalone HTML uses the production Vite build pipeline to inline JavaScript, CSS, and local assets into one `.html` file with hash routing, keeping click animations and Vue components interactive. Slides marked `export: false` are excluded.
 
 ### PDF
 
@@ -59,6 +74,8 @@ $ slidev export
 ```
 
 By default, the PDF will be placed at `./slides-export.pdf`.
+
+Slidev generates **tagged (accessible) PDFs** by default, preserving semantic structure such as headings, lists, links, and image `alt` text for screen readers. Pass `--no-tagged` if you want to disable PDF tagging (for example, to produce a slightly smaller untagged PDF). Note that `--per-slide` does not preserve PDF accessibility tags when merging per-slide pages.
 
 ### PPTX
 
@@ -116,7 +133,7 @@ To print your presenter notes separately from the slides, use [`slidev export-no
 $ slidev export-notes
 ```
 
-By default, this creates `./slides-export-notes.pdf`. The PDF includes the notes, slide titles, and slide numbers for slides with notes. Slides without notes and slide previews are not included.
+By default, this creates `./slides-export-notes.pdf` as a tagged (accessible) PDF. The PDF includes the notes, slide titles, and slide numbers for slides with notes. Slides without notes and slide previews are not included. Pass `--no-tagged` to disable PDF tagging.
 
 To use a different entry file or output filename:
 
@@ -135,6 +152,10 @@ By default, Slidev exports one page per slide with clicks animations disabled (e
 ```bash
 $ slidev export --with-clicks
 ```
+
+To exclude individual slides from exports or choose the exported click steps per slide, use the `export` option in their frontmatter:
+
+<LinkCard link="features/slide-export" />
 
 ### Output Filename
 
@@ -254,6 +275,10 @@ Here is a basic example that covers all backgrounds in the application:
   background: transparent !important;
 }
 ```
+
+## Programmatic Export (`@slidev/export`) {#programmatic}
+
+The CLI export engine is published as a standalone package, [`@slidev/export`](https://www.npmjs.com/package/@slidev/export), with `playwright-chromium` as an optional peer dependency. It exports `exportSlides`, `exportNotes`, and `getExportOptions` if you want to invoke Slidev's PDF, PNG, PPTX, Editable PPTX, or Markdown exporter from custom Node scripts.
 
 ## Troubleshooting
 

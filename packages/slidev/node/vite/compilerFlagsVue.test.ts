@@ -33,7 +33,7 @@ const DEFINE = {
   __DEV__: 'true',
   __SLIDEV_HASH_ROUTE__: 'false',
   __SLIDEV_MEMORY_ROUTE__: 'false',
-  __SLIDEV_FEATURE_PWA__: 'false',
+  __SLIDEV_FEATURE_DRAWINGS__: 'false',
 }
 
 describe('createVueCompilerFlagsPlugin', () => {
@@ -42,13 +42,13 @@ describe('createVueCompilerFlagsPlugin', () => {
 const router = createRouter({
   history: __SLIDEV_MEMORY_ROUTE__ ? createMemoryHistory(import.meta.env.BASE_URL) : __SLIDEV_HASH_ROUTE__ ? createWebHashHistory(import.meta.env.BASE_URL) : createWebHistory(import.meta.env.BASE_URL),
 })
-if (__SLIDEV_FEATURE_PWA__) setupPWA()
+if (__SLIDEV_FEATURE_DRAWINGS__) setupDrawings()
 `
     const result = transformCode(DEFINE, code, '/project/setup/main.ts')
     expect(result).toContain('history: false ?')
     expect(result).not.toContain('__SLIDEV_MEMORY_ROUTE__')
     expect(result).not.toContain('__SLIDEV_HASH_ROUTE__')
-    expect(result).toContain('if (false) setupPWA()')
+    expect(result).toContain('if (false) setupDrawings()')
   })
 
   it('replaces define flags in JavaScript modules', () => {
@@ -58,7 +58,7 @@ if (__SLIDEV_FEATURE_PWA__) setupPWA()
   })
 
   it('replaces define flags in Vue SFC compiled output', () => {
-    const code = 'if (__DEV__ && __SLIDEV_FEATURE_PWA__) return 1\n'
+    const code = 'if (__DEV__ && __SLIDEV_FEATURE_DRAWINGS__) return 1\n'
     const result = transformCode(DEFINE, code, '/project/App.vue')
     expect(result).toBe('if (true && false) return 1\n')
   })
@@ -82,7 +82,7 @@ if (__SLIDEV_FEATURE_PWA__) setupPWA()
   })
 
   it('replaces define flags in @slidev/client installed in node_modules', () => {
-    const code = 'if (__DEV__ && __SLIDEV_FEATURE_PWA__) return 1\n'
+    const code = 'if (__DEV__ && __SLIDEV_FEATURE_DRAWINGS__) return 1\n'
     const expected = 'if (true && false) return 1\n'
     for (const id of [
       '/project/node_modules/@slidev/client/internals/NavControls.vue',
@@ -90,6 +90,8 @@ if (__SLIDEV_FEATURE_PWA__) setupPWA()
       '/project/node_modules/@slidev/client/setup/main.ts',
       '/project/node_modules/@slidev/cli/node_modules/@slidev/client/App.vue',
       '/project/node_modules/.pnpm/@slidev+client@53.2.0/node_modules/@slidev/client/App.vue',
+      '/project/node_modules/@slidev/addon-drawing/client/useDrawings.ts',
+      '/project/node_modules/.pnpm/@slidev+addon-drawing@53.4.0/node_modules/@slidev/addon-drawing/client/state.ts',
     ])
       expect(transformCode(DEFINE, code, id), id).toBe(expected)
   })
@@ -108,9 +110,9 @@ if (__SLIDEV_FEATURE_PWA__) setupPWA()
 
   it('still replaces flags in Vue SFC compiled output in build mode', () => {
     // Compiled Vue render functions reference flags as property accesses
-    // (ctx.__SLIDEV_FEATURE_PWA__) which Vite's identifier-only define cannot
+    // (ctx.__SLIDEV_FEATURE_DRAWINGS__) which Vite's identifier-only define cannot
     // substitute in production builds either.
-    const code = 'if (__DEV__ && __SLIDEV_FEATURE_PWA__) return 1\n'
+    const code = 'if (__DEV__ && __SLIDEV_FEATURE_DRAWINGS__) return 1\n'
     const result = transformCode(DEFINE, code, '/project/App.vue', 'build')
     expect(result).toBe('if (true && false) return 1\n')
   })

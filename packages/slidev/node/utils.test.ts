@@ -2,7 +2,7 @@ import type { Connect } from 'vite'
 import { Buffer } from 'node:buffer'
 import { Readable } from 'node:stream'
 import { describe, expect, it } from 'vitest'
-import { applyNotesAutoRuby, getBodyJson, isPathInsideRoots } from './utils'
+import { applyNotesAutoRuby, getBodyJson, isPathInsideRoots, resolveFrontmatterBaseUrl } from './utils'
 
 describe('isPathInsideRoots', () => {
   it('accepts a path nested inside a root', () => {
@@ -69,5 +69,81 @@ describe('getBodyJson', () => {
 
   it('rejects a body that is not JSON', async () => {
     await expect(getBodyJson(request(Buffer.from('{')))).rejects.toThrow(SyntaxError)
+  })
+})
+
+/* eslint-disable no-template-curly-in-string */
+describe('resolveFrontmatterBaseUrl', () => {
+  it('replaces ${BASE_URL} with / by default without double slashes', () => {
+    expect(resolveFrontmatterBaseUrl('${BASE_URL}/logo.png')).toBe('/logo.png')
+    expect(resolveFrontmatterBaseUrl('${BASE_URL}logo.png')).toBe('/logo.png')
+    expect(resolveFrontmatterBaseUrl('${BASE_URL}/logo.png', '/')).toBe('/logo.png')
+    expect(resolveFrontmatterBaseUrl('${BASE_URL}logo.png', '/')).toBe('/logo.png')
+    expect(resolveFrontmatterBaseUrl('${BASE_URL}', '/')).toBe('/')
+    expect(resolveFrontmatterBaseUrl('${BASE_URL}/', '/')).toBe('/')
+  })
+
+  it('replaces ${BASE_URL} with a subpath base and normalizes trailing slash', () => {
+    expect(resolveFrontmatterBaseUrl('${BASE_URL}/logo.png', '/talk/')).toBe('/talk/logo.png')
+    expect(resolveFrontmatterBaseUrl('${BASE_URL}logo.png', '/talk/')).toBe('/talk/logo.png')
+    expect(resolveFrontmatterBaseUrl('${BASE_URL}/logo.png', '/talk')).toBe('/talk/logo.png')
+    expect(resolveFrontmatterBaseUrl('${BASE_URL}logo.png', '/talk')).toBe('/talk/logo.png')
+    expect(resolveFrontmatterBaseUrl('${BASE_URL}/logo.png', './')).toBe('./logo.png')
+    expect(resolveFrontmatterBaseUrl('${BASE_URL}logo.png', './')).toBe('./logo.png')
+  })
+
+  it('recursively resolves nested objects and arrays without mutating originals', () => {
+    const date = new Date('2026-01-01T00:00:00.000Z')
+    const input = {
+      background: '${BASE_URL}/cover.jpg',
+      image: {
+        src: '${BASE_URL}/hero.png',
+        width: 300,
+      },
+      gallery: [
+        '${BASE_URL}/a.png',
+        '${BASE_URL}b.png',
+        { url: '${BASE_URL}/c.png', caption: 'Untouched' },
+      ],
+      plain: '/plain.png',
+      otherPlaceholder: '${OTHER}/file.png',
+      count: 42,
+      enabled: true,
+      empty: null,
+      date,
+    }
+
+    const resolved = resolveFrontmatterBaseUrl(input, '/talk/')
+
+    expect(resolved).toEqual({
+      background: '/talk/cover.jpg',
+      image: {
+        src: '/talk/hero.png',
+        width: 300,
+      },
+      gallery: [
+        '/talk/a.png',
+        '/talk/b.png',
+        { url: '/talk/c.png', caption: 'Untouched' },
+      ],
+      plain: '/plain.png',
+      otherPlaceholder: '${OTHER}/file.png',
+      count: 42,
+      enabled: true,
+      empty: null,
+      date,
+    })
+
+    // Original parsed objects are not mutated
+    expect(input.background).toBe('${BASE_URL}/cover.jpg')
+    expect(input.image.src).toBe('${BASE_URL}/hero.png')
+    expect(input.gallery[0]).toBe('${BASE_URL}/a.png')
+    expect((input.gallery[2] as { url: string }).url).toBe('${BASE_URL}/c.png')
+  })
+
+  it('replaces multiple placeholders within a single string', () => {
+    expect(
+      resolveFrontmatterBaseUrl('url(${BASE_URL}/a.png), url(${BASE_URL}b.png)', '/sub/'),
+    ).toBe('url(/sub/a.png), url(/sub/b.png)')
   })
 })

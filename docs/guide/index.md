@@ -40,7 +40,7 @@ Start Slidev right in your browser with StackBlitz: [sli.dev/new](https://sli.de
 
 ### Create Locally
 
-> Requires [Node.js](https://nodejs.org) >= 22.12.0 installed.
+> The Slidev CLI requires [Node.js](https://nodejs.org) >= 22.22.0.
 
 Run the following command to create a new Slidev project locally:
 
@@ -73,6 +73,10 @@ bun create slidev
 deno init --npm slidev
 ```
 
+```bash [vlt]
+vlt create slidev
+```
+
 :::
 
 Follow the prompts to start your slides project. The slides content is in `slides.md`, which initially includes demos of most the Slidev features. For more information about the Markdown syntax, please check <LinkInline link="guide/syntax" />.
@@ -101,6 +105,10 @@ bun i -g @slidev/cli
 
 ```bash [deno]
 deno i -g npm:@slidev/cli
+```
+
+```bash [vlt]
+vlt install -g @slidev/cli
 ```
 
 :::

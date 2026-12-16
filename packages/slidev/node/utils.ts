@@ -24,6 +24,46 @@ const RE_WHITESPACE_ONLY = /^\s*$/
 const RE_QUOTED_STRING = /^(['"])(.*)\1$/
 const RE_WHITESPACE = /\s+/g
 const RE_WINDOWS_DRIVE = /^[A-Z]:\//i
+const RE_BASE_URL_PLACEHOLDER = /\$\{BASE_URL\}\/?/g
+// eslint-disable-next-line no-template-curly-in-string
+const BASE_URL_PLACEHOLDER = '${BASE_URL}'
+
+export function normalizeBaseUrl(base?: string): string {
+  if (!base)
+    return '/'
+  return base.endsWith('/')
+    ? base
+    : `${base}/`
+}
+
+function replaceBaseUrl(value: unknown, base: string): unknown {
+  if (typeof value === 'string') {
+    return value.includes(BASE_URL_PLACEHOLDER)
+      ? value.replace(RE_BASE_URL_PLACEHOLDER, () => base)
+      : value
+  }
+  if (Array.isArray(value))
+    return value.map(item => replaceBaseUrl(item, base))
+  if (value && typeof value === 'object') {
+    const proto = Object.getPrototypeOf(value)
+    if (proto !== Object.prototype && proto !== null)
+      return value
+    const result: Record<string, unknown> = {}
+    for (const [key, entry] of Object.entries(value))
+      result[key] = replaceBaseUrl(entry, base)
+    return result
+  }
+  return value
+}
+
+/**
+ * Recursively replace `${BASE_URL}` placeholders in frontmatter/config values
+ * without mutating the original parsed objects.
+ */
+export function resolveFrontmatterBaseUrl<T>(value: T, base?: string): T {
+  const normalizedBase = normalizeBaseUrl(base)
+  return replaceBaseUrl(value, normalizedBase) as T
+}
 
 type Token = ReturnType<MarkdownExit['parseInline']>[number]
 
@@ -72,7 +112,9 @@ export function applyNotesAutoRuby(md: string, notesAutoRuby: Record<string, str
 }
 
 export function generateFontParams(options: ResolvedFontOptions) {
-  const weights = options.weights
+  const weights = [
+    ...new Set(options.weights),
+  ]
     .flatMap(i => options.italic
       ? [`0,${i}`, `1,${i}`]
       : [`${i}`])

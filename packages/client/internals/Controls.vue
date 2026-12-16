@@ -1,33 +1,35 @@
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-import { useNav } from '../composables/useNav'
+import type { Ref } from 'vue'
+import { defineAsyncComponent, ref, watch } from 'vue'
 import { configs } from '../env'
-import { showInfoDialog, showRecordingDialog } from '../state'
-import ContextMenu from './ContextMenu.vue'
+import { currentContextMenu } from '../logic/contextMenu'
+import { showInfoDialog } from '../state'
 import Goto from './Goto.vue'
-import InfoDialog from './InfoDialog.vue'
 import QuickOverview from './QuickOverview.vue'
 
-const { isEmbedded } = useNav()
-const drawingEnabled = __SLIDEV_FEATURE_DRAWINGS__ && !configs.drawings.presenterOnly && !isEmbedded.value
-const DrawingControls = shallowRef<any>()
-if (drawingEnabled)
-  import('../internals/DrawingControls.vue').then(v => DrawingControls.value = v.default)
-
-const WebCamera = shallowRef<any>()
-const RecordingDialog = shallowRef<any>()
-if (__SLIDEV_FEATURE_RECORD__) {
-  import('./WebCamera.vue').then(v => WebCamera.value = v.default)
-  import('./RecordingDialog.vue').then(v => RecordingDialog.value = v.default)
+function useOnceTruthy(source: () => unknown): Ref<boolean> {
+  const opened = ref(Boolean(source()))
+  if (!opened.value) {
+    const stop = watch(source, (val) => {
+      if (val) {
+        opened.value = true
+        stop()
+      }
+    })
+  }
+  return opened
 }
+
+const InfoDialog = defineAsyncComponent(() => import('./InfoDialog.vue'))
+const ContextMenu = defineAsyncComponent(() => import('./ContextMenu.vue'))
+
+const hasOpenedInfo = useOnceTruthy(() => showInfoDialog.value)
+const hasOpenedContextMenu = useOnceTruthy(() => currentContextMenu.value)
 </script>
 
 <template>
-  <DrawingControls v-if="DrawingControls" />
   <QuickOverview />
   <Goto />
-  <WebCamera v-if="WebCamera" />
-  <RecordingDialog v-if="RecordingDialog" v-model="showRecordingDialog" />
-  <InfoDialog v-if="configs.info" v-model="showInfoDialog" />
-  <ContextMenu />
+  <InfoDialog v-if="configs.info && hasOpenedInfo" v-model="showInfoDialog" />
+  <ContextMenu v-if="hasOpenedContextMenu" />
 </template>

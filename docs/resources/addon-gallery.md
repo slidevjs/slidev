@@ -12,11 +12,13 @@ Browse awesome addons available for Slidev here.
 
 Read more about <LinkInline link="guide/theme-addon#use-addon" /> to use them, and <LinkInline link="guide/write-addon" /> to create your own addon.
 
-<!-- ## Official Addons
+## Official Addons
+
+These addons ship built-in with `@slidev/cli` and activate automatically when used in your deck. See <LinkInline link="features/builtin-addons" />.
 
 <ClientOnly>
   <AddonGallery collection="official"/>
-</ClientOnly> -->
+</ClientOnly>
 
 ## Community Addons
 

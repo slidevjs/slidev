@@ -1,53 +1,62 @@
 import type { ResolvedSlidevOptions, SlidevConfig, SlidevData } from '@slidev/types'
 import type { LogLevel, ViteDevServer } from 'vite'
 import type { Argv } from 'yargs'
-import { execFile } from 'node:child_process'
+import type { DeckIndexEntry } from './commands/buildIndex'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import process from 'node:process'
 import * as readline from 'node:readline'
-import { verifyConfig } from '@slidev/parser'
-import { blue, bold, cyan, cyanBright, dim, gray, green, underline, yellow } from 'ansis'
-import equal from 'fast-deep-equal'
-import { getPort } from 'get-port-please'
-import openBrowser from 'open'
+import { blue, bold, cyan, cyanBright, dim, gray, green, red, underline, yellow } from 'ansis'
 import path from 'pathe'
 import yargs from 'yargs'
 import { version } from '../package.json'
-import { createServer } from './commands/serve'
-import { getThemeMeta, resolveTheme } from './integrations/themes'
-import { resolveOptions } from './options'
-import { parser } from './parser'
-import { isInstalledGlobally, resolveEntry } from './resolver'
-import setupPreparser from './setups/preparser'
-import { updateFrontmatterPatch } from './utils'
 
 const RE_NODE_MODULES_OR_GIT = /node_modules|\.git/
 
+let preparserInitialized = false
+async function ensurePreparser() {
+  if (preparserInitialized)
+    return
+  preparserInitialized = true
+  const { default: setupPreparser } = await import('./setups/preparser')
+  setupPreparser()
+}
+
 const CONFIG_RESTART_FIELDS: (keyof SlidevConfig)[] = [
+  'addons',
+  'drawings',
+  'record',
   'monaco',
+  'pwa',
+  'math',
+  'typst',
+  'twoslash',
   'routerMode',
   'fonts',
   'css',
+  'comark',
   'mdc',
   'editor',
   'theme',
   'seoMeta',
 ]
 
+// Core Node setup stems watched under `setupRoots` (built-in addon setup stems are appended dynamically)
+const CORE_SETUP_STEMS_CHANGE_RESTART = [
+  'shiki',
+  'preparser',
+  'transformers',
+  'unocss',
+  'vite-plugins',
+]
+const SETUP_EXTENSIONS = ['ts', 'mts', 'js', 'mjs']
+
+// Watched under `roots` only
 const FILES_CHANGE_RESTART = [
-  'setup/shiki.ts',
-  'setup/katex.ts',
-  'setup/preparser.ts',
-  'setup/transformers.ts',
-  'setup/unocss.ts',
-  'setup/vite-plugins.ts',
   'uno.config.ts',
   'unocss.config.ts',
   'vite.config.{js,ts,mjs,mts}',
 ]
-
-setupPreparser()
 
 const cli = yargs(process.argv.slice(2))
   .scriptName('slidev')
@@ -112,6 +121,26 @@ cli.command(
     .strict()
     .help(),
   async ({ entry, theme, port: userPort, open, log, remote, tunnel, force, inspect, bind, base }) => {
+    const [
+      ,
+      { default: equal },
+      { getPort },
+      { createServer },
+      { BUILTIN_ADDONS, detectBuiltinAddons },
+      { getThemeMeta },
+      { resolveOptions },
+      { parser },
+    ] = await Promise.all([
+      ensurePreparser(),
+      import('fast-deep-equal'),
+      import('get-port-please'),
+      import('./commands/serve'),
+      import('./integrations/addons'),
+      import('./integrations/themes'),
+      import('./options'),
+      import('./parser'),
+    ])
+
     let server: ViteDevServer | undefined
     let port = 3030
 
@@ -163,6 +192,7 @@ cli.command(
           base,
         },
         {
+          onRestart: () => restartServer(),
           async loadData(loadedSource) {
             const { data: oldData, entry } = options
             const loaded = await parser.load(options, entry, loadedSource, 'dev')
@@ -189,7 +219,18 @@ cli.command(
               return false
             }
 
-            if ((newData.features.katex && !oldData.features.katex) || (newData.features.monaco && !oldData.features.monaco)) {
+            const newBuiltinAddons = detectBuiltinAddons({
+              config: newData.config,
+              headmatter: newData.headmatter,
+              features: newData.features,
+              mode: 'dev',
+              setupRoots: options.setupRoots ?? options.roots,
+              userPkgJson: options.userPkgJson,
+              slides: newData.slides,
+            }).map(a => a.id)
+            const prevBuiltinAddons = options.builtinAddons ?? []
+
+            if (newBuiltinAddons.some(id => !prevBuiltinAddons.includes(id))) {
               console.log(yellow('\n  restarting on feature change\n'))
               restartServer()
               return false
@@ -214,7 +255,7 @@ cli.command(
       if (remote)
         publicIp = await resolvePublicIp()
 
-      lastRemoteUrl = printInfo(options, port, base, remote, tunnelUrl, publicIp)
+      lastRemoteUrl = await printInfo(options, port, base, remote, tunnelUrl, publicIp)
       if (open)
         await openSlidevInBrowser()
 
@@ -224,6 +265,7 @@ cli.command(
     async function openSlidevInBrowser() {
       const url = `http://localhost:${port}${base}`
       try {
+        const { default: openBrowser } = await import('open')
         await openBrowser(url)
       }
       catch {
@@ -267,9 +309,17 @@ cli.command(
       {
         name: 'e',
         fullname: 'edit',
-        action() {
+        async action() {
           const editor = process.env.EDITOR || 'code'
-          execFile(editor, [entry])
+          try {
+            const { launchEditor } = await import('./editor')
+            launchEditor(editor, entry, (error) => {
+              console.error('Failed to execute shortcut edit', error)
+            })
+          }
+          catch (error) {
+            console.error('Failed to execute shortcut edit', error)
+          }
         },
       },
       {
@@ -332,14 +382,24 @@ cli.command(
       process.stdin.on('keypress', onKeyPress)
     }
 
-    const { roots } = await initServer()
+    const { roots, setupRoots = roots } = await initServer()
     bindShortcut()
 
     // Start watcher to restart server on file changes
     const { watch } = await import('chokidar')
-    const watchGlobs = roots
-      .filter(i => !i.includes('node_modules'))
-      .flatMap(root => FILES_CHANGE_RESTART.map(i => path.join(root, i)))
+    const isWatchable = (root: string) => !root.includes('node_modules')
+    const setupWatchFiles = Array.from(new Set([
+      ...CORE_SETUP_STEMS_CHANGE_RESTART,
+      ...BUILTIN_ADDONS.flatMap(a => a.setupFiles ?? []),
+    ])).flatMap(stem => SETUP_EXTENSIONS.map(ext => `setup/${stem}.${ext}`))
+    const watchGlobs = Array.from(new Set([
+      ...roots
+        .filter(isWatchable)
+        .flatMap(root => FILES_CHANGE_RESTART.map(i => path.join(root, i))),
+      ...setupRoots
+        .filter(isWatchable)
+        .flatMap(root => setupWatchFiles.map(i => path.join(root, i))),
+    ]))
     const watcher = watch(watchGlobs, {
       ignored: ['node_modules', '.git'],
       ignoreInitial: true,
@@ -393,36 +453,152 @@ cli.command(
       type: 'boolean',
       describe: 'enable the inspect plugin for debugging',
     })
+    .option('index', {
+      default: true,
+      type: 'boolean',
+      describe: 'generate an index.html listing all decks when building multiple entries',
+    })
+    .option('serve', {
+      default: false,
+      type: 'boolean',
+      describe: 'preview the built output after building',
+    })
     .strict()
     .help(),
   async (args) => {
-    const { entry, theme, base, download, out, inspect, 'without-notes': withoutNotes, 'router-mode': routerMode } = args
-    const { build } = await import('./commands/build')
+    const { entry, theme, base, download, out, inspect, index, serve, 'without-notes': withoutNotes, 'router-mode': routerMode } = args
+    if (args.format === 'html')
+      throw new Error('[slidev] Use "slidev export --format html" for standalone HTML export')
+    const entries = entry as unknown as string[]
+    if (serve && entries.length > 1) {
+      console.error(red('\n  "--serve" is not supported when building multiple entries.\n'))
+      process.exit(1)
+    }
 
-    for (const entryFile of entry as unknown as string[]) {
+    const [, { build }, { resolveDeckHref, writeIndexHtml }, { getSlideTitle }, { resolveOptions }] = await Promise.all([
+      ensurePreparser(),
+      import('./commands/build'),
+      import('./commands/buildIndex'),
+      import('./commands/shared'),
+      import('./options'),
+    ])
+
+    const decks: DeckIndexEntry[] = []
+    let outRoot = ''
+    let lastOutDir: string | undefined
+
+    for (const entryFile of entries) {
+      const deckName = entries.length > 1
+        ? path.basename(entryFile, '.md')
+        : undefined
+      const deckBase = deckName && base && base !== './'
+        ? `${base.endsWith('/')
+          ? base
+          : `${base}/`}${encodeURIComponent(deckName)}/`
+        : base
+
       const options = await resolveOptions({
         entry: entryFile,
         theme,
         inspect,
         download,
-        base,
+        base: deckBase,
         withoutNotes,
         routerMode: routerMode as 'hash' | 'history' | 'memory' | undefined,
       }, 'build')
 
-      printInfo(options)
+      outRoot ||= options.userRoot
+      const targetOutDir = deckName
+        ? path.join(out, deckName)
+        : out
+
+      await printInfo(options)
       await build(
         options,
         {
-          base,
+          base: deckBase,
           build: {
-            outDir: entry.length === 1
-              ? out
-              : path.join(out, path.basename(entryFile, '.md')),
+            outDir: targetOutDir,
           },
         },
         { ...args, entry: entryFile },
       )
+      lastOutDir = path.resolve(options.userRoot, targetOutDir)
+
+      if (deckName && index) {
+        const slideTitle = getSlideTitle(options.data).trim()
+        const title = (!options.data.headmatter.title && slideTitle === 'Slidev')
+          ? deckName
+          : slideTitle || deckName
+        decks.push({
+          name: deckName,
+          title,
+          href: resolveDeckHref(deckName, deckBase),
+        })
+      }
+    }
+
+    if (decks.length > 1)
+      await writeIndexHtml(path.resolve(outRoot, out), decks)
+
+    if (serve && lastOutDir) {
+      const { startPreview } = await import('./commands/preview')
+      await startPreview({
+        outDir: lastOutDir,
+        base,
+      })
+    }
+  },
+)
+
+cli.command(
+  'preview [entry]',
+  'Preview the built slides locally',
+  args => args
+    .positional('entry', {
+      default: 'slides.md',
+      type: 'string',
+      describe: 'path to the slides markdown entry',
+    })
+    .option('out', {
+      type: 'string',
+      default: 'dist',
+      describe: 'output dir',
+    })
+    .option('base', {
+      type: 'string',
+      describe: 'base URL. Example: /demo/',
+    })
+    .option('port', {
+      alias: 'p',
+      type: 'number',
+      describe: 'port',
+    })
+    .option('open', {
+      alias: 'o',
+      default: false,
+      type: 'boolean',
+      describe: 'open in browser',
+    })
+    .option('remote', {
+      default: false,
+      type: 'boolean',
+      describe: 'listen on public host (0.0.0.0)',
+    })
+    .strict()
+    .help(),
+  async ({ entry, out, base, port, open, remote }) => {
+    const { startPreview } = await import('./commands/preview')
+    const userRoot = path.dirname(path.resolve(entry))
+    const outDir = path.resolve(userRoot, out)
+    try {
+      await startPreview({ outDir, base, port, open, remote })
+    }
+    catch (err) {
+      console.error(red(`\n  ${err instanceof Error
+        ? err.message
+        : String(err)}\n`))
+      process.exit(1)
     }
   },
 )
@@ -434,6 +610,7 @@ cli.command(
     .strict()
     .help(),
   async ({ entry }) => {
+    const { parser } = await import('./parser')
     for (const entryFile of entry as unknown as string[]) {
       const md = await parser.parse(await fs.readFile(entryFile, 'utf-8'), entryFile)
       parser.prettify(md)
@@ -449,7 +626,10 @@ cli.command(
     .strict()
     .help(),
   async ({ entry }) => {
-    const { startMcpStdioServer } = await import('./mcp/stdio')
+    const [{ startMcpStdioServer }, { resolveEntry }] = await Promise.all([
+      import('./mcp/stdio'),
+      import('./resolver'),
+    ])
     await startMcpStdioServer(await resolveEntry(entry))
   },
 )
@@ -468,6 +648,21 @@ cli.command(
             default: 'theme',
           }),
         async ({ entry: entryRaw, dir, theme: themeInput }) => {
+          const [
+            ,
+            { resolveTheme },
+            { resolveOptions },
+            { parser },
+            { resolveEntry },
+            { updateFrontmatterPatch },
+          ] = await Promise.all([
+            ensurePreparser(),
+            import('./integrations/themes'),
+            import('./options'),
+            import('./parser'),
+            import('./resolver'),
+            import('./utils'),
+          ])
           const entry = await resolveEntry(entryRaw)
           const options = await resolveOptions({ entry }, 'dev')
           const data = await parser.load(options, entry)
@@ -513,20 +708,52 @@ cli.command(
 
 cli.command(
   'export [entry..]',
-  'Export slides to PDF',
+  'Export slides to PDF or other formats',
   args => exportOptions(commonOptions(args))
     .strict()
     .help(),
   async (args) => {
     const { entry, theme } = args
-    const { exportSlides, getExportOptions } = await import('./commands/export')
-    const candidatePort = await getPort(12445)
+    const [, { resolveOptions }] = await Promise.all([
+      ensurePreparser(),
+      import('./options'),
+    ])
 
+    const entries = entry as unknown as string[]
     let warned = false
-    for (const entryFile of entry as unknown as string) {
-      const options = await resolveOptions({ entry: entryFile, theme }, 'export')
+    let candidatePort: number | undefined
 
-      if (options.data.config.browserExporter !== false && !warned) {
+    for (const entryFile of entries) {
+      const options = args.format === 'html'
+        ? undefined
+        : await resolveOptions({ entry: entryFile, theme }, 'export')
+      const format = args.format || options?.data.config.export.format || 'pdf'
+
+      if (format === 'html') {
+        if (entries.length > 1 && args.output)
+          throw new Error('[slidev] --output cannot name one HTML file for multiple entries')
+        const { exportHtml } = await import('./commands/html')
+        const buildOptions = await resolveOptions({
+          entry: entryFile,
+          theme,
+          base: './',
+          singleFile: true,
+          dark: args.dark,
+        }, 'build')
+        await printInfo(buildOptions)
+        const result = await exportHtml(buildOptions, { ...args, entry: entryFile })
+        console.log(`${green('  ✓ ')}${dim('exported to ')}${result}\n`)
+        continue
+      }
+
+      const [{ exportSlides, getExportOptions }, { getPort }, { createServer }] = await Promise.all([
+        import('@slidev/export'),
+        import('get-port-please'),
+        import('./commands/serve'),
+      ])
+      candidatePort ??= await getPort(12445)
+
+      if (options!.data.config.browserExporter !== false && !warned) {
         warned = true
         console.log(cyanBright('[Slidev] Try the new browser exporter!'))
         console.log(
@@ -538,7 +765,7 @@ cli.command(
       let server: ViteDevServer | undefined
       try {
         server = await createServer(
-          options,
+          options!,
           {
             server: { port: candidatePort },
             clearScreen: false,
@@ -546,10 +773,10 @@ cli.command(
         )
         await server.listen(candidatePort)
         const port = getViteServerPort(server)
-        printInfo(options)
+        await printInfo(options!)
         const result = await exportSlides({
           port,
-          ...getExportOptions({ ...args, entry: entryFile }, options),
+          ...getExportOptions({ ...args, entry: entryFile }, options!),
         })
         console.log(`${green('  ✓ ')}${dim('exported to ')}${result}\n`)
       }
@@ -565,12 +792,7 @@ cli.command(
 cli.command(
   'export-notes [entry..]',
   'Export slide notes to PDF',
-  args => args
-    .positional('entry', {
-      default: 'slides.md',
-      type: 'string',
-      describe: 'path to the slides markdown entry',
-    })
+  args => commonOptions(args)
     .option('output', {
       type: 'string',
       describe: 'path to the output',
@@ -585,19 +807,38 @@ cli.command(
       type: 'number',
       describe: 'wait for the specified ms before exporting',
     })
+    .option('tagged', {
+      default: true,
+      type: 'boolean',
+      describe: 'generate tagged (accessible) PDF (use --no-tagged to disable)',
+    })
     .strict()
     .help(),
   async ({
     entry,
+    theme,
     output,
     timeout,
     wait,
+    tagged,
   }) => {
-    const { exportNotes } = await import('./commands/export')
+    const [
+      ,
+      { exportNotes },
+      { getPort },
+      { createServer },
+      { resolveOptions },
+    ] = await Promise.all([
+      ensurePreparser(),
+      import('@slidev/export'),
+      import('get-port-please'),
+      import('./commands/serve'),
+      import('./options'),
+    ])
     const candidatePort = await getPort(12445)
 
     for (const entryFile of entry as unknown as string[]) {
-      const options = await resolveOptions({ entry: entryFile }, 'export')
+      const options = await resolveOptions({ entry: entryFile, theme }, 'export')
       let server: ViteDevServer | undefined
       try {
         server = await createServer(
@@ -610,7 +851,7 @@ cli.command(
         await server.listen(candidatePort)
         const port = getViteServerPort(server)
 
-        printInfo(options)
+        await printInfo(options)
 
         const result = await exportNotes({
           port,
@@ -619,6 +860,9 @@ cli.command(
             : `${path.basename(entryFile, '.md')}-export-notes`),
           timeout,
           wait,
+          tagged,
+          userRoot: options.userRoot,
+          userWorkspaceRoot: options.userWorkspaceRoot,
         })
         console.log(`${green('  ✓ ')}${dim('exported to ')}${result}\n`)
       }
@@ -670,6 +914,7 @@ function exportOptions<T>(args: Argv<T>) {
         'pptx',
         'pptx-editable',
         'md',
+        'html',
       ],
       describe: 'output format',
     })
@@ -714,7 +959,7 @@ function exportOptions<T>(args: Argv<T>) {
     })
     .option('per-slide', {
       type: 'boolean',
-      describe: 'slide slides slide by slide. Works better with global components, but will break cross slide links and TOC in PDF',
+      describe: 'render slides slide by slide. Works better with global components, but will break cross slide links, TOC, and PDF tags in PDF',
     })
     .option('scale', {
       type: 'number',
@@ -724,9 +969,13 @@ function exportOptions<T>(args: Argv<T>) {
       type: 'boolean',
       describe: 'export png pages without the default browser background',
     })
+    .option('tagged', {
+      type: 'boolean',
+      describe: 'generate tagged (accessible) PDF (use --no-tagged to disable)',
+    })
 }
 
-function printInfo(
+async function printInfo(
   options: ResolvedSlidevOptions,
   port?: number,
   base?: string,
@@ -738,6 +987,11 @@ function printInfo(
     console.error('Base URL must start and end with a slash "/"')
     process.exit(1)
   }
+
+  const [{ verifyConfig }, { isInstalledGlobally }] = await Promise.all([
+    import('@slidev/parser'),
+    import('./resolver'),
+  ])
 
   console.log()
   console.log()

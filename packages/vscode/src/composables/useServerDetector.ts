@@ -1,10 +1,12 @@
 import type { SlidevProject } from '../projects'
+import { existsSync } from 'node:fs'
 import { createControlledPromise } from '@antfu/utils'
 import { getPort as getPortPlease } from 'get-port-please'
 import { computed, defineService, onScopeDispose, reactive, watch } from 'reactive-vscode'
 import { config } from '../configs'
 import { activeProject, askAddProject, projects, scannedProjects } from '../projects'
 import { isSamePath } from '../utils/isSamePath'
+import { getDetectUrls, getServerUrl, isLocalHost } from '../utils/serverUrl'
 import { logger } from '../views/logger'
 
 const versionRE = /<meta (?:name|property)="slidev:version" content="([^"]+)">/
@@ -53,8 +55,8 @@ export const useServerDetector = defineService(() => {
             .find(projectEntry => isSamePath(projectEntry, detectedEntry)) ?? detectedEntry
           state.entry = entry
           logger.info(`[Slidev] Detected Slidev server entry: ${detectedEntry} on port ${port}`)
-          if (scannedProjects.value) {
-            askAddProject(entry, `A Slidev server is detected running on localhost:${port}.`)
+          if (scannedProjects.value && existsSync(entry)) {
+            askAddProject(entry, `A Slidev server is detected running on ${getServerUrl(config.host, port)}.`)
           }
         }
         return true
@@ -65,8 +67,13 @@ export const useServerDetector = defineService(() => {
       return false
     }
 
-    // We can't use `localhost:` here
-    state.ready = await pingUrl(`http://[::1]:${port}`) || await pingUrl(`http://127.0.0.1:${port}`)
+    let ready = false
+    for (const url of getDetectUrls(config.host, port)) {
+      ready = await pingUrl(url)
+      if (ready)
+        break
+    }
+    state.ready = ready
 
     state.pending = null
     resolve(state.ready)
@@ -89,6 +96,11 @@ export const useServerDetector = defineService(() => {
     }
   }, { immediate: true })
 
+  watch(() => config.host, () => {
+    for (const port of portsToDetect.value)
+      redetect(port)
+  })
+
   const interval = setInterval(() => {
     const activePort = activeProject.value?.port.value
     if (activePort) {
@@ -100,11 +112,26 @@ export const useServerDetector = defineService(() => {
   function getDetected(project: SlidevProject) {
     const port = project.port.value || config.port
     const detected = detectedPorts.get(port)
-    if (detected?.entry === project.entry)
+    if (detected?.entry && isSamePath(detected.entry, project.entry))
       return detected
     for (const state of detectedPorts.values()) {
-      if (state.entry === project.entry)
+      if (state.entry && isSamePath(state.entry, project.entry))
         return state
+    }
+    // A server on another machine or inside a container/VM reports an entry path from
+    // that environment, which usually can't be matched to a local project, so fall back
+    // to matching it by port when it doesn't belong to another local project
+    if (
+      detected
+      && !(detected.entry && [
+        ...projects.keys(),
+      ].some(entry => isSamePath(entry, detected.entry!)))
+      && (
+        !isLocalHost(config.host)
+        || (detected.ready && !!detected.entry && !existsSync(detected.entry))
+      )
+    ) {
+      return detected
     }
     return null
   }

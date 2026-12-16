@@ -1,0 +1,447 @@
+import type { NavOperations, ShortcutOptions } from '@slidev/types'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createSSRApp, effectScope, h, reactive, ref } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+
+interface SetupOptions {
+  featureDrawings?: boolean
+  presenterOnly?: boolean
+  syncAll?: boolean
+  isPresenter?: boolean
+  isEmbedded?: boolean
+  isPrintMode?: boolean
+  initialDrawingEnabled?: boolean
+}
+
+function createKeydownEvent(code: string) {
+  return {
+    code,
+    ctrlKey: false,
+    altKey: false,
+    shiftKey: false,
+    metaKey: false,
+    preventDefault: vi.fn(),
+    stopPropagation: vi.fn(),
+  }
+}
+
+async function setup(options: SetupOptions = {}) {
+  const {
+    featureDrawings = true,
+    presenterOnly = false,
+    syncAll = true,
+    isPresenter = false,
+    isEmbedded = false,
+    isPrintMode = false,
+    initialDrawingEnabled = false,
+  } = options
+
+  const store = new Map<string, string>()
+  if (initialDrawingEnabled)
+    store.set('slidev-drawing-enabled', 'true')
+
+  const keydownListeners: Array<(e: ReturnType<typeof createKeydownEvent>) => void> = []
+  const localStorageMock = {
+    getItem: vi.fn((key: string) => store.get(key) ?? null),
+    setItem: vi.fn((key: string, value: string) => {
+      store.set(key, value)
+    }),
+    removeItem: vi.fn((key: string) => {
+      store.delete(key)
+    }),
+  }
+
+  const windowMock = {
+    localStorage: localStorageMock,
+    addEventListener: vi.fn((type: string, fn: any) => {
+      if (type === 'keydown')
+        keydownListeners.push(fn)
+    }),
+    removeEventListener: vi.fn(),
+  }
+
+  vi.stubGlobal('__SLIDEV_FEATURE_DRAWINGS__', featureDrawings)
+  vi.stubGlobal('window', windowMock)
+  vi.stubGlobal('localStorage', localStorageMock)
+
+  const currentSlideNo = ref(1)
+  const isPresenterRef = ref(isPresenter)
+  const isEmbeddedRef = ref(isEmbedded)
+  const isPrintModeRef = ref(isPrintMode)
+  const isInputtingRef = ref(false)
+  const drawingState = reactive<Record<number, string | undefined>>({})
+  const patchDrawingState = vi.fn()
+  const clearSpy = vi.fn()
+  const drauuMock = {
+    el: {
+      children: [{}],
+    },
+    mounted: true,
+    mode: 'stylus',
+    options: {} as Record<string, any>,
+    mount: vi.fn(),
+    unmount: vi.fn(),
+    clear: clearSpy,
+    load: vi.fn(),
+    dump: vi.fn(() => ''),
+    undo: vi.fn(),
+    redo: vi.fn(),
+    canUndo: vi.fn(() => false),
+    canRedo: vi.fn(() => false),
+    on: vi.fn(),
+  }
+
+  vi.doMock('@vueuse/core', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@vueuse/core')>()
+    return {
+      ...actual,
+      createSharedComposable: <T extends (...args: any[]) => any>(composable: T) => {
+        let state: ReturnType<T> | undefined
+        return ((...args: Parameters<T>) => {
+          if (!state)
+            state = composable(...args)
+          return state
+        }) as T
+      },
+      useLocalStorage: (key: string, initialValue: any) => {
+        const stored = store.get(key)
+        if (stored == null)
+          return ref(initialValue)
+        if (typeof initialValue === 'boolean')
+          return ref(stored === 'true')
+        return ref(JSON.parse(stored))
+      },
+    }
+  })
+
+  vi.doMock('drauu', () => ({
+    createDrauu: (opts: any) => {
+      drauuMock.options = opts
+      return drauuMock
+    },
+  }))
+
+  const navMock = {
+    currentSlideNo,
+    isPresenter: isPresenterRef,
+    isEmbedded: isEmbeddedRef,
+    isPrintMode: isPrintModeRef,
+    go: vi.fn(),
+    goFirst: vi.fn(),
+    goLast: vi.fn(),
+    next: vi.fn(),
+    nextSlide: vi.fn(),
+    prev: vi.fn(),
+    prevSlide: vi.fn(),
+    goLeft: vi.fn(),
+    goRight: vi.fn(),
+    goUp: vi.fn(),
+    goDown: vi.fn(),
+    hasGrid: ref(false),
+  }
+
+  const configsMock = {
+    drawings: {
+      enabled: featureDrawings,
+      persist: false,
+      presenterOnly,
+      syncAll,
+    },
+  }
+
+  vi.doMock('@slidev/client', () => ({
+    configs: configsMock,
+    slidesTitle: 'Test Deck',
+    useNav: () => navMock,
+    useSlideContext: () => ({
+      $scale: ref(1),
+    }),
+  }))
+
+  vi.doMock('../../client/env', () => ({
+    configs: configsMock,
+  }))
+
+  const magicKeys = {
+    'escape': ref(false),
+    'space': ref(false),
+    'shift': ref(false),
+    'left': ref(false),
+    'right': ref(false),
+    'up': ref(false),
+    'down': ref(false),
+    'enter': ref(false),
+    'd': ref(false),
+    'g': ref(false),
+    'o': ref(false),
+    '`': ref(false),
+  }
+
+  const stateMock = {
+    activeDragElement: ref(null),
+    isInputting: isInputtingRef,
+    magicKeys,
+    showGotoDialog: ref(false),
+    showOverview: ref(false),
+    toggleOverview: vi.fn(),
+  }
+
+  vi.doMock('@slidev/client/state/index.ts', () => stateMock)
+  vi.doMock('../../client/state', () => stateMock)
+
+  vi.doMock('../client/state', () => ({
+    drawingState,
+    initDrawingState: vi.fn(),
+    onDrawingUpdate: vi.fn(),
+    onPatchDrawingState: vi.fn(),
+    patchDrawingState,
+  }))
+
+  vi.doMock('../../client/composables/useNav', () => ({
+    useNav: () => navMock,
+  }))
+
+  vi.doMock('../../client/logic/dark', () => ({
+    toggleDark: vi.fn(),
+  }))
+
+  vi.doMock('../../client/utils', () => ({
+    downloadPDF: vi.fn(),
+  }))
+
+  vi.doMock('../../client/logic/overview', () => ({
+    currentOverviewPage: ref(1),
+    downOverviewPage: vi.fn(),
+    nextOverviewPage: vi.fn(),
+    prevOverviewPage: vi.fn(),
+    upOverviewPage: vi.fn(),
+  }))
+
+  const { default: setupAddonRoot } = await import('../setup/root')
+  const { default: setupAddonShortcuts } = await import('../setup/shortcuts')
+
+  let capturedContext: NavOperations | undefined
+  vi.doMock('#slidev/setups/shortcuts', () => ({
+    default: [
+      setupAddonShortcuts,
+      (ctx: NavOperations, shortcuts: ShortcutOptions[]) => {
+        capturedContext = ctx
+        return shortcuts
+      },
+    ],
+  }))
+
+  const { useDrawings } = await import('../client/useDrawings')
+  const { default: DrawingLayer } = await import('../client/DrawingLayer.vue')
+  const { default: setupShortcuts } = await import('../../client/setup/shortcuts')
+
+  // Register the addon provider with @slidev/client (just like app boot does)
+  await setupAddonRoot()
+
+  const scope = effectScope()
+  const drawings = scope.run(() => useDrawings())!
+
+  return {
+    drawings,
+    DrawingLayer,
+    setupShortcuts,
+    getShortcutContext: () => capturedContext!,
+    scope,
+    isPresenter: isPresenterRef,
+    isEmbedded: isEmbeddedRef,
+    isPrintMode: isPrintModeRef,
+    magicKeys,
+    clearSpy,
+    patchDrawingState,
+    dispatchKeydown(code: string) {
+      const event = createKeydownEvent(code)
+      keydownListeners.forEach(fn => fn(event))
+      return event
+    },
+  }
+}
+
+describe('useDrawings permissions', () => {
+  beforeEach(() => {
+    vi.resetModules()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('allows pen when disabled and all inputs when enabled in normal play mode', async () => {
+    const { drawings, scope } = await setup({
+      featureDrawings: true,
+      presenterOnly: false,
+      initialDrawingEnabled: false,
+    })
+
+    expect(drawings.drawingAllowed.value).toBe(true)
+    expect(drawings.drauuOptions.acceptsInputTypes).toEqual(['pen'])
+
+    drawings.drawingEnabled.value = true
+    expect(drawings.drauuOptions.acceptsInputTypes).toBeUndefined()
+
+    scope.stop()
+  })
+
+  it('blocks all inputs when drawings feature is disabled even with stale localStorage', async () => {
+    const { drawings, scope } = await setup({
+      featureDrawings: false,
+      initialDrawingEnabled: true,
+    })
+
+    expect(drawings.drawingEnabled.value).toBe(true)
+    expect(drawings.drawingAllowed.value).toBe(false)
+    expect(drawings.drauuOptions.acceptsInputTypes).toEqual([])
+
+    scope.stop()
+  })
+
+  it('blocks all inputs in play mode when presenterOnly is true and allows them in presenter mode', async () => {
+    const { drawings, isPresenter, scope } = await setup({
+      featureDrawings: true,
+      presenterOnly: true,
+      isPresenter: false,
+      initialDrawingEnabled: true,
+    })
+
+    expect(drawings.drawingAllowed.value).toBe(false)
+    expect(drawings.drauuOptions.acceptsInputTypes).toEqual([])
+
+    isPresenter.value = true
+    expect(drawings.drawingAllowed.value).toBe(true)
+    expect(drawings.drauuOptions.acceptsInputTypes).toBeUndefined()
+
+    drawings.drawingEnabled.value = false
+    expect(drawings.drauuOptions.acceptsInputTypes).toEqual(['pen'])
+
+    scope.stop()
+  })
+
+  it('blocks all inputs in embedded and print modes', async () => {
+    const { drawings, isEmbedded, isPrintMode, scope } = await setup({
+      featureDrawings: true,
+      isEmbedded: true,
+      initialDrawingEnabled: true,
+    })
+
+    expect(drawings.drawingAllowed.value).toBe(false)
+    expect(drawings.drauuOptions.acceptsInputTypes).toEqual([])
+
+    isEmbedded.value = false
+    expect(drawings.drawingAllowed.value).toBe(true)
+    expect(drawings.drauuOptions.acceptsInputTypes).toBeUndefined()
+
+    isPrintMode.value = true
+    expect(drawings.drawingAllowed.value).toBe(false)
+    expect(drawings.drauuOptions.acceptsInputTypes).toEqual([])
+
+    scope.stop()
+  })
+
+  it('ignores drawing keydown shortcuts when drawing is disallowed', async () => {
+    const { drawings, clearSpy, patchDrawingState, dispatchKeydown, isPresenter, scope } = await setup({
+      featureDrawings: true,
+      presenterOnly: true,
+      isPresenter: false,
+      initialDrawingEnabled: true,
+    })
+
+    await Promise.resolve()
+    clearSpy.mockClear()
+
+    const clearEvent = dispatchKeydown('KeyC')
+    expect(clearSpy).not.toHaveBeenCalled()
+    expect(patchDrawingState).not.toHaveBeenCalled()
+    expect(clearEvent.preventDefault).not.toHaveBeenCalled()
+    expect(clearEvent.stopPropagation).not.toHaveBeenCalled()
+
+    const modeEvent = dispatchKeydown('KeyR')
+    expect(drawings.drawingMode.value).toBe('stylus')
+    expect(modeEvent.preventDefault).not.toHaveBeenCalled()
+
+    const escEvent = dispatchKeydown('Escape')
+    expect(drawings.drawingEnabled.value).toBe(true)
+    expect(escEvent.preventDefault).not.toHaveBeenCalled()
+
+    // Once in presenter mode, drawing shortcuts become active
+    isPresenter.value = true
+    const activeModeEvent = dispatchKeydown('KeyR')
+    expect(drawings.drawingMode.value).toBe('rectangle')
+    expect(activeModeEvent.preventDefault).toHaveBeenCalledTimes(1)
+    expect(activeModeEvent.stopPropagation).toHaveBeenCalledTimes(1)
+
+    const activeEscEvent = dispatchKeydown('Escape')
+    expect(drawings.drawingEnabled.value).toBe(false)
+    expect(activeEscEvent.preventDefault).toHaveBeenCalledTimes(1)
+
+    scope.stop()
+  })
+
+  it('keeps pointer-events-none on DrawingLayer when drawing is disallowed even if drawingEnabled is true', async () => {
+    const { DrawingLayer, isPresenter, scope } = await setup({
+      featureDrawings: true,
+      presenterOnly: true,
+      isPresenter: false,
+      initialDrawingEnabled: true,
+    })
+
+    const playHtml = await renderToString(createSSRApp({
+      render: () => h(DrawingLayer),
+    }))
+    expect(playHtml).toContain('pointer-events-none')
+    expect(playHtml).not.toContain('touch-none')
+
+    isPresenter.value = true
+    const presenterHtml = await renderToString(createSSRApp({
+      render: () => h(DrawingLayer),
+    }))
+    expect(presenterHtml).toContain('touch-none')
+    expect(presenterHtml).not.toContain('pointer-events-none')
+
+    scope.stop()
+  })
+
+  it('keeps normal slide shortcuts active and makes toggleDrawing a no-op when drawing is disallowed', async () => {
+    const { drawings, setupShortcuts, getShortcutContext, magicKeys, isPresenter, scope } = await setup({
+      featureDrawings: true,
+      presenterOnly: true,
+      isPresenter: false,
+      initialDrawingEnabled: true,
+    })
+
+    const shortcuts = scope.run(() => setupShortcuts())!
+    const getKeyRef = (name: string) => shortcuts.find(s => s.name === name)!.key as { value: boolean }
+
+    magicKeys.d.value = true
+    magicKeys.o.value = true
+    magicKeys.g.value = true
+    magicKeys.escape.value = true
+
+    // In play mode with presenterOnly: true, slide shortcuts must remain active
+    expect(getKeyRef('toggle_dark').value).toBe(true)
+    expect(getKeyRef('toggle_overview').value).toBe(true)
+    expect(getKeyRef('goto').value).toBe(true)
+    expect(getKeyRef('hide_overview').value).toBe(true)
+
+    // toggleDrawing must not mutate drawingEnabled while disallowed
+    getShortcutContext().toggleDrawing()
+    expect(drawings.drawingEnabled.value).toBe(true)
+
+    // In presenter mode, active drawing suppresses those slide shortcuts and toggleDrawing works
+    isPresenter.value = true
+    expect(getKeyRef('toggle_dark').value).toBe(false)
+    expect(getKeyRef('toggle_overview').value).toBe(false)
+    expect(getKeyRef('goto').value).toBe(false)
+    expect(getKeyRef('hide_overview').value).toBe(false)
+
+    getShortcutContext().toggleDrawing()
+    expect(drawings.drawingEnabled.value).toBe(false)
+    expect(getKeyRef('toggle_dark').value).toBe(true)
+
+    scope.stop()
+  })
+})

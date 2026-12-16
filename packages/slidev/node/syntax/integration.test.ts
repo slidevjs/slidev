@@ -1,4 +1,9 @@
 import type MagicString from 'magic-string-stack'
+import { comarkMarkdownPlugin } from '@slidev/addon-comark'
+import { MarkdownItKatex } from '@slidev/addon-katex'
+import { mermaidTransformer } from '@slidev/addon-mermaid'
+import { monacoTransformer } from '@slidev/addon-monaco'
+import { plantUmlTransformer } from '@slidev/addon-plantuml'
 import MarkdownExit from 'markdown-exit'
 import path from 'pathe'
 import * as shiki from 'shiki'
@@ -29,7 +34,15 @@ it('all syntax combined', async () => {
       shikiOptions: { theme: 'nord' },
       katexOptions: {},
     },
-  } as any, map, [])
+  } as any, map, [
+    mermaidTransformer,
+    plantUmlTransformer,
+    monacoTransformer,
+  ], [
+    (md, options) => {
+      md.use(MarkdownItKatex, options.utils.katexOptions ?? {})
+    },
+  ])
 
   const result = await md.renderAsync(`
 # Slide Title
@@ -164,4 +177,102 @@ graph TD
     </template>
     "
   `)
+})
+
+it('mdc with task list items does not render stray characters', async () => {
+  const md = MarkdownExit({ html: true })
+  const map = new Map<string, MagicString>()
+
+  await useMarkdownItPlugins(md, {
+    userRoot: path.join(__dirname, '../../../../test/fixtures/'),
+    data: {
+      watchFiles: {},
+      slides: [
+        {
+          index: 0,
+          source: {
+            filepath: path.join(__dirname, '../../../../test/fixtures/test.md'),
+          },
+        },
+      ],
+      config: { mdc: true },
+      features: {},
+    },
+    utils: {
+      shiki,
+      shikiOptions: { theme: 'nord' },
+      katexOptions: {},
+    },
+  } as any, map, [], [comarkMarkdownPlugin])
+
+  const result = await md.renderAsync(`
+- [x] checked item
+- [X] uppercase checked item
+- [ ] unchecked item
+- [x] checked [x] value
+- [x] [leading]{.custom} span
+- [x]{.custom} not a task item
+- regular [span]{.custom} item
+
+This is [x] here.
+
+[x] leading prose
+`)
+
+  expect(result).toContain('checked=""')
+  expect(result).toContain('>checked item</label>')
+  expect(result).toContain('>uppercase checked item</label>')
+  expect(result).toContain('>unchecked item</label>')
+  expect(result).toContain('>checked <span>x</span> value</label>')
+  expect(result).toContain('><span class="custom">leading</span> span</label>')
+  expect(result).toContain('<li><span class="custom">x</span> not a task item</li>')
+  expect(result).not.toContain('<span></span>')
+  expect(result).toContain('<span class="custom">span</span>')
+  expect(result).toContain('<p>This is <span>x</span> here.</p>')
+  expect(result).toContain('<p><span>x</span> leading prose</p>')
+})
+
+it('comark does not capture footnote references as inline spans', async () => {
+  const md = MarkdownExit({ html: true })
+  const map = new Map<string, MagicString>()
+
+  await useMarkdownItPlugins(md, {
+    userRoot: path.join(__dirname, '../../../../test/fixtures/'),
+    data: {
+      watchFiles: {},
+      slides: [
+        {
+          index: 0,
+          source: {
+            filepath: path.join(__dirname, '../../../../test/fixtures/test.md'),
+          },
+        },
+      ],
+      config: { comark: true },
+      features: {},
+    },
+    utils: {
+      shiki,
+      shikiOptions: { theme: 'nord' },
+      katexOptions: {},
+    },
+  } as any, map, [], [comarkMarkdownPlugin])
+
+  const result = await md.renderAsync(`
+Test[^note], again[^note] and [span]{.custom}
+
+::right::
+
+Right slot content
+
+[^note]: Some test
+`)
+
+  expect(result).toContain('<sup class="footnote-ref"><a href="#fn1" id="fnref1">[1]</a></sup>')
+  expect(result).toContain('<sup class="footnote-ref"><a href="#fn1" id="fnref1:1">[1:1]</a></sup>')
+  expect(result).toContain('<section class="footnotes">')
+  expect(result).toContain('<li id="fn1" class="footnote-item"><p>Some test')
+  expect(result).not.toContain('<span>^note</span>')
+  expect(result).toContain('<span class="custom">span</span>')
+  expect(result).toContain('<template v-slot:right="slotProps">')
 })

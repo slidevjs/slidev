@@ -24,7 +24,7 @@ const props = withDefaults(
   { level: 1 },
 )
 
-const { isPresenter } = useNav()
+const { isPresenter, isPrintMode } = useNav()
 
 const classes = computed(() => {
   return [
@@ -53,7 +53,7 @@ const styles = computed(() => {
       :key="item.path" class="slidev-toc-item"
       :class="[{ 'slidev-toc-item-active': item.active }, { 'slidev-toc-item-parent-active': item.activeParent }]"
     >
-      <Link :to="isPresenter ? `/presenter${item.path}` : item.path">
+      <Link :to="isPrintMode ? item.no : isPresenter ? `/presenter${item.path}` : item.path">
         <TitleRenderer :no="item.no" />
       </Link>
       <TocList

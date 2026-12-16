@@ -1,5 +1,6 @@
 ---
 relates:
+  - guide/animations#styling-by-click-count
   - UnoCSS Variants: https://unocss.dev/config/variants#variants
 since: v0.48.0
 tags: [navigation, styling]

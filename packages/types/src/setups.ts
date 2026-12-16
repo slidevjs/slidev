@@ -9,8 +9,9 @@ import type { App, ComputedRef, Ref } from 'vue'
 import type { Router, RouteRecordRaw } from 'vue-router'
 import type { CodeRunnerProviders } from './code-runner'
 import type { ContextMenuItem } from './context-menu'
+import type { TypstConfig } from './frontmatter'
 import type { ResolvedSlidevOptions } from './options'
-import type { CodeblockTransformer, MarkdownTransformer } from './transform'
+import type { CodeblockTransformer, MarkdownItPluginSetup, MarkdownTransformer, ShikiTransformersHook } from './transform'
 import type { SlidevPreparserExtension } from './types'
 
 export interface AppContext {
@@ -30,6 +31,14 @@ export interface NavOperations {
   go: (index: number) => void
   goFirst: () => void
   goLast: () => void
+  /** Navigate to the previous column in the 2D grid (no-op when not in grid mode) */
+  goLeft: () => void
+  /** Navigate to the next column in the 2D grid (no-op when not in grid mode) */
+  goRight: () => void
+  /** Navigate to the previous nested slide in the current column (no-op when not in grid mode) */
+  goUp: () => void
+  /** Navigate to the next nested slide in the current column (no-op when not in grid mode) */
+  goDown: () => void
   downloadPDF: () => Promise<void>
   toggleDark: () => void
   toggleOverview: () => void
@@ -79,11 +88,35 @@ export interface TransformersSetupReturn {
   post: (MarkdownTransformer | false)[]
 
   codeblocks: (CodeblockTransformer | false)[]
+
+  /**
+   * Markdown-it plugins applied to slide and speaker-note rendering.
+   */
+  markdown?: (MarkdownItPluginSetup | false)[]
+
+  /**
+   * Dynamic Node-side Shiki transformers resolved per codeblock render.
+   */
+  shiki?: (ShikiTransformersHook | false)[]
+}
+
+export interface TypstOptions extends TypstConfig {
+  /**
+   * Extra arguments passed to `NodeCompiler.create(args)`.
+   */
+  compilerArgs?: Record<string, unknown>
+  /**
+   * Output format for `$...$` and `$$...$$` math when `math: 'typst'` is enabled.
+   * Defaults to `'mathml'` when the installed compiler supports Typst >=0.15 MathML,
+   * falling back to `'svg'` otherwise.
+   */
+  mathFormat?: 'mathml' | 'svg'
 }
 
 // node side
 export type ShikiSetup = (shiki: ShikiContext) => Awaitable<ShikiSetupReturn | void>
 export type KatexSetup = () => Awaitable<Partial<KatexOptions> | void>
+export type TypstSetup = () => Awaitable<Partial<TypstOptions> | void>
 export type UnoSetup = () => Awaitable<Partial<UnoCssConfig> | void>
 export type TransformersSetup = () => Awaitable<Partial<TransformersSetupReturn>>
 export type PreparserSetup = (context: {
@@ -118,6 +151,7 @@ export const defineRoutesSetup = defineSetup<RoutesSetup>
 export const defineMermaidSetup = defineSetup<MermaidSetup>
 export const defineMermaidRendererSetup = defineSetup<MermaidRendererSetup>
 export const defineKatexSetup = defineSetup<KatexSetup>
+export const defineTypstSetup = defineSetup<TypstSetup>
 export const defineShortcutsSetup = defineSetup<ShortcutsSetup>
 export const defineTransformersSetup = defineSetup<TransformersSetup>
 export const definePreparserSetup = defineSetup<PreparserSetup>

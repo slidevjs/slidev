@@ -23,6 +23,13 @@ export default defineComponent({
       type: Boolean,
       default: false,
     },
+    /**
+     * Remove hidden content from layout while keeping it mounted.
+     */
+    displayNone: {
+      type: Boolean,
+      default: false,
+    },
   },
   render() {
     if (this.mount) {
@@ -39,7 +46,9 @@ export default defineComponent({
     }
 
     const after = resolveDirective('after')!
-    const modifiers = { hide: this.hide }
+    const modifiers: Record<string, boolean> = { hide: this.hide }
+    if (this.displayNone)
+      modifiers['display-none'] = true
 
     function applyDirective(node: VNode, directive: Directive) {
       return withDirectives(node, [

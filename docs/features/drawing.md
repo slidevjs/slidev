@@ -2,15 +2,16 @@
 depends:
   - guide/ui#navigation-bar
 relates:
+  - features/builtin-addons
   - drauu: https://github.com/antfu/drauu
-tags: [drawing]
+tags: [drawing, addon]
 description: |
   Draw and annotate your slides with ease.
 ---
 
 # Drawing & Annotations
 
-Slidev comes with a built-in drawing and annotation feature powered by [drauu](https://github.com/antfu/drauu). It allows you to draw and annotate your slides with ease.
+Slidev comes with a built-in drawing and annotation feature provided by the official <LinkInline link="features/builtin-addons" /> `@slidev/addon-drawing`, powered by [drauu](https://github.com/antfu/drauu). It activates automatically unless disabled via `drawings.enabled: false` (or `drawings.enabled: dev` during production builds), keeping unused drawing code and `drauu` out of your bundle.
 
 To start, click the <carbon-pen class="inline-icon-btn"/> icon in the [navigation bar](../guide/ui#navigation-bar) to open the drawing toolbar. It's also available in the [Presenter Mode](/guide/ui#presenter-mode). Drawings and annotations you created will be **synced** automatically across all instances in real-time.
 

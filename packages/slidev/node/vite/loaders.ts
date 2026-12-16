@@ -6,17 +6,21 @@ import * as parser from '@slidev/parser/fs'
 import equal from 'fast-deep-equal'
 import MarkdownExit from 'markdown-exit'
 import YAML from 'yaml'
-import { createDataUtils } from '../options'
-import MarkdownItKatex from '../syntax/katex'
+import setupIndexHtml from '../setups/indexHtml'
+import setupTransformers from '../setups/transformers'
 import markdownItLink from '../syntax/link'
-import { applyNotesAutoRuby, createMakeAbsoluteImportGlob, getBodyJson, updateFrontmatterPatch } from '../utils'
+import { applyNotesAutoRuby, createMakeAbsoluteImportGlob, getBodyJson, resolveFrontmatterBaseUrl, updateFrontmatterPatch } from '../utils'
 import { templates } from '../virtual'
 import { templateConfigs } from '../virtual/configs'
-import { templateMonacoRunDeps } from '../virtual/monaco-deps'
-import { templateMonacoTypes } from '../virtual/monaco-types'
+import { resolveSetupTemplate } from '../virtual/setups'
 import { templateSlides, VIRTUAL_SLIDE_PREFIX } from '../virtual/slides'
 import { templateTitleRendererMd } from '../virtual/titles'
 import { regexSlideFacadeId, regexSlideReqPath, regexSlideSourceId } from './common'
+import { createNoteHighlight } from './note-highlight'
+
+const RE_SLIDEV_VIRTUAL_OR_SOURCE = /^\/@slidev\/|__slidev_/
+const RE_SLIDEV_LOAD = /^\/@slidev\/|__slidev_|\.md$/
+const templateMap = new Map(templates.map(t => [t.id, t]))
 
 export function createSlidesLoader(
   options: ResolvedSlidevOptions,
@@ -24,14 +28,30 @@ export function createSlidesLoader(
 ): Plugin {
   const { data, mode, utils, withoutNotes } = options
 
-  const notesMd = MarkdownExit({ html: true })
-  notesMd.use(markdownItLink)
-  if (data.features.katex)
-    notesMd.use(MarkdownItKatex, utils.katexOptions)
+  let notesMdPromise: Promise<MarkdownExit> | undefined
+  function getNotesMd() {
+    if (!notesMdPromise) {
+      notesMdPromise = (async () => {
+        const md = MarkdownExit({
+          html: true,
+          highlight: createNoteHighlight(utils.shiki, utils.shikiOptions),
+        })
+        md.use(markdownItLink)
+        const extras = await setupTransformers(options.setupRoots ?? options.roots ?? [])
+        for (const plugin of extras.markdown ?? []) {
+          if (plugin)
+            await plugin(md, options, { target: 'note' })
+        }
+        return md
+      })()
+    }
+    return notesMdPromise
+  }
 
   const hmrSlidesIndexes = new Set<number>()
   let server: ViteDevServer | undefined
   let skipHmr: { filePath: string, fileContent: string } | null = null
+  let base = options.base ?? '/'
   const makeAbsoluteImportGlob = createMakeAbsoluteImportGlob(options.userRoot)
 
   interface ResolvedSourceIds {
@@ -39,6 +59,7 @@ export function createSlidesLoader(
     frontmatter: string[]
   }
   let sourceIds = resolveSourceIds(data)
+  let pendingUpdate: symbol | undefined
 
   function resolveSourceIds(data: SlidevData) {
     const ids: ResolvedSourceIds = {
@@ -60,15 +81,48 @@ export function createSlidesLoader(
   }
 
   function getFrontmatter(pageNo: number) {
-    return {
-      ...(data.headmatter?.defaults as object || {}),
-      ...(data.slides[pageNo]?.frontmatter || {}),
+    const defaults = (data.headmatter?.defaults || {}) as Record<string, any>
+    const slide = data.slides[pageNo]?.frontmatter || {}
+    const exportOption = parser.mergeSlideExport(
+      data.headmatter?.export,
+      defaults.export,
+      slide.export,
+    )
+    const frontmatter: Record<string, any> = {
+      // `dir` in the headmatter applies to the whole deck, so every slide inherits it
+      ...(data.headmatter?.dir
+        ? { dir: data.headmatter.dir }
+        : {}),
+      ...defaults,
+      ...slide,
+      ...(exportOption !== undefined
+        ? { export: exportOption }
+        : {}),
     }
+    if (defaults.camera && typeof defaults.camera === 'object' && slide.camera && typeof slide.camera === 'object') {
+      const merged: Record<string, any> = { ...defaults.camera }
+      // A slide-level anchor replaces inherited x/y coordinates instead of being shadowed by them
+      if (slide.camera.position != null || typeof slide.camera.x === 'string') {
+        delete merged.x
+        delete merged.y
+      }
+      for (const [k, v] of Object.entries(slide.camera)) {
+        if (v != null)
+          merged[k] = v
+      }
+      frontmatter.camera = merged
+    }
+    return resolveFrontmatterBaseUrl(frontmatter, base)
   }
 
   return {
     name: 'slidev:loader',
     enforce: 'pre',
+
+    configResolved(config) {
+      if (!options.base && config.base)
+        base = config.base
+    },
 
     configureServer(_server) {
       server = _server
@@ -88,12 +142,17 @@ export function createSlidesLoader(
         }
 
         if (req.method === 'GET') {
-          res.write(JSON.stringify(withRenderedNote(targetSlide)))
+          res.write(JSON.stringify(await withRenderedNote(targetSlide)))
           return res.end()
         }
         else if (req.method === 'POST') {
           const body: SlidePatch = await getBodyJson(req)
           const slide = targetSlide
+
+          // An older load could publish stale data before the file watcher
+          // sees this save, even when the editor requests a normal HMR update.
+          if (pendingUpdate)
+            pendingUpdate = Symbol('slide save')
 
           if (body.content && body.content !== slide.source.content)
             hmrSlidesIndexes.add(idx)
@@ -137,7 +196,7 @@ export function createSlidesLoader(
           }
 
           res.statusCode = 200
-          res.write(JSON.stringify(withRenderedNote(slide)))
+          res.write(JSON.stringify(await withRenderedNote(slide)))
           return res.end()
         }
 
@@ -150,6 +209,9 @@ export function createSlidesLoader(
       if (!forceChangedSlides)
         return
 
+      const canSkip = !pendingUpdate
+      const id = Symbol(ctx.file)
+      pendingUpdate = id
       for (const index of forceChangedSlides) {
         hmrSlidesIndexes.add(index)
       }
@@ -158,15 +220,27 @@ export function createSlidesLoader(
         [ctx.file]: await ctx.read(),
       })
 
-      if (!newData)
+      if (!newData || id !== pendingUpdate)
         return []
 
-      if (skipHmr && newData.markdownFiles[skipHmr.filePath]?.raw === skipHmr.fileContent) {
+      if (skipHmr?.filePath === ctx.file && newData.markdownFiles[ctx.file]?.raw === skipHmr.fileContent) {
         skipHmr = null
-        return []
+        // A drag save can also supersede a pending edit to another watched file.
+        if (canSkip) {
+          pendingUpdate = undefined
+          return []
+        }
       }
 
+      // Build the next HTML without publishing the new slide data or re-running
+      // server setup (Shiki, etc.) on every edit.
+      const indexHtml = await setupIndexHtml({ ...options, data: newData })
+      if (id !== pendingUpdate)
+        return []
+
       const moduleIds = new Set<string>()
+      const changedSlides = new Set(hmrSlidesIndexes)
+      const updates: (() => void)[] = []
 
       const newSourceIds = resolveSourceIds(newData)
       for (const type of ['md', 'frontmatter'] as const) {
@@ -178,25 +252,24 @@ export function createSlidesLoader(
           }
         }
       }
-      sourceIds = newSourceIds
 
       if (data.slides.length !== newData.slides.length) {
         moduleIds.add(templateSlides.id)
       }
 
-      if (!equal(data.headmatter.defaults, newData.headmatter.defaults)) {
+      if (
+        !equal(data.headmatter.defaults, newData.headmatter.defaults)
+        || data.headmatter.dir !== newData.headmatter.dir
+        || !equal(data.headmatter.export, newData.headmatter.export)
+      ) {
         moduleIds.add(templateSlides.id)
-        range(data.slides.length).map(i => hmrSlidesIndexes.add(i))
+        range(data.slides.length).map(i => changedSlides.add(i))
       }
 
       if (!equal(data.config, newData.config))
         moduleIds.add(templateConfigs.id)
 
-      if (!equal(data.features, newData.features)) {
-        setTimeout(() => {
-          ctx.server.hot.send({ type: 'full-reload' })
-        }, 1)
-      }
+      const featuresChanged = !equal(data.features, newData.features)
 
       const length = Math.min(data.slides.length, newData.slides.length)
 
@@ -210,34 +283,33 @@ export function createSlidesLoader(
         const a = data.slides[i]
         const b = newData.slides[i]
 
+        if (a.gridCol !== b.gridCol || a.gridRow !== b.gridRow)
+          moduleIds.add(templateSlides.id)
+
         if (
-          !hmrSlidesIndexes.has(i)
+          !changedSlides.has(i)
           && a.content.trim() === b.content.trim()
           && a.title?.trim() === b.title?.trim()
           && equal(a.frontmatter, b.frontmatter)
+          && a.gridCol === b.gridCol
+          && a.gridRow === b.gridRow
         ) {
           if (a.note !== b.note) {
-            ctx.server.hot.send(
-              'slidev:update-note',
-              {
-                no: i + 1,
-                note: b!.note || '',
-                noteHTML: renderNote(b!.note || ''),
-              },
-            )
+            const note = b.note || ''
+            const noteHTML = await renderNote(note)
+            updates.push(() => ctx.server.hot.send('slidev:update-note', { no: i + 1, note, noteHTML }))
           }
           continue
         }
 
-        ctx.server.hot.send(
-          'slidev:update-slide',
-          {
-            no: i + 1,
-            data: withRenderedNote(newData.slides[i]),
-          },
-        )
-        hmrSlidesIndexes.add(i)
+        const slide = await withRenderedNote(b)
+        updates.push(() => ctx.server.hot.send('slidev:update-slide', { no: i + 1, data: slide }))
+        changedSlides.add(i)
       }
+
+      // A newer save may have finished while rendering notes.
+      if (id !== pendingUpdate)
+        return []
 
       // Snippet imports (`<<<` and inside magic-move) add their files to `watchFiles`
       // when a slide is rendered, not when it is parsed, so the reloaded data does
@@ -248,18 +320,26 @@ export function createSlidesLoader(
       }
 
       Object.assign(data, newData)
-      Object.assign(utils, createDataUtils(options))
+      utils.indexHtml = indexHtml
+      sourceIds = newSourceIds
+      hmrSlidesIndexes.clear()
+      pendingUpdate = undefined
+
+      for (const send of updates)
+        send()
+      if (featuresChanged)
+        ctx.server.hot.send({ type: 'full-reload' })
 
       if (titlesChanged)
         moduleIds.add(templateTitleRendererMd.id)
 
-      for (const idx of hmrSlidesIndexes) {
+      for (const idx of changedSlides) {
         moduleIds.add(sourceIds.frontmatter[idx])
       }
 
       const reloadBeforeOthers: ModuleNode[] = []
       const vueModules: ModuleNode[] = []
-      for (const idx of hmrSlidesIndexes) {
+      for (const idx of changedSlides) {
         const main = ctx.server.moduleGraph.getModuleById(sourceIds.md[idx])
         if (main) {
           const styles = [...main.clientImportedModules].filter(m => m.id?.includes(`&type=style`))
@@ -275,12 +355,10 @@ export function createSlidesLoader(
         }
       }
 
-      hmrSlidesIndexes.clear()
-
       await Promise.all(reloadBeforeOthers.map(m => ctx.server.reloadModule(m)))
 
       const moduleEntries = [
-        ...ctx.modules.filter(i => i.id === templateMonacoRunDeps.id || i.id === templateMonacoTypes.id),
+        ...ctx.modules.filter(i => i.id && options.utils?.hmrVirtualModules?.has(i.id)),
         ...vueModules,
         ...Array.from(moduleIds).map(id => ctx.server.moduleGraph.getModuleById(id)),
       ]
@@ -294,7 +372,7 @@ export function createSlidesLoader(
 
     resolveId: {
       order: 'pre',
-      filter: { id: /^\/@slidev\/|__slidev_/ },
+      filter: { id: RE_SLIDEV_VIRTUAL_OR_SOURCE },
       handler(id) {
         if (id.startsWith('/@slidev/') || id.includes('__slidev_'))
           return id
@@ -306,121 +384,128 @@ export function createSlidesLoader(
       // Snippet imports register their files in `watchFiles` while the slide is
       // rendered by the Markdown plugin, so watch them once that has happened.
       order: 'post',
+      filter: { id: regexSlideSourceId },
       handler(_code, id) {
-        if (regexSlideSourceId.test(id))
+        if (server && regexSlideSourceId.test(id))
           updateServerWatcher()
       },
     },
 
-    async load(id): Promise<Rolldown.LoadResult> {
-      const template = templates.find(i => i.id === id)
-      if (template) {
-        const templateContext: VirtualModuleContext = {
-          resolve: this.resolve.bind(this),
-          makeAbsoluteImportGlob,
-        }
-        return {
-          code: await template.getContent.call(templateContext, options),
-          map: { mappings: '' },
-        }
-      }
-
-      const matchFacade = id.match(regexSlideFacadeId)
-      if (matchFacade) {
-        const [, no, type] = matchFacade
-        const idx = +no - 1
-        const sourceId = JSON.stringify(sourceIds[type as 'md' | 'frontmatter'][idx])
-        return [
-          `export * from ${sourceId}`,
-          `export { default } from ${sourceId}`,
-        ].join('\n')
-      }
-
-      const matchSource = id.match(regexSlideSourceId)
-      if (matchSource) {
-        const [, no, type] = matchSource
-        const idx = +no - 1
-        const slide = data.slides[idx]
-        if (!slide)
-          return
-
-        if (type === 'md') {
+    load: {
+      filter: { id: RE_SLIDEV_LOAD },
+      async handler(id): Promise<Rolldown.LoadResult> {
+        const template = templateMap.get(id) ?? resolveSetupTemplate(id)
+        if (template) {
+          const templateContext: VirtualModuleContext = {
+            resolve: this.resolve.bind(this),
+            makeAbsoluteImportGlob,
+          }
+          const templateOptions = base === options.base
+            ? options
+            : { ...options, base }
           return {
-            code: slide.content,
+            code: await template.getContent.call(templateContext, templateOptions),
             map: { mappings: '' },
           }
         }
-        else if (type === 'frontmatter') {
-          const slideBase = {
-            ...withRenderedNote(slide),
-            frontmatter: undefined,
-            source: undefined,
-            importChain: undefined,
-            // The runtime image preloader reads `slide.images`, but `source` is
-            // stripped just above — carry the extracted image URLs onto the client
-            // slide so runtime preloading actually receives them.
-            images: slide.images ?? slide.source?.images,
-            // remove raw content in build, optimize the bundle size
-            ...(mode === 'build'
-              ? { raw: '', content: '', note: '' }
-              : {}),
-          }
-          const fontmatter = getFrontmatter(idx)
 
-          return {
-            code: [
-              '// @unocss-include',
-              'import { computed, reactive, shallowReactive } from "vue"',
-              `export const frontmatterData = ${JSON.stringify(fontmatter)}`,
-              // handle HMR, update frontmatter with update
-              'if (import.meta.hot) {',
-              '  import.meta.hot.data.frontmatter ??= reactive(frontmatterData)',
-              '  import.meta.hot.accept(({ frontmatterData: update }) => {',
-              '    const frontmatter = import.meta.hot.data.frontmatter',
-              '    Object.keys(frontmatter).forEach(key => {',
-              '      if (!(key in update)) delete frontmatter[key]',
-              '    })',
-              '    Object.assign(frontmatter, update)',
-              '  })',
-              '}',
-              'export const frontmatter = import.meta.hot ? import.meta.hot.data.frontmatter : reactive(frontmatterData)',
-              'export default frontmatter',
-              'export const meta = shallowReactive({',
-              '  get layout(){ return frontmatter.layout },',
-              '  get transition(){ return frontmatter.transition },',
-              '  get class(){ return frontmatter.class },',
-              '  get clicks(){ return frontmatter.clicks },',
-              '  get name(){ return frontmatter.name },',
-              '  get preload(){ return frontmatter.preload },',
-              // No need to be reactive, as it's only used once after reload
-              '  slide: {',
-              `    ...(${JSON.stringify(slideBase)}),`,
-              `    frontmatter,`,
-              `    filepath: ${JSON.stringify(mode === 'dev'
-                ? slide.source.filepath
-                : '')},`,
-              `    start: ${JSON.stringify(slide.source.start)},`,
-              `    sourceIndex: ${JSON.stringify(slide.source.index)},`,
-              `    id: ${idx},`,
-              `    no: ${no},`,
-              '  },',
-              '  __clicksContext: null,',
-              '  __preloaded: false,',
-              '})',
-            ].join('\n'),
-            map: { mappings: '' },
+        const matchFacade = id.match(regexSlideFacadeId)
+        if (matchFacade) {
+          const [, no, type] = matchFacade
+          const idx = +no - 1
+          const sourceId = JSON.stringify(sourceIds[type as 'md' | 'frontmatter'][idx])
+          return [
+            `export * from ${sourceId}`,
+            `export { default } from ${sourceId}`,
+          ].join('\n')
+        }
+
+        const matchSource = id.match(regexSlideSourceId)
+        if (matchSource) {
+          const [, no, type] = matchSource
+          const idx = +no - 1
+          const slide = data.slides[idx]
+          if (!slide)
+            return
+
+          if (type === 'md') {
+            return {
+              code: slide.content,
+              map: { mappings: '' },
+            }
+          }
+          else if (type === 'frontmatter') {
+            const slideBase = {
+              ...(await withRenderedNote(slide)),
+              frontmatter: undefined,
+              source: undefined,
+              importChain: undefined,
+              // The runtime image preloader reads `slide.images`, but `source` is
+              // stripped just above — carry the extracted image URLs onto the client
+              // slide so runtime preloading actually receives them.
+              images: resolveFrontmatterBaseUrl(slide.images ?? slide.source?.images, base),
+              // remove raw content in build, optimize the bundle size
+              ...(mode === 'build'
+                ? { raw: '', content: '', note: '' }
+                : {}),
+            }
+            const fontmatter = getFrontmatter(idx)
+
+            return {
+              code: [
+                '// @unocss-include',
+                'import { computed, reactive, shallowReactive } from "vue"',
+                `export const frontmatterData = ${JSON.stringify(fontmatter)}`,
+                // handle HMR, update frontmatter with update
+                'if (import.meta.hot) {',
+                '  import.meta.hot.data.frontmatter ??= reactive(frontmatterData)',
+                '  import.meta.hot.accept(({ frontmatterData: update }) => {',
+                '    const frontmatter = import.meta.hot.data.frontmatter',
+                '    Object.keys(frontmatter).forEach(key => {',
+                '      if (!(key in update)) delete frontmatter[key]',
+                '    })',
+                '    Object.assign(frontmatter, update)',
+                '  })',
+                '}',
+                'export const frontmatter = import.meta.hot ? import.meta.hot.data.frontmatter : reactive(frontmatterData)',
+                'export default frontmatter',
+                'export const meta = shallowReactive({',
+                '  get layout(){ return frontmatter.layout },',
+                '  get transition(){ return frontmatter.transition },',
+                '  get class(){ return frontmatter.class },',
+                '  get clicks(){ return frontmatter.clicks },',
+                '  get name(){ return frontmatter.name },',
+                '  get preload(){ return frontmatter.preload },',
+                // No need to be reactive, as it's only used once after reload
+                '  slide: {',
+                `    ...(${JSON.stringify(slideBase)}),`,
+                `    frontmatter,`,
+                `    filepath: ${JSON.stringify(mode === 'dev'
+                  ? slide.source.filepath
+                  : '')},`,
+                `    start: ${JSON.stringify(slide.source.start)},`,
+                `    sourceIndex: ${JSON.stringify(slide.source.index)},`,
+                `    id: ${idx},`,
+                `    no: ${no},`,
+                '  },',
+                '  __clicksContext: null,',
+                '  __preloaded: false,',
+                '})',
+              ].join('\n'),
+              map: { mappings: '' },
+            }
           }
         }
-      }
 
-      // Entry files, shouldn't be processed by MarkdownIt
-      if (data.markdownFiles[id])
-        return ''
+        // Entry files, shouldn't be processed by MarkdownIt
+        if (data.markdownFiles[id])
+          return ''
+      },
     },
   }
 
-  function renderNote(text: string = '') {
-    if (withoutNotes)
+  async function renderNote(text: string = '') {
+    if (withoutNotes || !text)
       return ''
 
     let clickCount = 0
@@ -434,15 +519,15 @@ export function createSlidesLoader(
         return `<span class="slidev-note-click-mark" data-clicks="${clickCount}"></span>`
       })
 
-    const html = notesMd.render(applyNotesAutoRuby(md, notesAutoRuby))
-    return html
+    const notesMd = await getNotesMd()
+    return notesMd.renderAsync(applyNotesAutoRuby(md, notesAutoRuby))
   }
 
-  function withRenderedNote(data: SlideInfo): SlideInfo {
+  async function withRenderedNote(data: SlideInfo): Promise<SlideInfo> {
     return {
       ...data,
       ...withoutNotes && { note: '' },
-      noteHTML: renderNote(data?.note),
+      noteHTML: await renderNote(data?.note),
     }
   }
 }

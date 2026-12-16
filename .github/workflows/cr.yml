@@ -13,7 +13,7 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
           cache: pnpm
@@ -24,8 +24,14 @@ jobs:
       - name: Build
         run: nr build
 
-      - run: nlx pkg-pr-new publish './packages/create-app' './packages/client'
-          './packages/create-theme' './packages/parser' './packages/slidev'
-          './packages/types' --pnpm
+      - run: nlx pkg-pr-new publish './packages/addon-anime'
+          './packages/addon-comark' './packages/addon-drawing'
+          './packages/addon-katex' './packages/addon-mermaid'
+          './packages/addon-monaco' './packages/addon-plantuml'
+          './packages/addon-pwa' './packages/addon-recording'
+          './packages/addon-twoslash' './packages/addon-typst'
+          './packages/addon-vueuse-motion' './packages/create-app'
+          './packages/client' './packages/create-theme' './packages/export'
+          './packages/parser' './packages/slidev' './packages/types' --pnpm
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

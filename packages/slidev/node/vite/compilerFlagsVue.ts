@@ -5,10 +5,11 @@ import { objectEntries } from '@antfu/utils'
 const RE_VUE_FILE = /\.vue(?:$|\?)/
 const RE_TS_JS_FILE = /\.[cm]?[jt]s(?:$|\?)/
 const RE_VUE_QUERY_SCRIPT = /\?vue&type=script/
-// Skip JS/TS dependencies, but keep `@slidev/client` (shipped as source, may
-// be nested under another package's node_modules) and Vue SFCs, whose
-// templates reference flags as `_ctx.__FLAG__` that no other plugin replaces.
-const RE_SKIPPED_DEPENDENCY = /\/node_modules\/(?!(?:.*\/)?@slidev\/client\/)(?!.*\.vue(?:$|\?))/
+// Skip JS/TS dependencies, but keep `@slidev/client` and `@slidev/addon-*`
+// (shipped as source, may be nested under another package's node_modules) and
+// Vue SFCs, whose templates reference flags as `_ctx.__FLAG__` that no other
+// plugin replaces.
+const RE_SKIPPED_DEPENDENCY = /\/node_modules\/(?!(?:.*\/)?@slidev\/(?:client|addon-[^/]+)\/)(?!.*\.vue(?:$|\?))/
 
 /**
  * Replace compiler flags like `__DEV__` in Vue SFCs and client JS/TS modules.
@@ -21,7 +22,7 @@ const RE_SKIPPED_DEPENDENCY = /\/node_modules\/(?!(?:.*\/)?@slidev\/client\/)(?!
  *
  * Vue SFC files are transformed in every mode: their compiled render
  * functions reference the flags as property accesses (e.g.
- * `ctx.__SLIDEV_FEATURE_PWA__`), which Vite's identifier-only define cannot
+ * `ctx.__SLIDEV_FEATURE_DRAWINGS__`), which Vite's identifier-only define cannot
  * substitute in production builds either.
  *
  * JS/TS modules are transformed in dev only: Vite's own define substitutes

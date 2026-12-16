@@ -9,8 +9,8 @@ import { downloadPDF } from '../utils'
 import { currentOverviewPage, downOverviewPage, nextOverviewPage, prevOverviewPage, upOverviewPage } from './../logic/overview'
 
 export default function setupShortcuts() {
-  const { go, goFirst, goLast, next, nextSlide, prev, prevSlide } = useNav()
-  const { drawingEnabled } = useDrawings()
+  const { go, goFirst, goLast, next, nextSlide, prev, prevSlide, goLeft, goRight, goUp, goDown, hasGrid } = useNav()
+  const { drawingAllowed, drawingEnabled } = useDrawings()
   const { escape, space, shift, left, right, up, down, enter, d, g, o, '`': backtick } = magicKeys
 
   const context: NavOperations = {
@@ -21,10 +21,17 @@ export default function setupShortcuts() {
     go,
     goFirst,
     goLast,
+    goLeft,
+    goRight,
+    goUp,
+    goDown,
     downloadPDF,
     toggleDark,
     toggleOverview,
-    toggleDrawing: () => drawingEnabled.value = !drawingEnabled.value,
+    toggleDrawing: () => {
+      if (drawingAllowed.value)
+        drawingEnabled.value = !drawingEnabled.value
+    },
     escapeOverview: () => showOverview.value = false,
     showGotoDialog: () => showGotoDialog.value = !showGotoDialog.value,
   }
@@ -44,16 +51,22 @@ export default function setupShortcuts() {
       fn: prev,
       autoRepeat: true,
     },
+    // In grid mode: left/right navigate between columns; up/down navigate within a column.
+    // In linear mode: left/right navigate clicks/slides; up/down jump between slides.
     {
       name: 'next_right',
       key: and(right, not(shift), navViaArrowKeys),
-      fn: next,
+      fn: () => hasGrid.value
+        ? goRight()
+        : next(),
       autoRepeat: true,
     },
     {
       name: 'prev_left',
       key: and(left, not(shift), navViaArrowKeys),
-      fn: prev,
+      fn: () => hasGrid.value
+        ? goLeft()
+        : prev(),
       autoRepeat: true,
     },
     {
@@ -71,66 +84,79 @@ export default function setupShortcuts() {
     {
       name: 'next_down',
       key: and(down, navViaArrowKeys),
-      fn: nextSlide,
+      fn: () => hasGrid.value
+        ? goDown()
+        : nextSlide(),
       autoRepeat: true,
     },
     {
       name: 'prev_up',
       key: and(up, navViaArrowKeys),
-      fn: prevSlide,
+      fn: () => hasGrid.value
+        ? goUp()
+        : prevSlide(),
       autoRepeat: true,
     },
+    // In grid mode: shift+right/left do linear next/prev (click-aware); in linear mode: jump to next/prev slide
     {
       name: 'next_shift',
-      key: and(right, shift),
-      fn: nextSlide,
+      key: and(right, shift, navViaArrowKeys),
+      fn: () => hasGrid.value
+        ? next()
+        : nextSlide(),
       autoRepeat: true,
     },
     {
       name: 'prev_shift',
-      key: and(left, shift),
-      fn: prevSlide,
+      key: and(left, shift, navViaArrowKeys),
+      fn: () => hasGrid.value
+        ? prev()
+        : prevSlide(),
       autoRepeat: true,
     },
     {
       name: 'toggle_dark',
-      key: and(d, not(drawingEnabled)),
+      key: d,
       fn: toggleDark,
     },
     {
       name: 'toggle_overview',
-      key: and(or(o, backtick), not(drawingEnabled)),
+      key: or(o, backtick),
       fn: toggleOverview,
     },
     {
       name: 'hide_overview',
-      key: and(escape, not(drawingEnabled)),
+      key: escape,
       fn: () => showOverview.value = false,
     },
     {
       name: 'goto',
-      key: and(g, not(drawingEnabled)),
+      key: g,
       fn: () => showGotoDialog.value = !showGotoDialog.value,
     },
     {
       name: 'next_overview',
       key: and(right, showOverview),
       fn: nextOverviewPage,
+      autoRepeat: true,
     },
     {
       name: 'prev_overview',
       key: and(left, showOverview),
       fn: prevOverviewPage,
+      autoRepeat: true,
     },
     {
       name: 'up_overview',
       key: and(up, showOverview),
       fn: upOverviewPage,
+      autoRepeat: true,
     },
     {
       name: 'down_overview',
       key: and(down, showOverview),
       fn: downOverviewPage,
+      autoRepeat: true,
     },
     {
       name: 'goto_from_overview',

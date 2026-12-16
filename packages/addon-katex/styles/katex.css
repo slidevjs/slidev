@@ -1,0 +1,12 @@
+.slidev-katex-wrapper .mord.highlighted {
+}
+.slidev-katex-wrapper .mord.dishonored {
+  opacity: 0.3;
+}
+
+/* Revert CSS reset for KaTeX */
+.katex,
+.katex :after,
+.katex :before {
+  border-color: currentColor;
+}

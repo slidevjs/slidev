@@ -4,14 +4,148 @@ export type AddonInfo = Omit<ThemeInfo, 'previews'>
 
 export const official: AddonInfo[] = [
   {
-    id: '',
-    link: '#',
-    name: 'Work in Progress',
-    description: '',
-    tags: [],
+    id: '@slidev/addon-monaco',
+    name: 'Monaco Editor',
+    description: 'Interactive code and diff editors with live code runners and write-back support.',
+    tags: ['Editor', 'Codeblock'],
+    link: '/features/monaco-editor',
     author: {
-      name: '',
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
     },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-monaco',
+  },
+  {
+    id: '@slidev/addon-mermaid',
+    name: 'Mermaid',
+    description: 'Create diagrams and graphs from textual descriptions with Mermaid.',
+    tags: ['Diagram'],
+    link: '/features/mermaid',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-mermaid',
+  },
+  {
+    id: '@slidev/addon-plantuml',
+    name: 'PlantUML',
+    description: 'Render UML diagrams from textual descriptions with PlantUML.',
+    tags: ['Diagram'],
+    link: '/features/plantuml',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-plantuml',
+  },
+  {
+    id: '@slidev/addon-katex',
+    name: 'KaTeX',
+    description: 'Inline and block LaTeX math equations with line highlighting, powered by KaTeX.',
+    tags: ['Syntax', 'Math'],
+    link: '/features/latex',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-katex',
+  },
+  {
+    id: '@slidev/addon-typst',
+    name: 'Typst',
+    description: 'Opt-in Typst math (`math: typst`) and fenced typst diagram rendering.',
+    tags: ['Syntax', 'Math', 'Diagram'],
+    link: '/features/typst',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-typst',
+  },
+  {
+    id: '@slidev/addon-twoslash',
+    name: 'TwoSlash',
+    description: 'TypeScript code blocks with hover and inlined type information via TwoSlash.',
+    tags: ['Codeblock'],
+    link: '/features/twoslash',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-twoslash',
+  },
+  {
+    id: '@slidev/addon-pwa',
+    name: 'PWA',
+    description: 'Opt-in service worker precaching so built decks run fully offline.',
+    tags: ['Build', 'Offline'],
+    link: '/features/pwa',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-pwa',
+  },
+  {
+    id: '@slidev/addon-anime',
+    name: 'Anime.js',
+    description: 'Declarative v-anime directive and Slidev-aware composables powered by Anime.js v4.',
+    tags: ['Animation'],
+    link: '/features/anime',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-anime',
+  },
+  {
+    id: '@slidev/addon-vueuse-motion',
+    name: 'VueUse Motion',
+    description: 'Compatibility addon providing the legacy v-motion directive powered by @vueuse/motion.',
+    tags: ['Animation'],
+    link: '/guide/animations#motion',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-vueuse-motion',
+  },
+  {
+    id: '@slidev/addon-drawing',
+    name: 'Drawing',
+    description: 'Draw and annotate slides in real time with SVG persistence, powered by drauu.',
+    tags: ['Tool', 'Drawing'],
+    link: '/features/drawing',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-drawing',
+  },
+  {
+    id: '@slidev/addon-recording',
+    name: 'Recording',
+    description: 'Built-in presentation recording, camera view overlay, and WebAssembly audio noise suppression.',
+    tags: ['Tool', 'Recording'],
+    link: '/features/recording',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-recording',
+  },
+  {
+    id: '@slidev/addon-comark',
+    name: 'Comark',
+    description: 'Opt-in Comark (MDC) syntax for inline attributes and block components, powered by @comark/markdown-it.',
+    tags: ['Syntax'],
+    link: '/features/comark',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-comark',
   },
 ]
 
@@ -384,6 +518,17 @@ export const community: AddonInfo[] = [
       link: 'https://github.com/erikzaadi',
     },
     repo: 'https://github.com/erikzaadi/slidev-addon-logi-spotlight',
+  },
+  {
+    id: 'slidev-addon-archify',
+    name: 'Archify Diagrams, Stories, & Explainers',
+    description: 'Bring archify diagrams, explainers, & stories in your presentation',
+    tags: ['Diagram', 'Integration'],
+    author: {
+      name: 'Kapil Sachdeva',
+      link: 'https://github.com/ksachdeva',
+    },
+    repo: 'https://github.com/ksachdeva/slidev-addon-archify',
   },
   // Add yours here!
   {

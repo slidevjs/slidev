@@ -13,10 +13,11 @@ Install from VS Code Marketplace: `antfu.slidev`
 
 ## Features
 
-- Preview slides in side panel
-- Slides tree view
+- Preview slides in side panel (including remote and Docker-hosted localhost servers)
+- Slides tree view with nested slide grouping (`nested: true`)
 - Drag and drop to reorder slides
 - Folding for slide blocks
+- Clickable navigation (`Ctrl`/`Cmd`+Click) to imported code snippets (`<<<`)
 - Multiple project support
 - One-click dev server start
 
@@ -46,6 +47,14 @@ Custom dev command:
 ```json
 {
   "slidev.dev-command": "pnpm slidev ${args}"
+}
+```
+
+Connect to a server running on another machine (default `localhost`):
+
+```json
+{
+  "slidev.host": "192.168.1.20"
 }
 ```
 

@@ -13,6 +13,8 @@ fonts:
   serif: Robot Slab
   # for code blocks, inline code, etc.
   mono: Fira Code
+  # for browser-rendered MathML (excluded from webfont requests)
+  math: STIX Two Math
 ---
 ```
 
@@ -119,5 +121,21 @@ Currently, only [Google Fonts](https://fonts.google.com/) and [coolLabs](https:/
 ---
 fonts:
   provider: none
+---
+```
+
+## Preloading
+
+- Options: `true` | `false`
+- Default: `true`
+
+By default, Slidev preloads all declared web font faces (`sans`, `serif`, `mono`, `local`, and `webfonts`/`custom`) via `document.fonts` at startup so font weights first revealed on a `v-click` do not flash the fallback font mid-presentation.
+
+To disable font preloading:
+
+```yaml
+---
+fonts:
+  preload: false
 ---
 ```
