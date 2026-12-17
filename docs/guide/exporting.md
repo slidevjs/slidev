@@ -143,7 +143,7 @@ $ slidev export-notes talk.md --output speaker-notes.pdf
 
 ### Hide Click Badges
 
-To hide the numbered badges for [click markers](../features/click-marker) in the notes PDF while keeping the note text, add [this CSS rule](https://github.com/slidevjs/slidev/issues/1713#issuecomment-7248893628) to `style.css` next to `slides.md`:
+To hide the numbered badges for [click markers](../features/click-marker) in the notes PDF while keeping the note text, add this CSS rule to `style.css` next to `slides.md`:
 
 ```css
 .slidev-note:not(.slidev-note-with-clicks) .slidev-note-click-mark {
