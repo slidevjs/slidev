@@ -16,6 +16,7 @@ const RE_HEADING = /^(#+) (.*)$/m
 const RE_CODE_FENCE_START = /^([ \t]*)(`{3,}|~{3,})/
 const RE_PREFORMATTED_START = /^[ \t]*<pre(?:[\t >]|$)/i
 const RE_PREFORMATTED_END = /<\/pre\s*>/i
+const RE_LIST_COMMENT = /^( {0,3}(?:[-+*]|\d{1,9}[.)]) {1,4})<!--/
 const RE_LEADING_FENCE = /^\s*(?:`+|~+)/
 const RE_TILDE_FENCE = /^ {0,3}~~~/
 const RE_SHALLOW_FENCE_INDENT = /^ {0,3}(?=[`~])/
@@ -52,6 +53,19 @@ function advanceHtmlCommentState(line: string, inHtmlComment: boolean) {
   return inHtmlComment
 }
 
+function continuesListItem(line: string, indent: number) {
+  let column = 0
+  for (const char of line) {
+    if (char !== ' ' && char !== '\t')
+      return column >= indent
+    // Markdown tabs advance to the next four-column stop.
+    column += char === '\t'
+      ? 4 - column % 4
+      : 1
+  }
+  return true // Blank lines do not end the comment.
+}
+
 function isClosingFence(line: string, opening: string) {
   const fence = opening.trimStart()
   const shallow = RE_SHALLOW_FENCE_INDENT.test(opening)
@@ -80,6 +94,21 @@ function stripCodeBlocks(content: string) {
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
+
+    // A comment starting a list item can contain blank lines and literal fences.
+    const listComment = !inPreformattedHtml && line.match(RE_LIST_COMMENT)
+    if (listComment) {
+      const indent = listComment[1].length
+      let j = i
+      while (!lines[j].includes('-->') && j + 1 < lines.length && continuesListItem(lines[j + 1], indent))
+        j++
+      const end = lines[j].indexOf('-->')
+      if (end >= 0) {
+        result.push(listComment[1] + lines[j].slice(end + 3))
+        i = j
+        continue
+      }
+    }
 
     if (inPreformattedHtml || RE_PREFORMATTED_START.test(line)) {
       inPreformattedHtml = !RE_PREFORMATTED_END.test(line)

@@ -9,6 +9,7 @@ import { MarkdownItCodeblocks } from './codeblock'
 import MarkdownItVDrag from './drag'
 import MarkdownItEscapeInlineCode from './escape-code'
 import MarkdownItLink from './link'
+import MarkdownItListComment from './list-comment'
 import MarkdownItStyleScoped from './scoped'
 import MarkdownItShiki from './shiki'
 import MarkdownItSlotSugar from './slot-sugar'
@@ -27,6 +28,7 @@ export async function useMarkdownItPlugins(
   md.use(MarkdownItCodeblocks, options, codeblockTransformers)
 
   md.use(MarkdownItLink)
+  md.use(MarkdownItListComment)
   md.use(MarkdownItEscapeInlineCode)
   md.use(MarkdownItFootnote)
   md.use(MarkdownItTaskList, { enabled: true, lineNumber: true, label: true })
