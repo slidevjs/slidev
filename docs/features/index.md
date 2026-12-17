@@ -56,25 +56,27 @@ This is a list of all the individual features that Slidev provides. Each feature
 You can also read <LinkInline link="guide/" /> to learn the features by topic.
 
 <ClientOnly>
-<div flex items-center mt-6 gap-6>
+<div flex flex-wrap items-center mt-6 gap-x-6 gap-y-3>
   <div
-    flex items-center rounded-md
+    flex items-center rounded-md max-w-full
     px3 py2 gap-2 border-2 border-solid border-transparent
-    class="bg-$vp-c-bg-alt focus-within:border-color-$vp-c-brand"
+    class="w-full sm:w-auto bg-$vp-c-bg-alt focus-within:border-color-$vp-c-brand"
   >
-    <div class="i-carbon:search" text-sm op-80 />
+    <div class="i-carbon:search" shrink-0 text-sm op-80 />
     <input
       v-model="search"
-      type="search" text-base
+      type="search" text-base min-w-0 w-full
       placeholder="Search features..."
     />
   </div>
   <div
     v-if="tagsArr.length"
-    flex items-center gap-1
+    flex items-center gap-2
   >
-    <div class="i-carbon:tag" text-sm mr-1 op-80 />
-    <FeatureTag v-for="tag in tagsArr" :key="tag" :tag removable @remove="removeTag(tag)"/>
+    <div class="i-carbon:tag" shrink-0 text-sm op-80 />
+    <div flex flex-wrap items-center gap-1>
+      <FeatureTag v-for="tag in tagsArr" :key="tag" :tag removable @remove="removeTag(tag)"/>
+    </div>
   </div>
 </div>
 
@@ -91,7 +93,7 @@ You can also read <LinkInline link="guide/" /> to learn the features by topic.
 
 <style>
 .all-features-page .VPDoc > .container > .content {
-  max-width: 72vw !important;
+  max-width: max(72vw, 49rem) !important;
 }
 </style>
 
