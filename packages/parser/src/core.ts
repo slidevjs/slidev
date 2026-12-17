@@ -12,6 +12,17 @@ const RE_TWEET_TAG = /<Tweet\b/
 const RE_BLUESKY_TAG = /<BlueSky\b/
 const RE_MERMAID_CODEBLOCK = /^[ \t]*(?:`{3,}|~{3,})mermaid\b/m
 const RE_MERMAID_TAG = /<Mermaid\b/
+const RE_COMMENT_BLOCK_START = /^ {0,3}<!--/
+const RE_OPEN_HTML_LITERAL = /^[ \t]*<(?:textarea\b[^>]*>[ \t]*|[a-z][^<>]*=\s*(?:"[^"]*|'[^']*))$/i
+// Earlier alternatives protect literal comment markers in inline Markdown and HTML.
+const RE_INLINE_TOKEN = new RegExp([
+  /\\[\\<`]/.source,
+  /(?<!`)(`+)(?!`)[\s\S]+?(?<!`)\1(?!`)/.source,
+  /<[a-z](?:[^"'<>]|"[^"]*"|'[^']*')*>/.source,
+  /\]\(\s*(?:<[^>]*>|(?!<)[^\s)]+)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/.source,
+  // An unmatched literal opener must not consume a later comment and the text before it.
+  /<!--(?:-?>|(?:(?!<!--)[\s\S])*?-->)/.source,
+].join('|'), 'gi')
 const RE_HEADING = /^(#+) (.*)$/m
 const RE_CODE_FENCE_START = /^([ \t]*)(`{3,}|~{3,})/
 const RE_PREFORMATTED_START = /^[ \t]*<pre(?:[\t >]|$)/i
@@ -72,22 +83,47 @@ function isBacktickCodeFence(line: string) {
   return !line.slice(fence.length).includes('`')
 }
 
-/** Remove fenced code blocks and preformatted HTML before extracting slide metadata. */
-function stripCodeBlocks(content: string) {
+function stripInlineComments(text: string, replacement: string) {
+  if (!text.includes('<!--'))
+    return text
+  return text.replace(RE_INLINE_TOKEN, token => token.startsWith('<!--')
+    ? replacement
+    : token)
+}
+
+function matchCodeFence(line: string) {
+  const opening = line.match(RE_CODE_FENCE_START)
+  if (opening?.[2][0] === '`' && !isBacktickCodeFence(line))
+    return null
+  return opening
+}
+
+function continuesParagraph(line: string, paragraph: string) {
+  // A marker inside an open attribute or textarea is text, not a new block.
+  if (RE_COMMENT_BLOCK_START.test(line))
+    return RE_OPEN_HTML_LITERAL.test(paragraph)
+  return !!line.trim() && !RE_HEADING.test(line) && !matchCodeFence(line)
+    && !RE_PREFORMATTED_START.test(line)
+}
+
+/** Scan visible blocks once for the first heading and image references. */
+function extractSlideMetadata(content: string, frontmatter: Record<string, any>) {
+  let heading: RegExpMatchArray | null = null
+  const hasComments = content.includes('<!--')
   const lines = content.split(RE_CRLF)
   const result: string[] = []
   let inPreformattedHtml = false
 
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]
+    let line = lines[i]
 
     if (inPreformattedHtml || RE_PREFORMATTED_START.test(line)) {
       inPreformattedHtml = !RE_PREFORMATTED_END.test(line)
       continue
     }
 
-    const opening = line.match(RE_CODE_FENCE_START)
-    if (opening && (opening[2][0] !== '`' || !line.slice(opening[0].length).includes('`'))) {
+    const opening = matchCodeFence(line)
+    if (opening) {
       const [opener, indent] = opening
       let j = i + 1
       for (; j < lines.length; j++) {
@@ -104,10 +140,33 @@ function stripCodeBlocks(content: string) {
       continue
     }
 
-    result.push(line)
+    // Check the original marker so removing a comment cannot create a heading.
+    const match = line.match(RE_HEADING)
+    if (match) {
+      heading ??= match
+    }
+    else if (RE_COMMENT_BLOCK_START.test(line)) {
+      while (!line.includes('-->') && i + 1 < lines.length)
+        line = lines[++i]
+      const end = line.indexOf('-->')
+      if (end < 0)
+        break
+      line = line.slice(end + 3)
+    }
+    else if (hasComments && line.trim()) {
+      // Inline code and comments may span soft breaks, but not block boundaries.
+      while (i + 1 < lines.length && continuesParagraph(lines[i + 1], line))
+        line += `\n${lines[++i]}`
+    }
+
+    // Keep !<!-- -->[link](url) from becoming an image.
+    result.push(stripInlineComments(line, ' '))
   }
 
-  return result.join('\n')
+  return {
+    heading,
+    images: collectImages(result.join('\n'), frontmatter),
+  }
 }
 
 export function stringify(data: SlidevMarkdown) {
@@ -189,9 +248,12 @@ function normalizeMarkdownImageTarget(target: string) {
 
 /**
  * Extract image URLs from slide content and frontmatter.
- * Strips code blocks first to avoid false positives.
  */
 export function extractImagesUsage(content: string, frontmatter: Record<string, any>): string[] {
+  return extractSlideMetadata(content, frontmatter).images
+}
+
+function collectImages(stripped: string, frontmatter: Record<string, any>) {
   const images = new Set<string>()
 
   // Collect from frontmatter keys
@@ -213,9 +275,6 @@ export function extractImagesUsage(content: string, frontmatter: Record<string, 
       }
     }
   }
-
-  // Strip code blocks to avoid false positives
-  const stripped = stripCodeBlocks(content)
 
   // Markdown images: ![alt](url), ![alt](url "title"), ![alt](<url>)
   for (const [, target] of stripped.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)) {
@@ -326,21 +385,18 @@ export function parseSlide(raw: string, options: SlidevParserOptions = {}): Omit
     }
   }
 
+  const { heading, images } = extractSlideMetadata(content, frontmatter)
   let title
   let level
   if (frontmatter.title || frontmatter.name) {
     title = frontmatter.title || frontmatter.name
   }
-  else {
-    // `#` lines inside a fenced block are code comments, not the slide title
-    const match = stripCodeBlocks(content).match(RE_HEADING)
-    title = match?.[2]?.trim()
-    level = match?.[1]?.length
+  else if (heading) {
+    title = stripInlineComments(heading[2], '').trim()
+    level = heading[1].length
   }
   if (frontmatter.level)
     level = frontmatter.level || 1
-
-  const images = extractImagesUsage(content, frontmatter)
 
   return {
     raw,
