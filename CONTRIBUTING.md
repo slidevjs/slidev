@@ -67,6 +67,19 @@ pnpm demo:composable-vue
 
 The server will restart automatically every time the builds get updated.
 
+### Testing
+
+Tests resolve workspace packages to their built `dist/`, so run `pnpm build` before testing and rebuild after editing workspace packages.
+
+Run a single Vitest file:
+
+```bash
+pnpm exec vitest run test/side-editor.test.ts
+```
+
+- When changing public APIs in `@slidev/parser` or `@slidev/types`, review the [`tsnapi` snapshot changes](test/__snapshots__/tsnapi/). [`test/api-snapshots.test.ts`](test/api-snapshots.test.ts) also checks for stale builds.
+- Playwright E2E tests (`e2e/*.spec.ts`) run separately from `pnpm verify`. Install Chromium as shown in [CI](.github/workflows/test.yml), then run `pnpm test:e2e`.
+
 ### Before you open a PR
 
 Run the full local gate:
@@ -75,28 +88,35 @@ Run the full local gate:
 pnpm verify   # build → typecheck → lint → test
 ```
 
-Note: tests require a prior build, because workspace packages resolve to their
-built `dist/`. `pnpm verify` handles this ordering for you.
+Use Conventional Commits for commit messages and PR titles (for example, `fix(parser): ignore empty font entries`). Leave version bumps, tags, and `pnpm release` to maintainers.
 
 ## Project Structure
 
 ### Monorepo
 
-We use monorepo to manage multiple packages
+We use a monorepo to manage multiple packages:
 
 ```
 packages
   slidev/          - main package entry, holds the code on Node.js side
-  client/          - main frontend app
+  client/          - main frontend app (shipped as source)
   parser/          - parser for Slidev's extended Markdown format
+  types/           - shared TypeScript types
+  export/          - PDF, PNG, PPTX, and notes export pipeline
+  addon-*/         - built-in addons (drawing, mermaid, monaco, katex, etc.)
   create-app/      - scripts and template for `npm init slidev`
   create-theme/    - scripts and template for `npm init slidev-theme`
   vscode/          - the VSCode extension
 ```
 
-## Code Style
+The documentation site lives in `docs/` (preview locally with `pnpm docs`).
+
+## Code Style and Conventions
 
 Don't worry about the code style as long as you install the dev dependencies. Git hooks will format and fix them for you on committing.
+
+- **Dependencies**: Manage versions through [pnpm catalogs](pnpm-workspace.yaml) (for example, `catalog:prod`) rather than hardcoding versions. Check [`taze.config.ts`](taze.config.ts) before upgrading.
+- **Generated files**: Avoid hand-editing generated files such as `docs/components.d.ts`. For new features or API changes, update the [Slidev authoring skill](skills/slidev/SKILL.md) following [`skills/GENERATION.md`](skills/GENERATION.md); [`scripts/publish.mjs`](scripts/publish.mjs) copies `skills/` into `packages/slidev/skills/` on publish.
 
 ## Thanks
 

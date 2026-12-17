@@ -24,7 +24,7 @@ high-confidence security + correctness, then larger refactors. You may cherry-pi
 | 002 | Cache the pnpm store in CI | P2 | S | LOW | — | DONE (plan file removed) |
 | 003 | Aggregate `verify` script + document build-before-test | P2 | S | LOW | — | DONE (plan file removed) |
 | 004 | Fix catalog drift (runtime deps on `catalog:dev`) | P2 | S | LOW | — | DONE (plan file removed) |
-| 005 | Add contributor `AGENTS.md` | P3 | S | LOW | — | TODO |
+| 005 | Add contributor `AGENTS.md` | P3 | S | LOW | — | DONE (plan file removed) |
 | 006 | Replace `exec` shell-string with `execFile` (edit shortcut) | P2 | S | LOW | — | DONE (plan file removed) |
 | 007 | Guarantee Chromium teardown on export failure | P1 | S | LOW | — | DONE (plan file removed) |
 | 008 | Guard against circular `src:` slide imports | P1 | S | LOW | — | DONE (plan file removed) |
