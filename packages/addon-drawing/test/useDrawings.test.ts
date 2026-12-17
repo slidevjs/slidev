@@ -13,6 +13,7 @@ interface SetupOptions {
   initialDrawingEnabled?: boolean
   initialMounted?: boolean
   initialDrawings?: Record<number, string | undefined>
+  initialBrush?: Record<string, any>
 }
 
 function createKeydownEvent(code: string) {
@@ -38,11 +39,14 @@ async function setup(options: SetupOptions = {}) {
     initialDrawingEnabled = false,
     initialMounted = true,
     initialDrawings = {},
+    initialBrush,
   } = options
 
   const store = new Map<string, string>()
   if (initialDrawingEnabled)
     store.set('slidev-drawing-enabled', 'true')
+  if (initialBrush)
+    store.set('slidev-drawing-brush', JSON.stringify(initialBrush))
 
   const keydownListeners: Array<(e: ReturnType<typeof createKeydownEvent>) => void> = []
   const localStorageMock = {
@@ -89,8 +93,14 @@ async function setup(options: SetupOptions = {}) {
         }
       : null as { children: unknown[] } | null,
     mounted: initialMounted,
-    mode: 'stylus',
     options: {} as Record<string, any>,
+    get mode() {
+      return this.options.brush?.mode || 'stylus'
+    },
+    set mode(v: string) {
+      if (this.options.brush)
+        this.options.brush.mode = v
+    },
     mount: vi.fn(),
     unmount: vi.fn(),
     clear: clearSpy,
@@ -590,5 +600,96 @@ describe('useDrawings permissions', () => {
     expect(loadSpy).toHaveBeenCalledWith('')
 
     scope.stop()
+  })
+
+  it('ignores out-of-range digit color shortcuts like Digit0 and selects valid colors for Digit1-Digit7', async () => {
+    const { drawings, dispatchKeydown, scope } = await setup({
+      featureDrawings: true,
+      initialDrawingEnabled: true,
+    })
+
+    const initialColor = drawings.brush.value.color
+    const digit0Event = dispatchKeydown('Digit0')
+    expect(drawings.brush.value.color).toBe(initialColor)
+    expect(digit0Event.preventDefault).not.toHaveBeenCalled()
+    expect(digit0Event.stopPropagation).not.toHaveBeenCalled()
+
+    const digit8Event = dispatchKeydown('Digit8')
+    expect(drawings.brush.value.color).toBe(initialColor)
+    expect(digit8Event.preventDefault).not.toHaveBeenCalled()
+
+    const digit3Event = dispatchKeydown('Digit3')
+    expect(drawings.brush.value.color).toBe(drawings.brushColors[2])
+    expect(digit3Event.preventDefault).toHaveBeenCalledTimes(1)
+    expect(digit3Event.stopPropagation).toHaveBeenCalledTimes(1)
+
+    const digit7Event = dispatchKeydown('Digit7')
+    expect(drawings.brush.value.color).toBe(drawings.brushColors[6])
+    expect(digit7Event.preventDefault).toHaveBeenCalledTimes(1)
+
+    scope.stop()
+  })
+
+  it('heals missing brush color from corrupted localStorage on startup', async () => {
+    const { drawings, scope } = await setup({
+      featureDrawings: true,
+      initialBrush: {
+        size: 4,
+        mode: 'stylus',
+      },
+    })
+
+    expect(drawings.brush.value.color).toBe(drawings.brushColors[0])
+
+    scope.stop()
+  })
+
+  it('derives drawingMode from persisted localStorage brush state across reloads', async () => {
+    const rectSetup = await setup({
+      featureDrawings: true,
+      initialBrush: {
+        color: '#ff595e',
+        size: 4,
+        mode: 'rectangle',
+        arrowEnd: false,
+      },
+    })
+    expect(rectSetup.drawings.drawingMode.value).toBe('rectangle')
+    rectSetup.scope.stop()
+
+    vi.resetModules()
+    const arrowSetup = await setup({
+      featureDrawings: true,
+      initialBrush: {
+        color: '#ff595e',
+        size: 4,
+        mode: 'line',
+        arrowEnd: true,
+      },
+    })
+    expect(arrowSetup.drawings.drawingMode.value).toBe('arrow')
+
+    arrowSetup.drawings.drawingMode.value = 'line'
+    expect(arrowSetup.drawings.drawingMode.value).toBe('line')
+    expect(arrowSetup.drawings.brush.value.arrowEnd).toBe(false)
+
+    arrowSetup.drawings.drawingMode.value = 'arrow'
+    expect(arrowSetup.drawings.drawingMode.value).toBe('arrow')
+    expect(arrowSetup.drawings.brush.value.mode).toBe('line')
+    expect(arrowSetup.drawings.brush.value.arrowEnd).toBe(true)
+    arrowSetup.scope.stop()
+
+    vi.resetModules()
+    const eraserSetup = await setup({
+      featureDrawings: true,
+      initialBrush: {
+        color: '#ff595e',
+        size: 4,
+        mode: 'eraseLine',
+        arrowEnd: false,
+      },
+    })
+    expect(eraserSetup.drawings.drawingMode.value).toBe('eraseLine')
+    eraserSetup.scope.stop()
   })
 })
