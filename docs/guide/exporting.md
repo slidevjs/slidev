@@ -141,6 +141,20 @@ To use a different entry file or output filename:
 $ slidev export-notes talk.md --output speaker-notes.pdf
 ```
 
+### Hide Click Badges
+
+To hide the numbered badges for [click markers](../features/click-marker) in the notes PDF while keeping the note text, add this CSS rule to `style.css` next to `slides.md`:
+
+```css
+.slidev-note:not(.slidev-note-with-clicks) .slidev-note-click-mark {
+  display: none;
+}
+```
+
+The rule applies wherever notes render without click tracking, including the `export-notes` print view. Presenter and Notes (`/notes`) keep their live click cues. In development, [Source mode](../features/notes-rendered-source) shows the original markers, such as `[click]` and `[click:7]`.
+
+Keep the rule outside `@media print` because `export-notes` uses screen styles to generate the PDF.
+
 ## Options
 
 Here are some common options you can use with the `slidev export` command. For a full list of options, see the [CLI documentation](../builtin/cli#export).
