@@ -14,7 +14,7 @@ function addToTree(tree: TocItem[], route: SlideRoute, level = 1) {
       children: [],
       level,
       titleLevel,
-      path: getSlidePath(route.meta.slide?.frontmatter?.routeAlias ?? route.no, false),
+      path: getSlidePath(route.meta.slide?.frontmatter?.routeAlias ?? route, false),
       hideInToc: Boolean(route.meta?.slide?.frontmatter?.hideInToc),
       title: route.meta?.slide?.title,
     })
