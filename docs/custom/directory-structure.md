@@ -31,7 +31,7 @@ A `.vue` file here can wrap a component imported from an npm package, and a `.ts
 
 ## Layouts
 
-Pattern: `./layouts/*.{vue,js,ts,jsx,tsx}`
+Pattern: `./layouts/**/*.{vue,js,mjs,ts,mts}`
 
 <LinkCard link="guide/layout" />
 
