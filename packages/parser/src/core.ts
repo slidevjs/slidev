@@ -188,6 +188,51 @@ function normalizeMarkdownImageTarget(target: string) {
 }
 
 /**
+ * Read the inside of `![alt](...)` starting just after `(`, keeping balanced
+ * parentheses and `<...>` destinations instead of stopping at the first `)`.
+ */
+function readMarkdownImageTarget(content: string, start: number): string | undefined {
+  let depth = 1
+  let inAngle = false
+  let titleQuote: string | undefined
+
+  for (let i = start; i < content.length; i++) {
+    const char = content[i]
+    if (char === '\\') {
+      i++
+      continue
+    }
+    if (inAngle) {
+      if (char === '>')
+        inAngle = false
+      else if (char === '\n')
+        return undefined
+      continue
+    }
+    if (titleQuote) {
+      if (char === titleQuote)
+        titleQuote = undefined
+      continue
+    }
+    if (char === '<' && !content.slice(start, i).trim()) {
+      inAngle = true
+    }
+    else if ((char === '"' || char === '\'') && /\s/.test(content[i - 1] ?? '')) {
+      titleQuote = char
+    }
+    else if (char === '(') {
+      depth++
+    }
+    else if (char === ')') {
+      depth--
+      if (depth === 0)
+        return content.slice(start, i)
+    }
+  }
+  return undefined
+}
+
+/**
  * Extract image URLs from slide content and frontmatter.
  * Strips code blocks first to avoid false positives.
  */
@@ -218,10 +263,18 @@ export function extractImagesUsage(content: string, frontmatter: Record<string, 
   const stripped = stripCodeBlocks(content)
 
   // Markdown images: ![alt](url), ![alt](url "title"), ![alt](<url>)
-  for (const [, target] of stripped.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)) {
-    const url = normalizeMarkdownImageTarget(target)
-    if (url && !url.startsWith('data:'))
-      images.add(url)
+  const imageStart = /!\[[^\]]*\]\(/g
+  let match = imageStart.exec(stripped)
+  while (match) {
+    const start = match.index + match[0].length
+    const target = readMarkdownImageTarget(stripped, start)
+    if (target !== undefined) {
+      imageStart.lastIndex = start + target.length + 1
+      const url = normalizeMarkdownImageTarget(target)
+      if (url && !url.startsWith('data:'))
+        images.add(url)
+    }
+    match = imageStart.exec(stripped)
   }
 
   // Vue component props: src="url", image="url"

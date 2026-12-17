@@ -894,6 +894,21 @@ Some text
       expect(images).toEqual(['/images/my photo.jpg'])
     })
 
+    it('keeps parentheses in markdown image destinations', () => {
+      const content = [
+        '![plain](/images/photo(1).png)',
+        '![angle](</images/my photo(2).jpg>)',
+        '![nested](/images/a(b(c)).webp "A (titled) image")',
+        '![after](/after.png)',
+      ].join('\n')
+      expect(extractImagesUsage(content, {})).toEqual([
+        '/images/photo(1).png',
+        '/images/my photo(2).jpg',
+        '/images/a(b(c)).webp',
+        '/after.png',
+      ])
+    })
+
     it('ignores data URLs in markdown images', () => {
       const content = '![inline](data:image/png;base64,abc123)'
       const images = extractImagesUsage(content, {})
