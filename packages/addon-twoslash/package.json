@@ -1,7 +1,7 @@
 {
   "name": "@slidev/addon-twoslash",
   "type": "module",
-  "version": "53.5.0",
+  "version": "53.5.1",
   "description": "Shiki TwoSlash type hover addon for Slidev",
   "author": "Anthony Fu <anthonyfu117@hotmail.com>",
   "license": "MIT",

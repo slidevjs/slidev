@@ -1,7 +1,7 @@
 {
   "name": "@slidev/export",
   "type": "module",
-  "version": "53.5.0",
+  "version": "53.5.1",
   "description": "Export tooling for Slidev (PDF, PNG, Markdown, PPTX)",
   "author": "Anthony Fu <anthonyfu117@hotmail.com>",
   "license": "MIT",
