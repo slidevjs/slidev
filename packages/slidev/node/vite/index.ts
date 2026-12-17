@@ -15,6 +15,7 @@ import { createSlidesLoader } from './loaders'
 import { createMarkdownPlugin } from './markdown'
 import { createMcpPlugin } from './mcp'
 import { createRemoteAssetsPlugin } from './remoteAssets'
+import { createRemoteAuthPlugin } from './remoteAuth'
 import { createServerRefPlugin } from './serverRef'
 import { createStaticCopyPlugin } from './staticCopy'
 import { createUnocssPlugin } from './unocss'
@@ -29,6 +30,9 @@ export async function ViteSlidevPlugin(
 
   return [
     ...await Promise.all([
+      options.remote
+        ? createRemoteAuthPlugin(options.remote)
+        : null,
       createSlidesLoader(options, serverOptions),
       createMcpPlugin(options),
       createMarkdownPlugin(options, pluginOptions),

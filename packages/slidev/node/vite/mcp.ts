@@ -2,6 +2,7 @@ import type { SlidevMcpContext } from '@slidev/mcp'
 import type { ResolvedSlidevOptions } from '@slidev/types'
 import type { Plugin, ViteDevServer } from 'vite'
 import { version } from '../../package.json'
+import { localAccessError } from './localAccess'
 import { getServerRefState } from './serverRef'
 
 export const MCP_ENDPOINT = '/__mcp'
@@ -45,12 +46,20 @@ export function createMcpPlugin(
         if (path !== MCP_ENDPOINT)
           return next()
 
-        if (options.data.config.mcp === false) {
-          res.statusCode = 403
+        const error = options.data.config.mcp === false
+          ? 403
+          : localAccessError(options, req, true)
+        if (error) {
+          res.statusCode = error
           res.setHeader('Content-Type', 'application/json')
           res.end(JSON.stringify({
             jsonrpc: '2.0',
-            error: { code: -32000, message: 'The Slidev MCP server is disabled (`mcp: false` in the headmatter)' },
+            error: {
+              code: -32000,
+              message: error === 415
+                ? 'Expected application/json'
+                : 'Slidev MCP access denied',
+            },
             id: null,
           }))
           return

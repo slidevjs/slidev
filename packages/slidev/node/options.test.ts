@@ -181,12 +181,7 @@ describe('resolveOptions', () => {
     )
     expect(mocks.resolveAddons).toHaveBeenCalledWith(initialConfig.addons)
     expect(mocks.load).toHaveBeenNthCalledWith(2, {
-      allowedRoots: [
-        '/workspace',
-        '/theme',
-        '/addon',
-        '/project',
-      ],
+      allowedRoots: ['/workspace', '/project'],
       roots: ['/theme', '/addon', '/project'],
       setupRoots: ['/theme', '/addon', '/project'],
       userRoot: '/project',

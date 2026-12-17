@@ -402,7 +402,7 @@ const useNavState = createSharedComposable((): SlidevContextNavState => {
   const isPlaying = computed(() => currentRoute.name === 'play')
   const isPresenter = computed(() => currentRoute.name === 'presenter')
   const isNotesViewer = computed(() => currentRoute.name === 'notes')
-  const isPresenterAvailable = computed(() => !isPresenter.value && (!configs.remote || query.value.get('password') === configs.remote))
+  const isPresenterAvailable = computed(() => !isPresenter.value)
   const hasPrimarySlide = computed(() => !!currentRoute.params.no)
   const currentSlideNo = computed(() => hasPrimarySlide.value
     ? getSlide(currentRoute.params.no as string)?.no ?? 1

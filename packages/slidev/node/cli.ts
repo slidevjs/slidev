@@ -1020,22 +1020,14 @@ async function printInfo(
     const baseText = base?.slice(0, -1) || ''
     const portAndBase = port + baseText
     const baseUrl = `http://localhost:${bold(portAndBase)}`
-    const query = remote
-      ? `?password=${remote}`
-      : ''
-    const presenterPath = `${options.data.config.routerMode === 'hash'
+    const prefix = options.data.config.routerMode === 'hash'
       ? '/#/'
-      : '/'}presenter/${query}`
-    const entryPath = `${options.data.config.routerMode === 'hash'
-      ? '/#/'
-      : '/'}entry${query}/`
-    const overviewPath = `${options.data.config.routerMode === 'hash'
-      ? '/#/'
-      : '/'}overview${query}/`
+      : '/'
+    const presenterPath = `${prefix}presenter/`
+    const entryPath = `${prefix}entry/`
+    const overviewPath = `${prefix}overview/`
     console.log()
     console.log(`${dim('  public slide show ')}  > ${cyan(`${baseUrl}/`)}`)
-    if (query)
-      console.log(`${dim('  private slide show ')} > ${cyan(`${baseUrl}/${query}`)}`)
     if (options.utils.define.__SLIDEV_FEATURE_PRESENTER__ === 'true')
       console.log(`${dim('  presenter mode ')}     > ${blue(`${baseUrl}${presenterPath}`)}`)
     console.log(`${dim('  slides overview ')}    > ${blue(`${baseUrl}${overviewPath}`)}`)

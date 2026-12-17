@@ -8,7 +8,7 @@ export const templateConfigs: VirtualModuleTemplate = {
   getContent({ data, remote, base }) {
     const config = resolveFrontmatterBaseUrl({
       ...data.config,
-      remote,
+      remote: Boolean(remote),
       slidesTitle: getSlideTitle(data),
     }, base)
 

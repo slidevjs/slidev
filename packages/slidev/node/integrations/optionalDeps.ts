@@ -3,6 +3,7 @@ import type { IncomingMessage } from 'node:http'
 import type { Plugin } from 'vite'
 import { Buffer } from 'node:buffer'
 import { getOptionalInstallCommand, installOptionalPackage } from '../resolver'
+import { localAccessError } from '../vite/localAccess'
 
 export const OPTIONAL_DEPS_ENDPOINT = '/__slidev/optional-deps'
 export const OPTIONAL_DEPS_INSTALL_ENDPOINT = '/__slidev/optional-deps/install'
@@ -211,6 +212,17 @@ export function createOptionalDepsPlugin(
         }
 
         if (req.method === 'POST' && path === OPTIONAL_DEPS_INSTALL_ENDPOINT) {
+          const error = localAccessError(options, req)
+          if (error) {
+            res.statusCode = error
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({
+              error: error === 415
+                ? 'Expected application/json'
+                : 'Installation denied',
+            }))
+            return
+          }
           let body: unknown
           try {
             body = await readJsonBody(req)

@@ -5,18 +5,25 @@ import setups from '#slidev/setups/routes'
 export default function setupRoutes() {
   const routes: RouteRecordRaw[] = []
 
-  function passwordGuard(to: RouteLocationNormalized) {
-    if (!configs.remote || configs.remote === to.query.password)
+  async function passwordGuard(to: RouteLocationNormalized) {
+    if (!configs.remote)
       return true
-    if (configs.remote && to.query.password === undefined) {
-      // eslint-disable-next-line no-alert
-      const password = prompt('Enter password')
-      if (configs.remote === password)
-        return true
+    const response = await fetch(`${import.meta.env.BASE_URL}__slidev/auth`, { cache: 'no-store' }).catch(() => null)
+    if (response?.status === 204)
+      return true
+    return {
+      name: 'login',
+      query: { next: to.path },
+      replace: true,
     }
-    if (to.params.no)
-      return { path: `/${to.params.no}` }
-    return { path: '' }
+  }
+
+  if (configs.remote) {
+    routes.push({
+      name: 'login',
+      path: '/login',
+      component: () => import('../pages/login.vue'),
+    })
   }
 
   if (__SLIDEV_FEATURE_PRESENTER__) {

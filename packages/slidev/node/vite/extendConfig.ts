@@ -175,12 +175,12 @@ export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
             strict: true,
             allow: uniq([
               options.userWorkspaceRoot,
+              options.userRoot,
               options.clientRoot,
               // Special case for PNPM global installation
               isInstalledGlobally.value
                 ? slash(options.cliRoot).replace(/\/\.pnpm\/.*$/gi, '')
                 : options.cliRoot,
-              ...options.roots,
             ]),
           },
         },

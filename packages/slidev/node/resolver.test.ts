@@ -105,6 +105,13 @@ describe('createResolver', () => {
     await getRoots('/user/project')
   })
 
+  it.each(['theme', 'addon'] as const)('limits local %s paths to the workspace', async (type) => {
+    const resolver = createResolver(type, {})
+    const entry = '/user/project/slides.md'
+    await expect(resolver('./local', entry)).resolves.toEqual(['./local', '/user/project/local'])
+    await expect(resolver('/outside/local', entry)).rejects.toThrow('workspace')
+  })
+
   it('resolves @slidev/ official prefixed theme', async () => {
     const resolver = createResolver('theme', {})
 
