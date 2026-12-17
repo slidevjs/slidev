@@ -29,6 +29,7 @@ export const slidevFiles = computed(() => [
   ...projects.values(),
 ].flatMap(p => Object.keys(p.data.markdownFiles)))
 export const activeEntry = ref<string | null>(null)
+export const scannedProjects = ref(false)
 export const activeProject = computed(() => activeEntry.value
   ? projects.get(activeEntry.value)
   : undefined)
@@ -67,26 +68,27 @@ export function useProjects() {
   watch(() => [
     ...projects.keys(),
     activeEntry.value,
+    scannedProjects.value,
   ], () => {
-    if (!activeEntry.value) {
+    // Entries load one at a time. Wait for the first scan before saving a default.
+    if (scannedProjects.value && !activeEntry.value) {
       const previous = extensionContext.value!.workspaceState.get('slidev:activeProject', null)
       if (previous && projects.has(previous)) {
         activeEntry.value = previous
         return
       }
-      const firstKind = findShallowestPath(
-        [
-          ...projects.keys(),
-        ].filter(path => basename(path) === 'slides.md'),
-      )
-      if (firstKind) {
-        activeEntry.value = firstKind
-        return
-      }
-      const secondKind = findShallowestPath(projects.keys())
-      if (secondKind) {
-        activeEntry.value = secondKind
-      }
+      const editor = window.activeTextEditor
+      const folder = editor && workspace.getWorkspaceFolder(editor.document.uri)
+      const entries = [
+        ...projects.keys(),
+      ]
+      const local = folder
+        ? entries.filter(entry => workspace.getWorkspaceFolder(Uri.file(entry))?.index === folder.index)
+        : []
+      const candidates = local.length ? local : entries
+      activeEntry.value = findShallowestPath(candidates.filter(path => basename(path) === 'slides.md'))
+        ?? findShallowestPath(candidates)
+        ?? null
     }
   }, { immediate: true })
 
@@ -107,7 +109,6 @@ export function useProjects() {
 }
 
 let scanningProjects = false
-export const scannedProjects = ref(false)
 export async function rescanProjects() {
   if (scanningProjects)
     return
