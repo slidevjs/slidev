@@ -18,7 +18,7 @@
     "demo:dev": "pnpm -C demo/starter run dev",
     "vscode:dev": "pnpm -C packages/vscode run dev",
     "play": "pnpm demo:dev",
-    "dev": "turbo run dev --filter=\"./packages/*\"",
+    "dev": "turbo run dev --filter=\"./packages/*\" --concurrency=32",
     "lint": "eslint . --cache",
     "lint:fix": "nr lint --fix",
     "typecheck": "vue-tsc --noEmit",
