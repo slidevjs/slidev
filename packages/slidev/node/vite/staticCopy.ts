@@ -1,6 +1,7 @@
 import type { ResolvedSlidevOptions, SlidevPluginOptions } from '@slidev/types'
 import { existsSync } from 'node:fs'
-import { join } from 'pathe'
+import fg from 'fast-glob'
+import { join, relative } from 'pathe'
 
 export async function createStaticCopyPlugin(
   { themeRoots, addonRoots }: ResolvedSlidevOptions,
@@ -16,8 +17,12 @@ export async function createStaticCopyPlugin(
   return viteStaticCopy({
     silent: true,
     targets: publicDirs.map(dir => ({
-      src: `${dir}/*`,
+      src: `${fg.escapePath(dir)}/**/*`,
       dest: 'theme',
+      rename: (_name, _ext, fullPath) => ({
+        stripBase: true,
+        name: relative(dir, fullPath),
+      }),
     })),
     ...pluginOptions.staticCopy,
   })
