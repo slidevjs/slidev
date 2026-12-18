@@ -6,6 +6,7 @@ import { provideLocal } from '@vueuse/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, createSSRApp, defineComponent, h, nextTick, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import { slides } from '#slidev/slides'
 import { injectionSlidevContext } from '../constants'
 import { configs } from '../env'
 import { useNav, useNavBase } from './useNav'
@@ -145,6 +146,66 @@ describe('useNavBase', () => {
 
     expect(() => useNav()).not.toThrow()
     expect(useNav().currentSlideNo.value).toBe(1)
+  })
+})
+
+describe('grid transitions', () => {
+  function gridRoute(no: number, gridCol: number, gridRow: number): SlideRoute {
+    return {
+      no,
+      meta: {
+        transition: 'slide-left',
+        slide: { gridCol, gridRow, frontmatter: {} },
+      },
+    } as unknown as SlideRoute
+  }
+
+  const gridSlides = [
+    gridRoute(1, 0, 0),
+    gridRoute(2, 0, 1),
+    gridRoute(3, 1, 0),
+  ]
+  const originalSlides = slides.value
+
+  beforeEach(() => {
+    slides.value = gridSlides
+  })
+
+  afterEach(() => {
+    slides.value = originalSlides
+  })
+
+  function navigate(from: number, to: number) {
+    const currentRoute = ref(gridSlides[from - 1])
+    const nav = useNavBase(
+      computed(() => currentRoute.value),
+      computed(() => ({ current: 0, clicksStart: 0, total: 0 }) as ClicksContext),
+      ref(0),
+      ref(false),
+      ref(false),
+    )
+    currentRoute.value = gridSlides[to - 1]
+    return nextTick().then(() => nav)
+  }
+
+  it('slides vertically between nested slides of a column', async () => {
+    const down = await navigate(1, 2)
+    expect(down.navDirection.value).toBe(1)
+    expect(down.currentTransition.value?.name).toBe('slide-up')
+
+    const up = await navigate(2, 1)
+    expect(up.navDirection.value).toBe(-1)
+    expect(up.currentTransition.value?.name).toBe('slide-down')
+  })
+
+  it('slides horizontally between columns', async () => {
+    const right = await navigate(2, 3)
+    expect(right.navDirection.value).toBe(1)
+    expect(right.currentTransition.value?.name).toBe('slide-left')
+
+    const left = await navigate(3, 1)
+    expect(left.navDirection.value).toBe(-1)
+    expect(left.currentTransition.value?.name).toBe('slide-right')
   })
 })
 

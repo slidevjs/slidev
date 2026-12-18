@@ -9,6 +9,14 @@ const transitionResolveMap: Record<string, string | undefined> = {
   'slide-down': 'slide-down | slide-up',
 }
 
+/** Axis of a navigation in the 2D grid of nested slides */
+export type NavAxis = 'horizontal' | 'vertical'
+
+const axisTransitions: Record<NavAxis, string> = {
+  horizontal: 'slide-left',
+  vertical: 'slide-up',
+}
+
 export function resolveTransition(transition?: string | TransitionGroupProps, isBackward = false): TransitionGroupProps | undefined {
   if (!transition)
     return undefined
@@ -39,12 +47,26 @@ export function resolveTransition(transition?: string | TransitionGroupProps, is
   }
 }
 
-export function getCurrentTransition(direction: number, currentRoute?: SlideRoute, prevRoute?: SlideRoute) {
+export function getCurrentTransition(
+  direction: number,
+  currentRoute?: SlideRoute,
+  prevRoute?: SlideRoute,
+  axis?: NavAxis,
+) {
   let transition = direction > 0
     ? prevRoute?.meta?.transition
     : currentRoute?.meta?.transition
   if (!transition)
     transition = configs.transition || undefined
+
+  // In a 2D grid, the `slide-*` transitions follow the axis of the movement
+  if (axis) {
+    const name = typeof transition === 'string'
+      ? transition
+      : transition?.name
+    if (name && name in transitionResolveMap)
+      transition = axisTransitions[axis]
+  }
 
   return resolveTransition(transition, direction < 0)
 }
