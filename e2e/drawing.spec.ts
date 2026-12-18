@@ -103,4 +103,98 @@ test.describe('Drawing mode', () => {
     await page.keyboard.press('d')
     await expect.poll(() => page.locator('html').evaluate(el => el.classList.contains('dark'))).toBe(!wasDark)
   })
+
+  test('does not toggle, pin, or move the drawing toolbar on Play view when used in Presenter mode', async ({ context }) => {
+    const playPage = await context.newPage()
+    const presenterPage = await context.newPage()
+
+    await playPage.goto('/1')
+    await waitForSlideReady(playPage)
+
+    await presenterPage.goto('/presenter/1')
+    await expect(presenterPage.locator('.grid-container')).toBeVisible()
+    await waitForSlideReady(presenterPage)
+
+    const playSvg = playPage.locator('#slide-content > svg')
+    const presenterSvg = presenterPage.locator('#slide-content > svg')
+    await expect(playSvg).toHaveClass(/pointer-events-none/)
+    await expect(playPage.getByTitle('Draw with stylus')).toHaveCount(0)
+
+    // Ensure canvas starts clean
+    await presenterPage.getByTitle('Show drawing toolbar').click()
+    await expect(presenterPage.getByTitle('Draw with stylus')).toBeVisible()
+    await expect(presenterSvg).toHaveClass(/touch-none/)
+
+    const deleteButton = presenterPage.getByTitle('Delete')
+    if (await presenterSvg.locator('path').count() > 0) {
+      await deleteButton.click()
+      await expect(presenterSvg.locator('path')).toHaveCount(0)
+    }
+
+    // Play view must ignore Presenter's localStorage change and keep drawing disabled
+    await expect.poll(() => playPage.evaluate(() => localStorage.getItem('slidev-drawing-enabled'))).toBe('true')
+    await expect(playPage.getByTitle('Draw with stylus')).toHaveCount(0)
+    await expect(playSvg).toHaveClass(/pointer-events-none/)
+    await expect(playSvg).not.toHaveClass(/touch-none/)
+
+    // Drawn strokes still sync live to Play view even while Play's toolbar stays closed
+    const svgBox = await presenterSvg.boundingBox()
+    expect(svgBox).not.toBeNull()
+    const startX = svgBox!.x + svgBox!.width * 0.3
+    const startY = svgBox!.y + svgBox!.height * 0.4
+    await presenterPage.mouse.move(startX, startY)
+    await presenterPage.mouse.down()
+    await presenterPage.mouse.move(startX + 120, startY + 60, { steps: 5 })
+    await presenterPage.mouse.up()
+
+    await expect(presenterSvg.locator('path')).toHaveCount(1)
+    await expect(playSvg.locator('path')).toHaveCount(1)
+
+    await deleteButton.click()
+    await expect(presenterSvg.locator('path')).toHaveCount(0)
+    await expect(playSvg.locator('path')).toHaveCount(0)
+
+    // Pinning and closing active drawing in Presenter must not pin the toolbar on Play view
+    await presenterPage.getByTitle('Pin drawing').click()
+    await expect.poll(() => playPage.evaluate(() => localStorage.getItem('slidev-drawing-pinned'))).toBe('true')
+    await presenterPage.getByTitle('Drawing pinned').click()
+    await expect(presenterPage.getByTitle('Draw with stylus')).toBeVisible()
+    await expect(playPage.getByTitle('Draw with stylus')).toHaveCount(0)
+    await presenterPage.getByTitle('Unpin drawing').click()
+    await expect(presenterPage.getByTitle('Draw with stylus')).toHaveCount(0)
+
+    // Dragging the toolbar in Presenter must not move Play's toolbar when Play also opens it
+    await presenterPage.getByTitle('Show drawing toolbar').click()
+    await expect(presenterPage.getByTitle('Draw with stylus')).toBeVisible()
+
+    const playNav = await revealNavControls(playPage)
+    await playNav.getByTitle('Show drawing toolbar').click()
+    const playToolbar = playPage.getByTitle('Draw with stylus').locator('..')
+    await expect(playToolbar).toBeVisible()
+    const initialPlayBox = await playToolbar.boundingBox()
+    expect(initialPlayBox).not.toBeNull()
+
+    const presenterToolbar = presenterPage.getByTitle('Draw with stylus').locator('..')
+    const presenterBox = await presenterToolbar.boundingBox()
+    expect(presenterBox).not.toBeNull()
+    await presenterPage.mouse.move(presenterBox!.x + 3, presenterBox!.y + 3)
+    await presenterPage.mouse.down()
+    await presenterPage.mouse.move(presenterBox!.x + 150, presenterBox!.y + 90, { steps: 5 })
+    await presenterPage.mouse.up()
+
+    await expect.poll(async () => {
+      const box = await presenterToolbar.boundingBox()
+      return box
+        ? Math.round(box.x - presenterBox!.x)
+        : 0
+    }).toBeGreaterThan(100)
+
+    const updatedPlayBox = await playToolbar.boundingBox()
+    expect(updatedPlayBox).not.toBeNull()
+    expect(Math.abs(updatedPlayBox!.x - initialPlayBox!.x)).toBeLessThanOrEqual(1)
+    expect(Math.abs(updatedPlayBox!.y - initialPlayBox!.y)).toBeLessThanOrEqual(1)
+
+    await playPage.close()
+    await presenterPage.close()
+  })
 })
