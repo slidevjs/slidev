@@ -89,6 +89,10 @@ In the navigation bar, four directional buttons (<carbon-arrow-left class="inlin
 
 Custom shortcuts can call `goLeft()`, `goRight()`, `goUp()`, and `goDown()` via [Configure Shortcuts](/custom/config-shortcuts).
 
+## Transitions {#transitions}
+
+In a 2D grid, the `slide-*` transitions follow the direction of the movement, as in Reveal.js: moving between columns slides horizontally, moving between nested slides in a column slides vertically. When a move changes both the column and the row (for example, jumping to a slide through a link), the horizontal transition is used. Other transitions, such as `fade` or custom ones, are not changed.
+
 ## Overview Views {#overview-views}
 
 ### Quick Overview (<kbd>o</kbd>)
