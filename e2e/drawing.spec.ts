@@ -51,6 +51,57 @@ test.describe('Drawing mode', () => {
     await expect(page.getByTitle('Draw with stylus')).toHaveCount(0)
   })
 
+  test('keeps drawing shortcuts inactive while the quick overview is open', async ({ page }) => {
+    await page.goto('/1')
+    await waitForSlideReady(page)
+
+    const nav = await revealNavControls(page)
+    await nav.getByTitle('Show drawing toolbar').click()
+    const svg = page.locator('#slide-content > svg.touch-none')
+    await expect(svg).toBeVisible()
+    const paths = svg.locator('path')
+    if (await paths.count() > 0)
+      await page.getByTitle('Delete').click()
+    await expect(paths).toHaveCount(0)
+
+    const box = await svg.boundingBox()
+    expect(box).not.toBeNull()
+    const x = box!.x + box!.width * 0.3
+    const y = box!.y + box!.height * 0.4
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + 120, y + 60, { steps: 5 })
+    await page.mouse.up()
+    await expect(paths).toHaveCount(1)
+
+    const overview = page.locator('.quick-overview-container')
+    await (await revealNavControls(page)).getByTitle('Show slide overview').click()
+    await expect(overview).toBeVisible()
+    await page.mouse.move(20, 20)
+    await page.keyboard.press('c')
+    await page.keyboard.press('Control+z')
+    await expect(paths).toHaveCount(1)
+
+    await page.keyboard.press('Escape')
+    await expect(overview).toBeHidden()
+    await expect(page.getByTitle('Draw with stylus')).toBeVisible()
+
+    await page.keyboard.press('c')
+    await expect(paths).toHaveCount(0)
+
+    await (await revealNavControls(page)).getByTitle('Show slide overview').click()
+    await expect(overview).toBeVisible()
+    await page.mouse.move(20, 20)
+    await page.keyboard.press('2')
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL('/2')
+    await expect(overview).toBeHidden()
+    await expect(page.getByTitle('Draw with stylus')).toBeVisible()
+
+    await page.keyboard.press('Escape')
+    await expect(page.getByTitle('Draw with stylus')).toHaveCount(0)
+  })
+
   test('blocks drawing input, pointer capture, and drawing shortcuts in embedded mode even when localStorage has drawing enabled', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('slidev-drawing-enabled', 'true')

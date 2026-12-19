@@ -48,6 +48,7 @@ async function setup(options: SetupOptions = {}) {
   if (initialBrush)
     store.set('slidev-drawing-brush', JSON.stringify(initialBrush))
 
+  const keydownCaptureListeners: Array<(e: ReturnType<typeof createKeydownEvent>) => void> = []
   const keydownListeners: Array<(e: ReturnType<typeof createKeydownEvent>) => void> = []
   const localStorageMock = {
     getItem: vi.fn((key: string) => store.get(key) ?? null),
@@ -61,9 +62,9 @@ async function setup(options: SetupOptions = {}) {
 
   const windowMock = {
     localStorage: localStorageMock,
-    addEventListener: vi.fn((type: string, fn: any) => {
+    addEventListener: vi.fn((type: string, fn: any, capture = false) => {
       if (type === 'keydown')
-        keydownListeners.push(fn)
+        (capture ? keydownCaptureListeners : keydownListeners).push(fn)
     }),
     removeEventListener: vi.fn(),
   }
@@ -206,6 +207,7 @@ async function setup(options: SetupOptions = {}) {
     isInputting: isInputtingRef,
     magicKeys,
     showGotoDialog: ref(false),
+    showInfoDialog: ref(false),
     showOverview: ref(false),
     toggleOverview: vi.fn(),
   }
@@ -277,6 +279,8 @@ async function setup(options: SetupOptions = {}) {
     isEmbedded: isEmbeddedRef,
     isPrintMode: isPrintModeRef,
     magicKeys,
+    showInfoDialog: stateMock.showInfoDialog,
+    showOverview: stateMock.showOverview,
     clearSpy,
     loadSpy,
     drauuMock,
@@ -291,8 +295,13 @@ async function setup(options: SetupOptions = {}) {
     emitPatch(state: Record<number, string | undefined>) {
       patchListeners.forEach(fn => fn(state))
     },
-    dispatchKeydown(code: string) {
-      const event = createKeydownEvent(code)
+    dispatchKeydown(code: string, modifiers: { ctrlKey?: boolean, shiftKey?: boolean } = {}, beforeBubble?: () => void) {
+      const event = {
+        ...createKeydownEvent(code),
+        ...modifiers,
+      }
+      keydownCaptureListeners.forEach(fn => fn(event))
+      beforeBubble?.()
       keydownListeners.forEach(fn => fn(event))
       return event
     },
@@ -419,6 +428,50 @@ describe('useDrawings permissions', () => {
     scope.stop()
   })
 
+  it('leaves drawing shortcuts alone while overview or info is open', async () => {
+    const { drawings, clearSpy, drauuMock, dispatchKeydown, showOverview, showInfoDialog, scope } = await setup({
+      initialDrawingEnabled: true,
+    })
+
+    await Promise.resolve()
+    clearSpy.mockClear()
+
+    for (const modal of [showOverview, showInfoDialog]) {
+      modal.value = true
+      for (const event of [
+        dispatchKeydown('Digit2'),
+        dispatchKeydown('KeyC'),
+        dispatchKeydown('KeyR'),
+        dispatchKeydown('KeyZ', { ctrlKey: true }),
+        dispatchKeydown('KeyZ', { ctrlKey: true, shiftKey: true }),
+        dispatchKeydown('Escape'),
+      ]) {
+        expect(event.preventDefault).not.toHaveBeenCalled()
+        expect(event.stopPropagation).not.toHaveBeenCalled()
+      }
+      expect(drawings.brush.value.color).toBe(drawings.brushColors[0])
+      expect(drawings.drawingMode.value).toBe('stylus')
+      expect(drawings.drawingEnabled.value).toBe(true)
+      expect(clearSpy).not.toHaveBeenCalled()
+      expect(drauuMock.undo).not.toHaveBeenCalled()
+      expect(drauuMock.redo).not.toHaveBeenCalled()
+      modal.value = false
+    }
+
+    // The client shortcut may close the overview before the drawing listener sees Escape.
+    showOverview.value = true
+    const escapeEvent = dispatchKeydown('Escape', {}, () => showOverview.value = false)
+    expect(escapeEvent.preventDefault).not.toHaveBeenCalled()
+    expect(drawings.drawingEnabled.value).toBe(true)
+
+    expect(dispatchKeydown('Digit2').preventDefault).toHaveBeenCalled()
+    expect(drawings.brush.value.color).toBe(drawings.brushColors[1])
+    expect(dispatchKeydown('KeyC').preventDefault).toHaveBeenCalled()
+    expect(clearSpy).toHaveBeenCalledTimes(1)
+
+    scope.stop()
+  })
+
   it('keeps pointer-events-none on DrawingLayer when drawing is disallowed even if drawingEnabled is true', async () => {
     const { DrawingLayer, isPresenter, scope } = await setup({
       featureDrawings: true,
@@ -444,7 +497,7 @@ describe('useDrawings permissions', () => {
   })
 
   it('keeps normal slide shortcuts active and makes toggleDrawing a no-op when drawing is disallowed', async () => {
-    const { drawings, setupShortcuts, getShortcutContext, magicKeys, isPresenter, scope } = await setup({
+    const { drawings, setupShortcuts, getShortcutContext, magicKeys, isPresenter, showOverview, scope } = await setup({
       featureDrawings: true,
       presenterOnly: true,
       isPresenter: false,
@@ -474,6 +527,11 @@ describe('useDrawings permissions', () => {
     expect(getKeyRef('toggle_dark').value).toBe(false)
     expect(getKeyRef('toggle_overview').value).toBe(false)
     expect(getKeyRef('goto').value).toBe(false)
+    expect(getKeyRef('hide_overview').value).toBe(false)
+
+    showOverview.value = true
+    expect(getKeyRef('hide_overview').value).toBe(true)
+    showOverview.value = false
     expect(getKeyRef('hide_overview').value).toBe(false)
 
     getShortcutContext().toggleDrawing()
