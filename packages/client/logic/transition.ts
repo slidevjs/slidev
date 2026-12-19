@@ -65,7 +65,7 @@ export function getCurrentTransition(
       ? transition
       : transition?.name
     if (name && name in transitionResolveMap)
-      transition = axisTransitions[axis]
+      transition = typeof transition === 'string' ? axisTransitions[axis] : { ...transition, name: axisTransitions[axis] }
   }
 
   return resolveTransition(transition, direction < 0)
