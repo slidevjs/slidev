@@ -1,5 +1,6 @@
+import { showOverview } from '@slidev/client/state/index.ts'
 import { defineShortcutsSetup } from '@slidev/types'
-import { and, not } from '@vueuse/math'
+import { and, not, or } from '@vueuse/math'
 import { useDrawings } from '../client/useDrawings'
 
 const BLOCKED_WHILE_DRAWING = new Set([
@@ -17,7 +18,9 @@ export default defineShortcutsSetup((_nav, base) => {
     if (shortcut.name && BLOCKED_WHILE_DRAWING.has(shortcut.name) && typeof shortcut.key !== 'string') {
       return {
         ...shortcut,
-        key: and(shortcut.key, notDrawing),
+        key: and(shortcut.key, shortcut.name === 'hide_overview'
+          ? or(notDrawing, showOverview)
+          : notDrawing),
       }
     }
     return shortcut
