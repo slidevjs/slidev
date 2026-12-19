@@ -335,6 +335,20 @@ curl -T slides.tar.gz -H "X-Spa: 1" "https://deed.page/v1/sites?slug=my-slides"
 
 The `X-Spa: 1` header serves `index.html` for unknown paths, so links to individual slides such as `/2` or `/presenter/1` keep working. The response contains the live `https://my-slides.deed.page/` URL and a token; send the token as `Authorization: Bearer <token>` to publish updates to the same slug. See the [deed.page docs](https://deed.page/docs) for limits and larger uploads.
 
+### BrewPage {#brewpage}
+
+[BrewPage](https://brewpage.app) hosts temporary copies of a static site without an account, which suits sharing a deck for a talk or a review. Build your slides with hash routing, zip the `dist` folder and upload it:
+
+```bash
+npx slidev build --router-mode hash
+(cd dist && zip -qr ../slides.zip .)
+curl -F "archive=@slides.zip" "https://brewpage.app/api/sites?ttl=7"
+```
+
+Hash routing is needed because BrewPage has no fallback to `index.html`: links such as `/#/2` work, `/2` does not. `ttl` is the number of days the deck stays up. The response contains the live `link` and an `ownerToken`, which you need to update or delete the deck.
+
+One upload can hold up to 200 files and 20 MB, with 5 MB per file. A deck that uses both Mermaid and LaTeX can go over 200 files, and the Monaco editor's TypeScript worker is larger than 5 MB, so it is left out of the upload. BrewPage also shows a small tab and a promo card that viewers can close. See the [BrewPage API docs](https://brewpage.app/api) for the details.
+
 ### Host on Docker {#docker}
 
 If you need a rapid way to run a presentation with containers, you can use the prebuilt [docker image](https://hub.docker.com/r/tangramor/slidev) maintained by [tangramor](https://github.com/tangramor), or build your own.
