@@ -341,6 +341,7 @@ The `X-Spa: 1` header serves `index.html` for unknown paths, so links to individ
 
 ```bash
 npx slidev build --router-mode hash
+rm -f slides.zip
 (cd dist && zip -qr ../slides.zip .)
 curl -F "archive=@slides.zip" "https://brewpage.app/api/sites?ttl=7"
 ```
