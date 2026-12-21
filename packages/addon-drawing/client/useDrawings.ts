@@ -4,7 +4,7 @@ import { isDrawing } from '@slidev/client/state/drawings.ts'
 import { isInputting, showInfoDialog, showOverview } from '@slidev/client/state/index.ts'
 import { createSharedComposable, useLocalStorage } from '@vueuse/core'
 import { createDrauu } from 'drauu'
-import { computed, markRaw, nextTick, reactive, ref, watch } from 'vue'
+import { computed, markRaw, nextTick, onScopeDispose, reactive, ref, watch } from 'vue'
 import { drawingState, onPatchDrawingState, patchDrawingState } from './state'
 
 export const useDrawings = createSharedComposable(() => {
@@ -157,14 +157,27 @@ export const useDrawings = createSharedComposable(() => {
 
   // Overview shortcuts can close the overview synchronously before this listener runs.
   const modalKeydowns = new WeakSet<KeyboardEvent>()
-  window.addEventListener('keydown', (e) => {
+  function onKeydownCapture(e: KeyboardEvent) {
     if (showOverview.value || showInfoDialog.value)
       modalKeydowns.add(e)
-  }, true)
+  }
+  window.addEventListener('keydown', onKeydownCapture, true)
+  onScopeDispose(() => {
+    window.removeEventListener('keydown', onKeydownCapture, true)
+  })
 
   window.addEventListener('keydown', (e) => {
-    if (modalKeydowns.delete(e) || !drawingAllowed.value || !drawingEnabled.value || !drauu.mounted || isInputting.value)
+    if (
+      modalKeydowns.delete(e)
+      || showOverview.value
+      || showInfoDialog.value
+      || !drawingAllowed.value
+      || !drawingEnabled.value
+      || !drauu.mounted
+      || isInputting.value
+    ) {
       return
+    }
 
     const noModifier = !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey
     let handled = true
