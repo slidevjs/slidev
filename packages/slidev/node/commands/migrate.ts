@@ -26,12 +26,6 @@ const RE_SLIDEV_MCP = /\bslidev\s+mcp\b/
 const RE_MCP_FLAG = /--mcp\b/
 const RE_INSPECT_FLAG = /--inspect\b/
 
-const JSX_GLOBS = [
-  'components/**/*.{jsx,tsx}',
-  'layouts/**/*.{jsx,tsx}',
-  'setup/**/*.{jsx,tsx}',
-]
-
 const ICON_SCAN_GLOBS = [
   'components/**/*.{vue,ts,tsx,js,jsx,html}',
   'layouts/**/*.{vue,ts,tsx,js,jsx,html}',
@@ -225,15 +219,8 @@ export async function scanMigration(
       else if (RE_SLIDEV_EXPORT.test(rawCmd) && !RE_FORMAT_HTML.test(rawCmd)) {
         addReason('@slidev/export', `package.json script "${name}"`)
       }
-      if (RE_SLIDEV_MCP.test(rawCmd)) {
-        addReason('@modelcontextprotocol/server', `package.json script "${name}"`)
-        addReason('zod', `package.json script "${name}"`)
-      }
-      if (RE_MCP_FLAG.test(rawCmd)) {
-        addReason('@modelcontextprotocol/node', `package.json script "${name}"`)
-        addReason('@modelcontextprotocol/server', `package.json script "${name}"`)
-        addReason('zod', `package.json script "${name}"`)
-      }
+      if (RE_SLIDEV_MCP.test(rawCmd) || RE_MCP_FLAG.test(rawCmd))
+        addReason('@slidev/mcp', `package.json script "${name}"`)
       if (RE_INSPECT_FLAG.test(rawCmd)) {
         advisoriesByPkg.set(
           '--inspect',
@@ -243,17 +230,10 @@ export async function scanMigration(
     }
   }
 
-  // 3. Scan local components / layouts / setup for JSX/TSX and Phosphor icons
+  // 3. Scan local components / layouts / UnoCSS config for Phosphor icons
+  // (JSX/TSX files and `<script lang="jsx|tsx">` are detected via `detectBuiltinAddons` above.)
   const scanRoots = [...entryRoots]
   for (const root of scanRoots) {
-    const jsxFiles = await fg(JSX_GLOBS, {
-      cwd: root,
-      ignore: ['**/node_modules/**', '**/dist/**'],
-      suppressErrors: true,
-    })
-    for (const file of jsxFiles)
-      addReason('@vitejs/plugin-vue-jsx', `JSX/TSX file (${relative(projectRoot, resolve(root, file)) || file})`)
-
     const iconCandidateFiles = await fg(ICON_SCAN_GLOBS, {
       cwd: root,
       ignore: ['**/node_modules/**', '**/dist/**'],

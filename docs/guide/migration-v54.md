@@ -46,6 +46,7 @@ Heavy official addons are now **optional peer dependencies** of `@slidev/cli`. S
 | Comark / MDC Syntax   | `@slidev/addon-comark`        | `comark: true` or `mdc: true` in headmatter                                                                                   | `comark: false` (default)      |
 | Anime.js Animations   | `@slidev/addon-anime`         | `v-anime` directive or `@slidev/addon-anime` imports _(recommended)_                                                          | —                              |
 | Legacy VueUse Motion  | `@slidev/addon-vueuse-motion` | `v-motion` directive _(soft-deprecated compatibility addon)_                                                                  | —                              |
+| Vue JSX / TSX         | `@slidev/addon-vue-jsx`       | `<script lang="jsx">` / `<script lang="tsx">`, or `.jsx`/`.tsx` files in `components/`, `layouts/`, or `setup/`               | —                              |
 
 Install only the addons your deck uses, for example:
 
@@ -74,25 +75,15 @@ Older Slidev starter templates included `comark: true` in headmatter by default.
 
 See <LinkInline link="guide/exporting" /> for details.
 
-## CLI & Vite Plugins {#cli-vite-plugins}
+## MCP Server (`@slidev/mcp`) {#cli-vite-plugins}
 
-Power-user CLI and Vite integrations are now optional peer dependencies loaded lazily on demand:
+The Slidev MCP server (`/__mcp` dev server endpoint and `slidev mcp` stdio CLI) is now an optional peer dependency loaded lazily on demand:
 
-- **MCP Server (`/__mcp` or `slidev mcp`)**:
+```bash
+pnpm add -D @slidev/mcp
+```
 
-  ```bash
-  # Dev server HTTP endpoint (/__mcp) and stdio
-  pnpm add -D @modelcontextprotocol/node @modelcontextprotocol/server zod
-
-  # Stdio-only (`slidev mcp`)
-  pnpm add -D @modelcontextprotocol/server zod
-  ```
-
-- **Vue JSX / TSX Components (`.jsx` / `.tsx`)**:
-
-  ```bash
-  pnpm add -D @vitejs/plugin-vue-jsx
-  ```
+See <LinkInline link="features/mcp" /> for details.
 
 ## Removed: `--inspect` / `vite-plugin-inspect` {#inspect}
 

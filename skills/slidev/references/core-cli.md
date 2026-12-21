@@ -120,7 +120,7 @@ Formats the slides markdown file.
 slidev mcp [entry]
 ```
 
-Starts an MCP (Model Context Protocol) server over stdio for AI agents to inspect and edit the slides (requires optional `@modelcontextprotocol/server` and `zod`; dev server HTTP endpoint `http://localhost:<port>/__mcp` also requires `@modelcontextprotocol/node`). See [tool-mcp](tool-mcp.md).
+Starts an MCP (Model Context Protocol) server over stdio for AI agents to inspect and edit the slides (requires the optional `@slidev/mcp` package, also used by the dev server HTTP endpoint `http://localhost:<port>/__mcp`). See [tool-mcp](tool-mcp.md).
 
 ## Migrate (v54 Optional Packages)
 
@@ -128,7 +128,7 @@ Starts an MCP (Model Context Protocol) server over stdio for AI agents to inspec
 slidev migrate [entry..]
 ```
 
-Scans slide entries (including `src:` imports), `package.json` scripts, and local `components/` / `layouts/` / `setup/` to detect and install missing v54 optional packages (`@slidev/addon-*`, `@slidev/export`, `pptxgenjs`, MCP deps, `@vitejs/plugin-vue-jsx`, `@iconify-json/ph`). See [tool-builtin-addons](tool-builtin-addons.md).
+Scans slide entries (including `src:` imports), `package.json` scripts, and local `components/` / `layouts/` / `setup/` to detect and install missing v54 optional packages (`@slidev/addon-*`, `@slidev/export`, `@slidev/mcp`, `pptxgenjs`, `@iconify-json/ph`). See [tool-builtin-addons](tool-builtin-addons.md).
 
 Options:
 | Option | Default | Description |

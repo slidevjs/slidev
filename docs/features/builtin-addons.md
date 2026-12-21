@@ -24,7 +24,7 @@ description: |
 
 Slidev organizes its core integrations as official built-in addons. Each addon activates automatically only when your deck uses it, keeping startup time and production bundles lean when features are unused.
 
-To keep `@slidev/cli` fast and lightweight to install, heavyweight and optional official addons (`monaco`, `mermaid`, `katex`, `typst`, `twoslash`, `vueuse-motion`, `anime`, `comark`) are **optional peer dependencies** rather than bundled by default. When your deck uses one that isn't installed yet, Slidev prompts you to install it automatically. Upgrading from v53? See <LinkInline link="guide/migration-v54" /> or run `slidev migrate`.
+To keep `@slidev/cli` fast and lightweight to install, heavyweight and optional official addons (`monaco`, `mermaid`, `katex`, `typst`, `twoslash`, `vueuse-motion`, `anime`, `comark`, `vue-jsx`) are **optional peer dependencies** rather than bundled by default. When your deck uses one that isn't installed yet, Slidev prompts you to install it automatically. Upgrading from v53? See <LinkInline link="guide/migration-v54" /> or run `slidev migrate`.
 
 ## Auto-Detected Addons {#auto-detected}
 
@@ -53,6 +53,7 @@ These addons are optional peer dependencies of `@slidev/cli`. Slidev detects the
 | `@slidev/addon-twoslash`      | `twoslash`      | `full-demo`            | `twoslash` code/snippet blocks or `twoslash` headmatter                                                                                 | `twoslash: false`              |
 | `@slidev/addon-vueuse-motion` | `vueuse-motion` | `full-demo`            | `v-motion` directive in slides _(soft-deprecated; use `@slidev/addon-anime` for new decks)_                                             | —                              |
 | `@slidev/addon-comark`        | `comark`        | —                      | `comark: true` or `mdc: true` in headmatter                                                                                             | `comark: false` (default)      |
+| `@slidev/addon-vue-jsx`       | `vue-jsx`       | —                      | `<script lang="jsx">` / `<script lang="tsx">` in slides, or `.jsx`/`.tsx` files in `components/`, `layouts/`, or `setup/`               | —                              |
 
 You can also list any built-in addon explicitly in `addons` (by short ID or full package name) to force activation:
 
@@ -77,9 +78,9 @@ When scaffolding a new project with `create-slidev`:
 
 Heavyweight official addons and power-user CLI/Vite features are declared as optional peer dependencies so projects that do not use them never download those packages:
 
-- **Official addons**: `@slidev/addon-monaco`, `@slidev/addon-mermaid`, `@slidev/addon-katex`, `@slidev/addon-typst`, `@slidev/addon-twoslash`, `@slidev/addon-vueuse-motion`, `@slidev/addon-anime`, `@slidev/addon-comark`
+- **Official addons**: `@slidev/addon-monaco`, `@slidev/addon-mermaid`, `@slidev/addon-katex`, `@slidev/addon-typst`, `@slidev/addon-twoslash`, `@slidev/addon-vueuse-motion`, `@slidev/addon-anime`, `@slidev/addon-comark`, `@slidev/addon-vue-jsx`
 - **Exporting**: `@slidev/export` (for CLI PDF/PPTX/PNG/Markdown export and `download` / `ogImage: auto` builds; standalone HTML export works without it) and `pptxgenjs` (for Browser Exporter PPTX)
-- **CLI / Vite tools**: `@modelcontextprotocol/node`, `@modelcontextprotocol/server`, and `zod` (for <LinkInline link="features/mcp" />), `@vitejs/plugin-vue-jsx` (for `.jsx`/`.tsx` Vue components), and `vite-plugin-pwa` (for <LinkInline link="features/pwa" />)
+- **CLI / Vite tools**: `@slidev/mcp` (for <LinkInline link="features/mcp" />) and `vite-plugin-pwa` (for <LinkInline link="features/pwa" />)
 
 When a required optional dependency is missing:
 

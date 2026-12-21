@@ -131,7 +131,7 @@ Start an MCP (Model Context Protocol) server over stdio for AI agents to inspect
 
 ## `slidev migrate [entry..]` {#migrate}
 
-Scan slide decks, `package.json` scripts, and local components/layouts to detect and install optional v54 packages (`@slidev/addon-*`, `@slidev/export`, `pptxgenjs`, MCP packages, `@vitejs/plugin-vue-jsx`, `@iconify-json/ph`). See <LinkInline link="guide/migration-v54" />.
+Scan slide decks, `package.json` scripts, and local components/layouts to detect and install optional v54 packages (`@slidev/addon-*`, `@slidev/export`, `@slidev/mcp`, `pptxgenjs`, `@iconify-json/ph`). See <LinkInline link="guide/migration-v54" />.
 
 - `[entry..]` (`string`, default: `slides.md`): one or more markdown entry files to scan.
 

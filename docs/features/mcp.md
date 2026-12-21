@@ -15,29 +15,29 @@ Slidev ships a built-in [MCP (Model Context Protocol)](https://modelcontextproto
 
 ## Installation
 
-The MCP runtime packages are optional peer dependencies so decks that don't use MCP stay lightweight. Install them in your project (or let Slidev prompt you on first use):
+`@slidev/mcp` is an optional peer dependency so decks that don't use MCP stay lightweight. Install it in your project (or let Slidev prompt you on first use):
 
 ::: code-group
 
 ```bash [pnpm]
-$ pnpm add -D @modelcontextprotocol/node @modelcontextprotocol/server zod
+$ pnpm add -D @slidev/mcp
 ```
 
 ```bash [npm]
-$ npm i -D @modelcontextprotocol/node @modelcontextprotocol/server zod
+$ npm i -D @slidev/mcp
 ```
 
 ```bash [yarn]
-$ yarn add -D @modelcontextprotocol/node @modelcontextprotocol/server zod
+$ yarn add -D @slidev/mcp
 ```
 
 ```bash [bun]
-$ bun add -D @modelcontextprotocol/node @modelcontextprotocol/server zod
+$ bun add -D @slidev/mcp
 ```
 
 :::
 
-> For stdio-only usage (`slidev mcp`), `@modelcontextprotocol/server` and `zod` are sufficient (`@modelcontextprotocol/node` is only needed for the dev server HTTP endpoint `/__mcp`). See <LinkInline link="features/builtin-addons#optional-dependencies" /> for how Slidev prompts to install missing optional dependencies.
+See <LinkInline link="features/builtin-addons#optional-dependencies" /> for how Slidev prompts to install missing optional dependencies.
 
 ## Via the Dev Server
 
@@ -117,3 +117,7 @@ For example:
 | `slidev-goto-slide`   | Navigate the live presentation to a slide (dev server only)                                        |
 
 Slides are addressed by their rendered 1-based number, matching the slide numbers shown in the presentation.
+
+## Programmatic Usage (`@slidev/mcp`) {#programmatic}
+
+The MCP server is published as a standalone package, [`@slidev/mcp`](https://www.npmjs.com/package/@slidev/mcp). It exports `createSlidevMcpServer`, `startMcpStdioServer`, `handleMcpHttpRequest`, and the slide mutation helpers (`resolveSlide`, `applySlidePatch`, `insertSlide`, `removeSlide`, `moveSlide`) for embedding Slidev's MCP tools in custom servers or Node scripts.

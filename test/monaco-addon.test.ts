@@ -1,8 +1,9 @@
 import type { PluginOption } from 'vite'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { plantUmlTransformer } from '@slidev/addon-plantuml'
 import { join } from 'pathe'
+import { createServer } from 'vite'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 function collectPluginNames(plugins: PluginOption[]): string[] {
@@ -212,5 +213,93 @@ describe('auto-detected built-in addons integration', () => {
     const comark = await resolveDeck('---\ntheme: none\ncomark: true\n---\n\n[red]{style="color:red"}\n')
     expect(comark.options.builtinAddons).toEqual(['drawing', 'recording', 'comark'])
     expect(comark.options.addonRoots.some(r => r.endsWith('addon-comark'))).toBe(true)
+  })
+
+  it('auto-activates @slidev/addon-vue-jsx and compiles .tsx components and .vue <script setup lang="tsx"> through ViteSlidevPlugin', async () => {
+    const plain = await resolveDeck('---\ntheme: none\n---\n\n# Plain Slide\n')
+    expect(plain.options.builtinAddons).toEqual(['drawing', 'recording'])
+    expect(plain.options.addonRoots.some(r => r.endsWith('addon-vue-jsx'))).toBe(false)
+    expect(plain.pluginNames).not.toContain('vite:vue-jsx')
+
+    vi.resetModules()
+    const { resolveOptions, ViteSlidevPlugin } = await import('../packages/slidev/node/index')
+    const dir = await mkdtemp(join(tmpdir(), 'slidev-vue-jsx-integration-'))
+    tempDirs.push(dir)
+    await mkdir(join(dir, 'components'), { recursive: true })
+    await writeFile(join(dir, 'components/Badge.tsx'), `
+import { defineComponent } from 'vue'
+export default defineComponent({
+  setup() {
+    return () => <span class="slidev-tsx-badge">Hello TSX</span>
+  },
+})
+`)
+    await writeFile(join(dir, 'components/Card.vue'), `
+<script setup lang="tsx">
+const Inner = () => <strong class="slidev-sfc-tsx">Hello SFC TSX</strong>
+</script>
+
+<template>
+  <Inner />
+</template>
+`)
+    const entry = join(dir, 'slides.md')
+    await writeFile(entry, `---
+theme: none
+---
+
+<script setup lang="tsx">
+const InlineTag = () => <i class="slidev-md-tsx">Hello MD TSX</i>
+</script>
+
+# JSX Slide
+
+<Badge />
+<Card />
+<InlineTag />
+`)
+
+    const options = await resolveOptions({ entry }, 'dev')
+    expect(options.builtinAddons).toContain('vue-jsx')
+    expect(options.addonRoots.some(r => r.endsWith('addon-vue-jsx'))).toBe(true)
+
+    const plugins = await ViteSlidevPlugin(options)
+    expect(collectPluginNames(plugins)).toContain('vite:vue-jsx')
+
+    const server = await createServer({
+      root: dir,
+      logLevel: 'silent',
+      server: { middlewareMode: true },
+      optimizeDeps: { noDiscovery: true },
+      plugins,
+    })
+    try {
+      const tsxResult = await server.transformRequest('/components/Badge.tsx')
+      expect(tsxResult?.code).toContain('slidev-tsx-badge')
+      expect(tsxResult?.code).toContain('_createVNode')
+      expect(tsxResult?.code).not.toContain('<span')
+
+      const sfcMain = await server.transformRequest('/components/Card.vue')
+      expect(sfcMain?.code).toContain('Card.vue?vue&type=script&setup=true&lang.tsx')
+
+      const sfcResult = await server.transformRequest('/components/Card.vue?vue&type=script&setup=true&lang.tsx')
+      expect(sfcResult?.code).toContain('slidev-sfc-tsx')
+      expect(sfcResult?.code).toContain('_createVNode')
+      expect(sfcResult?.code).not.toContain('<strong')
+
+      const slideId = join(dir, 'slides.md__slidev_1.md')
+      const slideResult = await server.transformRequest(slideId)
+      expect(slideResult?.code).toContain('/components/Badge.tsx')
+      expect(slideResult?.code).toContain('/components/Card.vue')
+      expect(slideResult?.code).toContain('type=script&setup=true&lang.tsx')
+
+      const slideScriptResult = await server.transformRequest(`${slideId}?vue&type=script&setup=true&lang.tsx`)
+      expect(slideScriptResult?.code).toContain('slidev-md-tsx')
+      expect(slideScriptResult?.code).toContain('_createVNode')
+      expect(slideScriptResult?.code).not.toContain('<i')
+    }
+    finally {
+      await server.close()
+    }
   })
 })

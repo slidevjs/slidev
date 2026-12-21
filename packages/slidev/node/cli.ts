@@ -615,11 +615,24 @@ cli.command(
     .strict()
     .help(),
   async ({ entry }) => {
-    const [{ startMcpStdioServer }, { resolveEntry }] = await Promise.all([
-      import('./mcp/stdio'),
-      import('./resolver'),
-    ])
-    await startMcpStdioServer(await resolveEntry(entry))
+    const { ensureOptionalDependency, getRoots, resolveEntry } = await import('./resolver')
+    const resolvedEntry = await resolveEntry(entry)
+    const { userRoot, userProjectRoot } = await getRoots(resolvedEntry)
+    const { startMcpStdioServer } = await ensureOptionalDependency<typeof import('@slidev/mcp')>(
+      '@slidev/mcp',
+      'Slidev MCP server',
+      {
+        cwd: userProjectRoot ?? userRoot,
+        // In stdio mode stdout carries JSON-RPC frames, so only prompt when both stdin and stdout are TTYs.
+        isTTY: Boolean(process.stdin.isTTY && process.stdout.isTTY),
+      },
+    )
+    await startMcpStdioServer({
+      entry: resolvedEntry,
+      userRoot,
+      userProjectRoot,
+      version,
+    })
   },
 )
 

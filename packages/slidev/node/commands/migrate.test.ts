@@ -113,12 +113,10 @@ describe('slidev migrate', () => {
 
     expect(result.missing.map(f => f.packageName)).toEqual([
       '@iconify-json/ph',
-      '@modelcontextprotocol/node',
-      '@modelcontextprotocol/server',
+      '@slidev/addon-vue-jsx',
       '@slidev/export',
-      '@vitejs/plugin-vue-jsx',
+      '@slidev/mcp',
       'pptxgenjs',
-      'zod',
     ])
     expect(result.advisories).toEqual([
       expect.objectContaining({

@@ -680,9 +680,6 @@ importers:
       '@antfu/utils':
         specifier: catalog:frontend
         version: 9.3.0
-      '@modelcontextprotocol/client':
-        specifier: catalog:prod
-        version: 2.5.0
       '@playwright/test':
         specifier: catalog:dev
         version: 1.66.0
@@ -692,9 +689,15 @@ importers:
       '@slidev/addon-comark':
         specifier: workspace:*
         version: link:packages/addon-comark
+      '@slidev/addon-vue-jsx':
+        specifier: workspace:*
+        version: link:packages/addon-vue-jsx
       '@slidev/cli':
         specifier: workspace:*
         version: link:packages/slidev
+      '@slidev/mcp':
+        specifier: workspace:*
+        version: link:packages/mcp
       '@slidev/parser':
         specifier: workspace:*
         version: link:packages/parser
@@ -1313,6 +1316,28 @@ importers:
         specifier: catalog:prod
         version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1)
 
+  packages/addon-vue-jsx:
+    dependencies:
+      '@slidev/types':
+        specifier: workspace:*
+        version: link:../types
+      '@vitejs/plugin-vue-jsx':
+        specifier: catalog:prod
+        version: 5.1.7(supports-color@5.5.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
+    devDependencies:
+      '@vitejs/plugin-vue':
+        specifier: catalog:prod
+        version: 6.1.1(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
+      tsdown:
+        specifier: catalog:dev
+        version: 0.23.10(@volar/typescript@2.4.33(typescript@6.0.3))(@vue/language-core@3.4.1)(tsx@4.23.16)(typescript@6.0.3)(vue-tsc@3.4.1(typescript@6.0.3))
+      vite:
+        specifier: catalog:prod
+        version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1)
+      vue:
+        specifier: catalog:frontend
+        version: 3.5.47(typescript@6.0.3)
+
   packages/addon-vueuse-motion:
     dependencies:
       '@slidev/types':
@@ -1504,6 +1529,37 @@ importers:
       jszip:
         specifier: catalog:dev
         version: 3.10.2
+
+  packages/mcp:
+    dependencies:
+      '@antfu/utils':
+        specifier: catalog:frontend
+        version: 9.3.0
+      '@modelcontextprotocol/node':
+        specifier: catalog:prod
+        version: 2.1.2(@modelcontextprotocol/server@2.5.0)
+      '@modelcontextprotocol/server':
+        specifier: catalog:prod
+        version: 2.5.0
+      '@slidev/parser':
+        specifier: workspace:*
+        version: link:../parser
+      '@slidev/types':
+        specifier: workspace:*
+        version: link:../types
+      pathe:
+        specifier: catalog:prod
+        version: 2.0.3
+      yaml:
+        specifier: catalog:prod
+        version: 2.9.1
+      zod:
+        specifier: catalog:prod
+        version: 4.6.7
+    devDependencies:
+      '@modelcontextprotocol/client':
+        specifier: catalog:prod
+        version: 2.5.0
 
   packages/parser:
     dependencies:
@@ -1713,12 +1769,6 @@ importers:
       '@hedgedoc/markdown-it-plugins':
         specifier: catalog:prod
         version: 2.1.4(patch_hash=0568dff22759e1127abde55fa611033ca766a76e7bd8937c148f89a04ae79d1f)(markdown-it@15.0.3)
-      '@modelcontextprotocol/node':
-        specifier: catalog:prod
-        version: 2.1.2(@modelcontextprotocol/server@2.5.0)
-      '@modelcontextprotocol/server':
-        specifier: catalog:prod
-        version: 2.5.0
       '@slidev/addon-anime':
         specifier: workspace:*
         version: link:../addon-anime
@@ -1734,18 +1784,18 @@ importers:
       '@slidev/addon-twoslash':
         specifier: workspace:*
         version: link:../addon-twoslash
+      '@slidev/addon-vue-jsx':
+        specifier: workspace:*
+        version: link:../addon-vue-jsx
       '@slidev/addon-vueuse-motion':
         specifier: workspace:*
         version: link:../addon-vueuse-motion
       '@slidev/export':
         specifier: workspace:*
         version: link:../export
-      '@vitejs/plugin-vue-jsx':
-        specifier: catalog:prod
-        version: 5.1.7(supports-color@5.5.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
-      zod:
-        specifier: catalog:prod
-        version: 4.6.7
+      '@slidev/mcp':
+        specifier: workspace:*
+        version: link:../mcp
 
   packages/types:
     dependencies:

@@ -24,7 +24,7 @@ export async function ViteSlidevPlugin(
   pluginOptions: SlidevPluginOptions = {},
   serverOptions: SlidevServerOptions = {},
 ): Promise<PluginOption[]> {
-  const addonPlugins = await setupVitePlugins(options)
+  const addonPlugins = await setupVitePlugins(options, pluginOptions)
 
   return [
     ...await Promise.all([

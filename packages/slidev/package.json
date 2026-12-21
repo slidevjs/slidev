@@ -41,8 +41,6 @@
     "start": "tsx node/cli.ts"
   },
   "peerDependencies": {
-    "@modelcontextprotocol/node": "^2.0.0",
-    "@modelcontextprotocol/server": "^2.0.0",
     "@slidev/addon-anime": "workspace:^",
     "@slidev/addon-comark": "workspace:^",
     "@slidev/addon-katex": "workspace:^",
@@ -50,20 +48,14 @@
     "@slidev/addon-monaco": "workspace:^",
     "@slidev/addon-twoslash": "workspace:^",
     "@slidev/addon-typst": "workspace:^",
+    "@slidev/addon-vue-jsx": "workspace:^",
     "@slidev/addon-vueuse-motion": "workspace:^",
     "@slidev/export": "workspace:^",
-    "@vitejs/plugin-vue-jsx": "^5.0.0",
+    "@slidev/mcp": "workspace:^",
     "playwright-chromium": "^1.10.0",
-    "vite-plugin-pwa": "^1.0.0 || ^2.0.0",
-    "zod": "^4.0.0"
+    "vite-plugin-pwa": "^1.0.0 || ^2.0.0"
   },
   "peerDependenciesMeta": {
-    "@modelcontextprotocol/node": {
-      "optional": true
-    },
-    "@modelcontextprotocol/server": {
-      "optional": true
-    },
     "@slidev/addon-anime": {
       "optional": true
     },
@@ -85,22 +77,22 @@
     "@slidev/addon-typst": {
       "optional": true
     },
+    "@slidev/addon-vue-jsx": {
+      "optional": true
+    },
     "@slidev/addon-vueuse-motion": {
       "optional": true
     },
     "@slidev/export": {
       "optional": true
     },
-    "@vitejs/plugin-vue-jsx": {
+    "@slidev/mcp": {
       "optional": true
     },
     "playwright-chromium": {
       "optional": true
     },
     "vite-plugin-pwa": {
-      "optional": true
-    },
-    "zod": {
       "optional": true
     }
   },
@@ -165,16 +157,14 @@
   },
   "devDependencies": {
     "@hedgedoc/markdown-it-plugins": "catalog:prod",
-    "@modelcontextprotocol/node": "catalog:prod",
-    "@modelcontextprotocol/server": "catalog:prod",
     "@slidev/addon-anime": "workspace:*",
     "@slidev/addon-katex": "workspace:*",
     "@slidev/addon-mermaid": "workspace:*",
     "@slidev/addon-monaco": "workspace:*",
     "@slidev/addon-twoslash": "workspace:*",
+    "@slidev/addon-vue-jsx": "workspace:*",
     "@slidev/addon-vueuse-motion": "workspace:*",
     "@slidev/export": "workspace:*",
-    "@vitejs/plugin-vue-jsx": "catalog:prod",
-    "zod": "catalog:prod"
+    "@slidev/mcp": "workspace:*"
   }
 }

@@ -1,4 +1,5 @@
 import type { ResolvedSlidevOptions, SlideInfo, SlidevConfig, SlidevDetectedFeatures } from '@slidev/types'
+import { readdirSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import { uniq } from '@antfu/utils'
 import { resolve } from 'pathe'
@@ -14,6 +15,10 @@ const RE_TYPST_TAG = /<TypstBlockWrapper\b/
 const RE_TWOSLASH_BLOCK = /^[ \t]*(?:`{3}|~{3}|<<<)[^\n]*\btwoslash\b/m
 const RE_V_MOTION = /\bv-motion\b/
 const RE_ANIME = /\bv-anime\b|['"]@slidev\/addon-anime['"]/
+const RE_JSX_SCRIPT = /<script\b[^>]+\blang\s*=\s*['"]?[jt]sx['"]?/i
+const RE_JSX_FILE = /\.[jt]sx$/i
+const JSX_SCAN_DIRS = ['components', 'layouts', 'setup'] as const
+const SKIP_SCAN_DIRS = new Set(['node_modules', 'dist', '.git'])
 
 export interface BuiltinAddonContext {
   config: SlidevConfig
@@ -69,6 +74,32 @@ function hasSetupFile(roots: string[], name: string) {
 
 function hasSlideMatch(slides: SlideInfo[] | undefined, re: RegExp) {
   return !!slides?.some(s => re.test(s.source?.raw ?? s.content ?? ''))
+}
+
+function dirHasJsxFile(dir: string): boolean {
+  let entries
+  try {
+    entries = readdirSync(dir, { withFileTypes: true })
+  }
+  catch {
+    return false
+  }
+  for (const entry of entries) {
+    if (entry.isDirectory()) {
+      if (!SKIP_SCAN_DIRS.has(entry.name) && dirHasJsxFile(resolve(dir, entry.name)))
+        return true
+    }
+    else if (RE_JSX_FILE.test(entry.name)) {
+      return true
+    }
+  }
+  return false
+}
+
+function hasJsxFiles(roots: string[]): boolean {
+  return roots.some(root =>
+    JSX_SCAN_DIRS.some(sub => dirHasJsxFile(resolve(root, sub))),
+  )
 }
 
 function collectExplicitAddons(config: SlidevConfig, userPkgJson?: Record<string, any>) {
@@ -237,6 +268,19 @@ export const BUILTIN_ADDONS: BuiltinAddonDefinition[] = [
         : 'Comark syntax (`@slidev/addon-comark`)',
     shouldActivate({ config, isExplicit }) {
       return Boolean(config.comark || config.mdc || isExplicit)
+    },
+  },
+  {
+    id: 'vue-jsx',
+    packageName: '@slidev/addon-vue-jsx',
+    optional: true,
+    purpose: 'Vue JSX/TSX support (`@slidev/addon-vue-jsx`)',
+    shouldActivate({ slides, setupRoots, isExplicit }) {
+      return Boolean(
+        isExplicit
+        || hasSlideMatch(slides, RE_JSX_SCRIPT)
+        || hasJsxFiles(setupRoots),
+      )
     },
   },
 ]

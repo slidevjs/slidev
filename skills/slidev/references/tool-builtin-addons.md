@@ -32,13 +32,13 @@ Auto-detected when used; prompts in browser (`OptionalDepPrompt` in dev) or term
 | `@slidev/addon-twoslash` | `twoslash` | ` ```ts twoslash ` | `full-demo` |
 | `@slidev/addon-comark` | `comark` | `comark: true` / `mdc: true` | — |
 | `@slidev/addon-vueuse-motion` | `vueuse-motion` | `v-motion` (soft-deprecated) | `full-demo` |
+| `@slidev/addon-vue-jsx` | `vue-jsx` | `<script lang="jsx\|tsx">` or `.jsx`/`.tsx` in `components/`/`layouts/`/`setup/` | — |
 
 ## Other Optional Packages (v54)
 
 - **CLI export (`pdf`/`pptx`/`png`/`md`, `export-notes`, `download`, `ogImage: auto`)**: `@slidev/export` + `playwright-chromium` (`--format html` needs neither)
 - **Browser Exporter PPTX**: `pptxgenjs`
-- **MCP server**: `@modelcontextprotocol/node` + `@modelcontextprotocol/server` + `zod` (or `@modelcontextprotocol/server` + `zod` for stdio-only `slidev mcp`)
-- **Vue JSX/TSX (`.jsx`/`.tsx`)**: `@vitejs/plugin-vue-jsx`
+- **MCP server (`/__mcp` and `slidev mcp`)**: `@slidev/mcp`
 - **Phosphor icons (`i-ph:*` / `<ph-* />`)**: `@iconify-json/ph`
 - **Removed in v54 (`--inspect`)**: Configure `@vitejs/devtools` (or `vite-plugin-inspect`) directly in `vite.config.ts` instead.
 

@@ -335,13 +335,10 @@ describe('optional feature plugins', () => {
     }
     await middlewares[0]({ url: MCP_ENDPOINT }, res, vi.fn())
 
-    expect(requestOptionalDependency).toHaveBeenCalledWith('@modelcontextprotocol/node', 'Slidev MCP server')
-    expect(requestOptionalDependency).toHaveBeenCalledWith('@modelcontextprotocol/server', 'Slidev MCP server')
-    expect(requestOptionalDependency).toHaveBeenCalledWith('zod', 'Slidev MCP server')
+    expect(requestOptionalDependency).toHaveBeenCalledWith('@slidev/mcp', 'Slidev MCP server')
     expect(res.statusCode).toBe(503)
     const payload = JSON.parse(res.body)
-    expect(payload.error.message).toContain('@modelcontextprotocol/node')
-    expect(payload.error.message).toContain('zod')
+    expect(payload.error.message).toContain('@slidev/mcp')
   })
 
   it('createConfigPlugin stubs missing pptxgenjs and requests install only in dev mode', async () => {
