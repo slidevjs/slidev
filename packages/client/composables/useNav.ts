@@ -176,16 +176,10 @@ export function useNavBase(
     if (hasGrid.value) {
       const nextSlide = next.meta.slide
       const prevSlide = prev.meta.slide
-      const colDelta = (nextSlide?.gridCol ?? 0) - (prevSlide?.gridCol ?? 0)
-      const rowDelta = (nextSlide?.gridRow ?? 0) - (prevSlide?.gridRow ?? 0)
-      if (colDelta) {
+      if ((nextSlide?.gridCol ?? 0) !== (prevSlide?.gridCol ?? 0))
         navAxis.value = 'horizontal'
-        navDirection.value = colDelta
-      }
-      else if (rowDelta) {
+      else if ((nextSlide?.gridRow ?? 0) !== (prevSlide?.gridRow ?? 0))
         navAxis.value = 'vertical'
-        navDirection.value = rowDelta
-      }
     }
   })
 

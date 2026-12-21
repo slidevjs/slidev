@@ -1,4 +1,5 @@
 import type { SlideRoute } from '@slidev/types'
+import type { TransitionGroupProps } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import { getCurrentTransition } from './transition'
 
@@ -6,7 +7,7 @@ vi.mock('../env', () => ({
   configs: { transition: 'slide-left' },
 }))
 
-function makeRoute(transition?: string) {
+function makeRoute(transition?: string | TransitionGroupProps) {
   return {
     meta: { transition },
   } as unknown as SlideRoute
@@ -34,8 +35,24 @@ describe('getCurrentTransition', () => {
     expect(getCurrentTransition(-1, makeRoute('slide-up'), makeRoute(), 'horizontal')?.name).toBe('slide-right')
   })
 
-  it('leaves non-slide transitions untouched', () => {
-    const transition = getCurrentTransition(1, makeRoute(), makeRoute('fade'), 'vertical')
-    expect(transition?.name).toBe('fade')
+  it('leaves non-slide and explicit directional transitions untouched', () => {
+    expect(getCurrentTransition(1, makeRoute(), makeRoute('fade'), 'vertical')?.name).toBe('fade')
+    expect(getCurrentTransition(1, makeRoute(), makeRoute('view-transition'), 'vertical')?.name).toBe('view-transition')
+    expect(getCurrentTransition(1, makeRoute(), makeRoute('slide-up | slide-down'), 'horizontal')?.name).toBe('slide-up')
+    expect(getCurrentTransition(-1, makeRoute('slide-up | slide-down'), makeRoute(), 'horizontal')?.name).toBe('slide-down')
+  })
+
+  it('preserves extra props on object transitions when remapping axis', () => {
+    const obj: TransitionGroupProps = { name: 'slide-left', duration: 800, enterActiveClass: 'my-enter' }
+    expect(getCurrentTransition(1, makeRoute(), makeRoute(obj), 'vertical')).toEqual({
+      name: 'slide-up',
+      duration: 800,
+      enterActiveClass: 'my-enter',
+    })
+    expect(getCurrentTransition(-1, makeRoute(obj), makeRoute(), 'vertical')).toEqual({
+      name: 'slide-down',
+      duration: 800,
+      enterActiveClass: 'my-enter',
+    })
   })
 })

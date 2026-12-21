@@ -12,11 +12,6 @@ const transitionResolveMap: Record<string, string | undefined> = {
 /** Axis of a navigation in the 2D grid of nested slides */
 export type NavAxis = 'horizontal' | 'vertical'
 
-const axisTransitions: Record<NavAxis, string> = {
-  horizontal: 'slide-left',
-  vertical: 'slide-up',
-}
-
 export function resolveTransition(transition?: string | TransitionGroupProps, isBackward = false): TransitionGroupProps | undefined {
   if (!transition)
     return undefined
@@ -64,10 +59,13 @@ export function getCurrentTransition(
     const name = typeof transition === 'string'
       ? transition
       : transition?.name
-    if (name && name in transitionResolveMap) {
+    if (name && Object.hasOwn(transitionResolveMap, name)) {
+      const axisName = axis === 'horizontal'
+        ? 'slide-left'
+        : 'slide-up'
       transition = typeof transition === 'string'
-        ? axisTransitions[axis]
-        : { ...transition, name: axisTransitions[axis] }
+        ? axisName
+        : { ...transition, name: axisName }
     }
   }
 

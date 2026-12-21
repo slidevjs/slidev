@@ -150,11 +150,11 @@ describe('useNavBase', () => {
 })
 
 describe('grid transitions', () => {
-  function gridRoute(no: number, gridCol: number, gridRow: number): SlideRoute {
+  function gridRoute(no: number, gridCol: number, gridRow: number, transition = 'slide-left'): SlideRoute {
     return {
       no,
       meta: {
-        transition: 'slide-left',
+        transition,
         slide: { gridCol, gridRow, frontmatter: {} },
       },
     } as unknown as SlideRoute
@@ -164,6 +164,7 @@ describe('grid transitions', () => {
     gridRoute(1, 0, 0),
     gridRoute(2, 0, 1),
     gridRoute(3, 1, 0),
+    gridRoute(4, 1, 1),
   ]
   const originalSlides = slides.value
 
@@ -175,8 +176,9 @@ describe('grid transitions', () => {
     slides.value = originalSlides
   })
 
-  function navigate(from: number, to: number) {
-    const currentRoute = ref(gridSlides[from - 1])
+  function navigate(from: number, to: number, deck = gridSlides) {
+    slides.value = deck
+    const currentRoute = ref(deck[from - 1])
     const nav = useNavBase(
       computed(() => currentRoute.value),
       computed(() => ({ current: 0, clicksStart: 0, total: 0 }) as ClicksContext),
@@ -184,7 +186,7 @@ describe('grid transitions', () => {
       ref(false),
       ref(false),
     )
-    currentRoute.value = gridSlides[to - 1]
+    currentRoute.value = deck[to - 1]
     return nextTick().then(() => nav)
   }
 
@@ -198,14 +200,32 @@ describe('grid transitions', () => {
     expect(up.currentTransition.value?.name).toBe('slide-down')
   })
 
-  it('slides horizontally between columns', async () => {
+  it('slides horizontally between columns and on diagonal jumps', async () => {
     const right = await navigate(2, 3)
     expect(right.navDirection.value).toBe(1)
     expect(right.currentTransition.value?.name).toBe('slide-left')
 
     const left = await navigate(3, 1)
-    expect(left.navDirection.value).toBe(-1)
+    expect(left.navDirection.value).toBe(-2)
     expect(left.currentTransition.value?.name).toBe('slide-right')
+
+    const diagonalForward = await navigate(1, 4)
+    expect(diagonalForward.currentTransition.value?.name).toBe('slide-left')
+
+    const diagonalBackward = await navigate(4, 1)
+    expect(diagonalBackward.currentTransition.value?.name).toBe('slide-right')
+  })
+
+  it('does not remap slide transitions in linear decks without nested slides', async () => {
+    const linearSlides = [
+      gridRoute(1, 0, 0, 'slide-up'),
+      gridRoute(2, 1, 0, 'slide-up'),
+    ]
+    const forward = await navigate(1, 2, linearSlides)
+    expect(forward.currentTransition.value?.name).toBe('slide-up')
+
+    const backward = await navigate(2, 1, linearSlides)
+    expect(backward.currentTransition.value?.name).toBe('slide-down')
   })
 })
 
