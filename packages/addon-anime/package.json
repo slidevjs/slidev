@@ -1,7 +1,7 @@
 {
   "name": "@slidev/addon-anime",
   "type": "module",
-  "version": "53.5.0",
+  "version": "53.5.2",
   "description": "Modern animation addon for Slidev powered by Anime.js v4",
   "author": "Anthony Fu <anthonyfu117@hotmail.com>",
   "license": "MIT",

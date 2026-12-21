@@ -1,7 +1,7 @@
 {
   "name": "@slidev/addon-comark",
   "type": "module",
-  "version": "53.5.0",
+  "version": "53.5.2",
   "description": "Comark (MDC) syntax addon for Slidev",
   "author": "Anthony Fu <anthonyfu117@hotmail.com>",
   "license": "MIT",

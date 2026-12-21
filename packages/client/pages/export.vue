@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ScreenshotResult } from '../logic/pngArchive'
 import type { ScreenshotSession } from '../logic/screenshot'
 import { sleep } from '@antfu/utils'
 import { getExportClickSteps, parseRangeString, resolveSlideExport } from '@slidev/parser/utils'
@@ -15,6 +16,7 @@ import FormCheckbox from '../internals/FormCheckbox.vue'
 import FormItem from '../internals/FormItem.vue'
 import PrintSlide from '../internals/PrintSlide.vue'
 import SegmentControl from '../internals/SegmentControl.vue'
+import { createPngArchive } from '../logic/pngArchive'
 import { isPdfExportSupported } from '../logic/printSupport'
 import { isScreenshotSupported, startScreenshotSession } from '../logic/screenshot'
 import { captureDelay, skipExportPdfTip } from '../state'
@@ -29,7 +31,6 @@ const scale = computed(() => containerWidth.value / slideWidth.value)
 const contentMarginBottom = computed(() => `${contentHeight.value * (scale.value - 1)}px`)
 const rangesRaw = ref('')
 const initialWait = ref(1000)
-type ScreenshotResult = { slideIndex: number, clickIndex: number, dataUrl: string }[]
 const screenshotSession = ref<ScreenshotSession | null>(null)
 const capturedImages = ref<ScreenshotResult | null>(null)
 const title = ref(configs.exportFilename || slidesTitle)
@@ -202,13 +203,7 @@ async function pngsGz() {
   const pngs = await capturePngs()
   if (!pngs?.length)
     return
-  const { createTarGzip } = await import('nanotar')
-  const data = await createTarGzip(
-    pngs.map(({ slideIndex, dataUrl }) => ({
-      name: `${slideIndex}.png`,
-      data: new Uint8Array(atob(dataUrl.split(',')[1]).split('').map(char => char.charCodeAt(0))),
-    })),
-  )
+  const data = await createPngArchive(pngs)
   const a = document.createElement('a')
   const blob = new Blob([data as any], { type: 'application/gzip' })
   a.href = URL.createObjectURL(blob)

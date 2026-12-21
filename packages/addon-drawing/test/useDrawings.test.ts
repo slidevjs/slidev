@@ -1,6 +1,6 @@
 import type { NavOperations, ShortcutOptions } from '@slidev/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createSSRApp, effectScope, h, reactive, ref } from 'vue'
+import { createSSRApp, effectScope, h, onScopeDispose, reactive, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
 interface SetupOptions {
@@ -11,8 +11,10 @@ interface SetupOptions {
   isEmbedded?: boolean
   isPrintMode?: boolean
   initialDrawingEnabled?: boolean
+  initialDrawingPinned?: boolean
   initialMounted?: boolean
   initialDrawings?: Record<number, string | undefined>
+  initialBrush?: Record<string, any>
 }
 
 function createKeydownEvent(code: string) {
@@ -36,14 +38,21 @@ async function setup(options: SetupOptions = {}) {
     isEmbedded = false,
     isPrintMode = false,
     initialDrawingEnabled = false,
+    initialDrawingPinned = false,
     initialMounted = true,
     initialDrawings = {},
+    initialBrush,
   } = options
 
   const store = new Map<string, string>()
   if (initialDrawingEnabled)
     store.set('slidev-drawing-enabled', 'true')
+  if (initialDrawingPinned)
+    store.set('slidev-drawing-pinned', 'true')
+  if (initialBrush)
+    store.set('slidev-drawing-brush', JSON.stringify(initialBrush))
 
+  const keydownCaptureListeners: Array<(e: ReturnType<typeof createKeydownEvent>) => void> = []
   const keydownListeners: Array<(e: ReturnType<typeof createKeydownEvent>) => void> = []
   const localStorageMock = {
     getItem: vi.fn((key: string) => store.get(key) ?? null),
@@ -57,11 +66,18 @@ async function setup(options: SetupOptions = {}) {
 
   const windowMock = {
     localStorage: localStorageMock,
-    addEventListener: vi.fn((type: string, fn: any) => {
+    addEventListener: vi.fn((type: string, fn: any, capture = false) => {
       if (type === 'keydown')
-        keydownListeners.push(fn)
+        (capture ? keydownCaptureListeners : keydownListeners).push(fn)
     }),
-    removeEventListener: vi.fn(),
+    removeEventListener: vi.fn((type: string, fn: any, capture = false) => {
+      if (type === 'keydown') {
+        const listeners = capture ? keydownCaptureListeners : keydownListeners
+        const index = listeners.indexOf(fn)
+        if (index !== -1)
+          listeners.splice(index, 1)
+      }
+    }),
   }
 
   vi.stubGlobal('__SLIDEV_FEATURE_DRAWINGS__', featureDrawings)
@@ -89,8 +105,14 @@ async function setup(options: SetupOptions = {}) {
         }
       : null as { children: unknown[] } | null,
     mounted: initialMounted,
-    mode: 'stylus',
     options: {} as Record<string, any>,
+    get mode() {
+      return this.options.brush?.mode || 'stylus'
+    },
+    set mode(v: string) {
+      if (this.options.brush)
+        this.options.brush.mode = v
+    },
     mount: vi.fn(),
     unmount: vi.fn(),
     clear: clearSpy,
@@ -105,25 +127,51 @@ async function setup(options: SetupOptions = {}) {
     }),
   }
 
+  const storageEntries = new Map<string, {
+    value: ReturnType<typeof ref>
+    initialValue: any
+    options?: { listenToStorageChanges?: boolean }
+  }>()
+
   vi.doMock('@vueuse/core', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@vueuse/core')>()
     return {
       ...actual,
       createSharedComposable: <T extends (...args: any[]) => any>(composable: T) => {
+        let subscribers = 0
         let state: ReturnType<T> | undefined
+        let sharedScope: ReturnType<typeof effectScope> | undefined
+        const dispose = () => {
+          subscribers -= 1
+          if (sharedScope && subscribers <= 0) {
+            sharedScope.stop()
+            state = undefined
+            sharedScope = undefined
+          }
+        }
         return ((...args: Parameters<T>) => {
-          if (!state)
-            state = composable(...args)
+          subscribers += 1
+          if (!sharedScope) {
+            sharedScope = effectScope(true)
+            state = sharedScope.run(() => composable(...args))
+          }
+          onScopeDispose(dispose, true)
           return state
         }) as T
       },
-      useLocalStorage: (key: string, initialValue: any) => {
+      useLocalStorage: (key: string, initialValue: any, storageOptions?: { listenToStorageChanges?: boolean }) => {
         const stored = store.get(key)
-        if (stored == null)
-          return ref(initialValue)
-        if (typeof initialValue === 'boolean')
-          return ref(stored === 'true')
-        return ref(JSON.parse(stored))
+        const stateRef = stored == null
+          ? ref(initialValue)
+          : typeof initialValue === 'boolean'
+            ? ref(stored === 'true')
+            : ref(JSON.parse(stored))
+        storageEntries.set(key, {
+          value: stateRef,
+          initialValue,
+          options: storageOptions,
+        })
+        return stateRef
       },
     }
   })
@@ -196,6 +244,7 @@ async function setup(options: SetupOptions = {}) {
     isInputting: isInputtingRef,
     magicKeys,
     showGotoDialog: ref(false),
+    showInfoDialog: ref(false),
     showOverview: ref(false),
     toggleOverview: vi.fn(),
   }
@@ -209,6 +258,11 @@ async function setup(options: SetupOptions = {}) {
     onDrawingUpdate: vi.fn(),
     onPatchDrawingState: (fn: (state: Record<number, string | undefined>) => void) => {
       patchListeners.push(fn)
+      return () => {
+        const index = patchListeners.indexOf(fn)
+        if (index !== -1)
+          patchListeners.splice(index, 1)
+      }
     },
     patchDrawingState,
   }))
@@ -259,19 +313,27 @@ async function setup(options: SetupOptions = {}) {
 
   return {
     drawings,
+    useDrawings,
     DrawingLayer,
     setupShortcuts,
     getShortcutContext: () => capturedContext!,
     scope,
+    currentSlideNo,
     isPresenter: isPresenterRef,
     isEmbedded: isEmbeddedRef,
     isPrintMode: isPrintModeRef,
     magicKeys,
+    showInfoDialog: stateMock.showInfoDialog,
+    showOverview: stateMock.showOverview,
     clearSpy,
     loadSpy,
     drauuMock,
     drawingState,
     patchDrawingState,
+    keydownCaptureListeners,
+    keydownListeners,
+    patchListeners,
+    windowMock,
     setDump(value: string) {
       currentDump = value
     },
@@ -281,10 +343,33 @@ async function setup(options: SetupOptions = {}) {
     emitPatch(state: Record<number, string | undefined>) {
       patchListeners.forEach(fn => fn(state))
     },
-    dispatchKeydown(code: string) {
-      const event = createKeydownEvent(code)
+    dispatchKeydown(code: string, modifiers: { ctrlKey?: boolean, shiftKey?: boolean } = {}, beforeBubble?: () => void) {
+      const event = {
+        ...createKeydownEvent(code),
+        ...modifiers,
+      }
+      keydownCaptureListeners.forEach(fn => fn(event))
+      beforeBubble?.()
       keydownListeners.forEach(fn => fn(event))
       return event
+    },
+    getStorageOptions(key: string) {
+      return storageEntries.get(key)?.options
+    },
+    dispatchStorageEvent(key: string, newValue: string | null) {
+      if (newValue == null)
+        store.delete(key)
+      else
+        store.set(key, newValue)
+      const entry = storageEntries.get(key)
+      if (!entry || entry.options?.listenToStorageChanges === false)
+        return
+      if (newValue == null)
+        entry.value.value = entry.initialValue
+      else if (typeof entry.initialValue === 'boolean')
+        entry.value.value = newValue === 'true'
+      else
+        entry.value.value = JSON.parse(newValue)
     },
   }
 }
@@ -409,6 +494,50 @@ describe('useDrawings permissions', () => {
     scope.stop()
   })
 
+  it('leaves drawing shortcuts alone while overview or info is open', async () => {
+    const { drawings, clearSpy, drauuMock, dispatchKeydown, showOverview, showInfoDialog, scope } = await setup({
+      initialDrawingEnabled: true,
+    })
+
+    await Promise.resolve()
+    clearSpy.mockClear()
+
+    for (const modal of [showOverview, showInfoDialog]) {
+      modal.value = true
+      for (const event of [
+        dispatchKeydown('Digit2'),
+        dispatchKeydown('KeyC'),
+        dispatchKeydown('KeyR'),
+        dispatchKeydown('KeyZ', { ctrlKey: true }),
+        dispatchKeydown('KeyZ', { ctrlKey: true, shiftKey: true }),
+        dispatchKeydown('Escape'),
+      ]) {
+        expect(event.preventDefault).not.toHaveBeenCalled()
+        expect(event.stopPropagation).not.toHaveBeenCalled()
+      }
+      expect(drawings.brush.value.color).toBe(drawings.brushColors[0])
+      expect(drawings.drawingMode.value).toBe('stylus')
+      expect(drawings.drawingEnabled.value).toBe(true)
+      expect(clearSpy).not.toHaveBeenCalled()
+      expect(drauuMock.undo).not.toHaveBeenCalled()
+      expect(drauuMock.redo).not.toHaveBeenCalled()
+      modal.value = false
+    }
+
+    // The client shortcut may close the overview before the drawing listener sees Escape.
+    showOverview.value = true
+    const escapeEvent = dispatchKeydown('Escape', {}, () => showOverview.value = false)
+    expect(escapeEvent.preventDefault).not.toHaveBeenCalled()
+    expect(drawings.drawingEnabled.value).toBe(true)
+
+    expect(dispatchKeydown('Digit2').preventDefault).toHaveBeenCalled()
+    expect(drawings.brush.value.color).toBe(drawings.brushColors[1])
+    expect(dispatchKeydown('KeyC').preventDefault).toHaveBeenCalled()
+    expect(clearSpy).toHaveBeenCalledTimes(1)
+
+    scope.stop()
+  })
+
   it('keeps pointer-events-none on DrawingLayer when drawing is disallowed even if drawingEnabled is true', async () => {
     const { DrawingLayer, isPresenter, scope } = await setup({
       featureDrawings: true,
@@ -434,7 +563,7 @@ describe('useDrawings permissions', () => {
   })
 
   it('keeps normal slide shortcuts active and makes toggleDrawing a no-op when drawing is disallowed', async () => {
-    const { drawings, setupShortcuts, getShortcutContext, magicKeys, isPresenter, scope } = await setup({
+    const { drawings, setupShortcuts, getShortcutContext, magicKeys, isPresenter, showOverview, scope } = await setup({
       featureDrawings: true,
       presenterOnly: true,
       isPresenter: false,
@@ -464,6 +593,11 @@ describe('useDrawings permissions', () => {
     expect(getKeyRef('toggle_dark').value).toBe(false)
     expect(getKeyRef('toggle_overview').value).toBe(false)
     expect(getKeyRef('goto').value).toBe(false)
+    expect(getKeyRef('hide_overview').value).toBe(false)
+
+    showOverview.value = true
+    expect(getKeyRef('hide_overview').value).toBe(true)
+    showOverview.value = false
     expect(getKeyRef('hide_overview').value).toBe(false)
 
     getShortcutContext().toggleDrawing()
@@ -588,6 +722,193 @@ describe('useDrawings permissions', () => {
     })
     expect(loadSpy).toHaveBeenCalledTimes(1)
     expect(loadSpy).toHaveBeenCalledWith('')
+
+    scope.stop()
+  })
+
+  it('ignores out-of-range digit color shortcuts like Digit0 and selects valid colors for Digit1-Digit7', async () => {
+    const { drawings, dispatchKeydown, scope } = await setup({
+      featureDrawings: true,
+      initialDrawingEnabled: true,
+    })
+
+    const initialColor = drawings.brush.value.color
+    const digit0Event = dispatchKeydown('Digit0')
+    expect(drawings.brush.value.color).toBe(initialColor)
+    expect(digit0Event.preventDefault).not.toHaveBeenCalled()
+    expect(digit0Event.stopPropagation).not.toHaveBeenCalled()
+
+    const digit8Event = dispatchKeydown('Digit8')
+    expect(drawings.brush.value.color).toBe(initialColor)
+    expect(digit8Event.preventDefault).not.toHaveBeenCalled()
+
+    const digit3Event = dispatchKeydown('Digit3')
+    expect(drawings.brush.value.color).toBe(drawings.brushColors[2])
+    expect(digit3Event.preventDefault).toHaveBeenCalledTimes(1)
+    expect(digit3Event.stopPropagation).toHaveBeenCalledTimes(1)
+
+    const digit7Event = dispatchKeydown('Digit7')
+    expect(drawings.brush.value.color).toBe(drawings.brushColors[6])
+    expect(digit7Event.preventDefault).toHaveBeenCalledTimes(1)
+
+    scope.stop()
+  })
+
+  it('heals missing brush color from corrupted localStorage on startup', async () => {
+    const { drawings, scope } = await setup({
+      featureDrawings: true,
+      initialBrush: {
+        size: 4,
+        mode: 'stylus',
+      },
+    })
+
+    expect(drawings.brush.value.color).toBe(drawings.brushColors[0])
+
+    scope.stop()
+  })
+
+  it('derives drawingMode from persisted localStorage brush state across reloads', async () => {
+    const rectSetup = await setup({
+      featureDrawings: true,
+      initialBrush: {
+        color: '#ff595e',
+        size: 4,
+        mode: 'rectangle',
+        arrowEnd: false,
+      },
+    })
+    expect(rectSetup.drawings.drawingMode.value).toBe('rectangle')
+    rectSetup.scope.stop()
+
+    vi.resetModules()
+    const arrowSetup = await setup({
+      featureDrawings: true,
+      initialBrush: {
+        color: '#ff595e',
+        size: 4,
+        mode: 'line',
+        arrowEnd: true,
+      },
+    })
+    expect(arrowSetup.drawings.drawingMode.value).toBe('arrow')
+
+    arrowSetup.drawings.drawingMode.value = 'line'
+    expect(arrowSetup.drawings.drawingMode.value).toBe('line')
+    expect(arrowSetup.drawings.brush.value.arrowEnd).toBe(false)
+
+    arrowSetup.drawings.drawingMode.value = 'arrow'
+    expect(arrowSetup.drawings.drawingMode.value).toBe('arrow')
+    expect(arrowSetup.drawings.brush.value.mode).toBe('line')
+    expect(arrowSetup.drawings.brush.value.arrowEnd).toBe(true)
+    arrowSetup.scope.stop()
+
+    vi.resetModules()
+    const eraserSetup = await setup({
+      featureDrawings: true,
+      initialBrush: {
+        color: '#ff595e',
+        size: 4,
+        mode: 'eraseLine',
+        arrowEnd: false,
+      },
+    })
+    expect(eraserSetup.drawings.drawingMode.value).toBe('eraseLine')
+    eraserSetup.scope.stop()
+  })
+
+  it('cleans up keydown listener, slide watcher, and patch callback when shared scope is disposed', async () => {
+    const {
+      useDrawings,
+      scope,
+      currentSlideNo,
+      clearSpy,
+      loadSpy,
+      keydownCaptureListeners,
+      keydownListeners,
+      patchListeners,
+      windowMock,
+    } = await setup({
+      featureDrawings: true,
+      initialMounted: true,
+      initialDrawings: {
+        1: '<path id="s1"/>',
+        2: '<path id="s2"/>',
+        3: '<path id="s3"/>',
+      },
+    })
+
+    expect(keydownCaptureListeners).toHaveLength(1)
+    expect(keydownListeners).toHaveLength(1)
+    expect(patchListeners).toHaveLength(1)
+
+    loadSpy.mockClear()
+    clearSpy.mockClear()
+
+    // Disposing the last subscriber's scope (e.g. route unmount) must remove all listeners/watchers
+    scope.stop()
+    expect(windowMock.removeEventListener).toHaveBeenCalledTimes(2)
+    expect(keydownCaptureListeners).toHaveLength(0)
+    expect(keydownListeners).toHaveLength(0)
+    expect(patchListeners).toHaveLength(0)
+
+    currentSlideNo.value = 2
+    await Promise.resolve()
+    expect(loadSpy).not.toHaveBeenCalled()
+    expect(clearSpy).not.toHaveBeenCalled()
+
+    // Mounting a fresh route scope repeatedly must never accumulate duplicate listeners or callbacks
+    for (let i = 0; i < 3; i++) {
+      const nextScope = effectScope()
+      nextScope.run(() => useDrawings())
+      expect(keydownCaptureListeners).toHaveLength(1)
+      expect(keydownListeners).toHaveLength(1)
+      expect(patchListeners).toHaveLength(1)
+      nextScope.stop()
+      expect(keydownCaptureListeners).toHaveLength(0)
+      expect(keydownListeners).toHaveLength(0)
+      expect(patchListeners).toHaveLength(0)
+    }
+
+    // Re-mounting restores slide watching cleanly
+    const finalScope = effectScope()
+    finalScope.run(() => useDrawings())
+    loadSpy.mockClear()
+    currentSlideNo.value = 3
+    await Promise.resolve()
+    expect(loadSpy).toHaveBeenCalledTimes(1)
+    expect(loadSpy).toHaveBeenCalledWith('<path id="s3"/>')
+    finalScope.stop()
+  })
+
+  it('does not listen to cross-tab storage changes for drawingEnabled and drawingPinned', async () => {
+    const { drawings, getStorageOptions, dispatchStorageEvent, scope } = await setup({
+      featureDrawings: true,
+    })
+
+    expect(getStorageOptions('slidev-drawing-enabled')).toEqual({ listenToStorageChanges: false })
+    expect(getStorageOptions('slidev-drawing-pinned')).toEqual({ listenToStorageChanges: false })
+    expect(drawings.drawingEnabled.value).toBe(false)
+    expect(drawings.drawingPinned.value).toBe(false)
+
+    dispatchStorageEvent('slidev-drawing-enabled', 'true')
+    dispatchStorageEvent('slidev-drawing-pinned', 'true')
+
+    expect(drawings.drawingEnabled.value).toBe(false)
+    expect(drawings.drawingPinned.value).toBe(false)
+
+    scope.stop()
+  })
+
+  it('hydrates drawingEnabled and drawingPinned from localStorage on startup', async () => {
+    const { drawings, scope } = await setup({
+      featureDrawings: true,
+      initialDrawingEnabled: true,
+      initialDrawingPinned: true,
+    })
+
+    expect(drawings.drawingEnabled.value).toBe(true)
+    expect(drawings.drawingPinned.value).toBe(true)
 
     scope.stop()
   })

@@ -14,7 +14,7 @@ Static exports (PDF, PPTX, PNG, Markdown) do not preserve interactivity. Use sta
 
 Slidev provides a UI in the browser for exporting your slides. You can access it by clicking the "Export" button in "More options" menu in the [navigation bar](./ui#navigation-bar), or go to `http://localhost:<port>/export` directly.
 
-In the UI, you can export the slides as PDF, or capture the slides as images and download them as a PPTX or zip file. Editable PPTX is only available via the [CLI](#editable-pptx). Exporting PPTX from the browser requires the optional [`pptxgenjs`](https://npmjs.com/package/pptxgenjs) package (Slidev will prompt to install it in dev mode if missing; see <LinkInline link="features/builtin-addons#optional-dependencies" />).
+In the UI, you can export the slides as PDF, or capture the slides as images and download them as a PPTX file or a `.tar.gz` archive of PNGs. Editable PPTX is only available via the [CLI](#editable-pptx). Exporting PPTX from the browser requires the optional [`pptxgenjs`](https://npmjs.com/package/pptxgenjs) package (Slidev will prompt to install it in dev mode if missing; see <LinkInline link="features/builtin-addons#optional-dependencies" />).
 
 Note that browsers other than **modern Chromium-based browsers** may not work well with the exporting UI. If you encounter any issues, please try use the CLI instead.
 
@@ -140,6 +140,20 @@ To use a different entry file or output filename:
 ```bash
 $ slidev export-notes talk.md --output speaker-notes.pdf
 ```
+
+### Hide Click Badges
+
+To hide the numbered badges for [click markers](../features/click-marker) in the notes PDF while keeping the note text, add this CSS rule to `style.css` next to `slides.md`:
+
+```css
+.slidev-note:not(.slidev-note-with-clicks) .slidev-note-click-mark {
+  display: none;
+}
+```
+
+The rule applies wherever notes render without click tracking, including the `export-notes` print view. Presenter and Notes (`/notes`) keep their live click cues. In development, [Source mode](../features/notes-rendered-source) shows the original markers, such as `[click]` and `[click:7]`.
+
+Keep the rule outside `@media print` because `export-notes` uses screen styles to generate the PDF.
 
 ## Options
 

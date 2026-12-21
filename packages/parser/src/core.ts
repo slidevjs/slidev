@@ -12,6 +12,17 @@ const RE_TWEET_TAG = /<Tweet\b/
 const RE_BLUESKY_TAG = /<BlueSky\b/
 const RE_MERMAID_CODEBLOCK = /^[ \t]*(?:`{3,}|~{3,})mermaid\b/m
 const RE_MERMAID_TAG = /<Mermaid\b/
+const RE_COMMENT_BLOCK_START = /^ {0,3}<!--/
+const RE_LIST_ITEM = /^ {0,3}(?:[-+*]|\d+[.)])(?:[ \t]|$)/
+const RE_LINK_REF_DEF = /^ {0,3}\[[^\]]+\]:/
+// Earlier alternatives protect literal comment markers in inline Markdown and HTML.
+const RE_INLINE_TOKEN = new RegExp([
+  /\\[\\<`]/.source,
+  /(?<!`)(`+)(?!`)[\s\S]+?(?<!`)\1(?!`)/.source,
+  /<[a-z](?:[^"'<>]|"[^"]*"|'[^']*')*>/.source,
+  /\]\(\s*(?:<[^>]*>|(?!<)(?:[^\s()]|\([^\s()]*\))+)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/.source,
+  /<!--(?:-?>|[\s\S]*?-->)/.source,
+].join('|'), 'gi')
 const RE_HEADING = /^(#+) (.*)$/m
 const RE_CODE_FENCE_START = /^([ \t]*)(`{3,}|~{3,})/
 const RE_PREFORMATTED_START = /^[ \t]*<pre(?:[\t >]|$)/i
@@ -66,22 +77,62 @@ function isClosingFence(line: string, opening: string) {
   return run.length >= fence.length && run === fence[0].repeat(run.length)
 }
 
-/** Remove fenced code blocks and preformatted HTML before extracting slide metadata. */
-function stripCodeBlocks(content: string) {
+function isBacktickCodeFence(line: string) {
+  const fence = line.match(RE_LEADING_FENCE)![0]
+  // Backtick fence info strings cannot contain backticks, so ```inline``` is inline code
+  return !line.slice(fence.length).includes('`')
+}
+
+function stripInlineComments(text: string, replacement: string) {
+  if (!text.includes('<!--'))
+    return text
+  return text.replace(RE_INLINE_TOKEN, token => token.startsWith('<!--')
+    ? replacement
+    : token)
+}
+
+function findUnclosedCommentStart(text: string) {
+  if (!text.includes('<!--'))
+    return -1
+  const residual = text.replace(RE_INLINE_TOKEN, token => ' '.repeat(token.length))
+  return residual.indexOf('<!--')
+}
+
+function matchCodeFence(line: string) {
+  const opening = line.match(RE_CODE_FENCE_START)
+  if (opening?.[2][0] === '`' && !isBacktickCodeFence(line))
+    return null
+  return opening
+}
+
+function continuesParagraph(line: string) {
+  return !!line.trim()
+    && !RE_COMMENT_BLOCK_START.test(line)
+    && !RE_HEADING.test(line)
+    && !RE_LIST_ITEM.test(line)
+    && !RE_LINK_REF_DEF.test(line)
+    && !matchCodeFence(line)
+    && !RE_PREFORMATTED_START.test(line)
+}
+
+/** Scan visible blocks once for the first heading and image references. */
+function extractSlideMetadata(content: string, frontmatter: Record<string, any>) {
+  let heading: RegExpMatchArray | null = null
+  const hasComments = content.includes('<!--')
   const lines = content.split(RE_CRLF)
   const result: string[] = []
   let inPreformattedHtml = false
 
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]
+    let line = lines[i]
 
     if (inPreformattedHtml || RE_PREFORMATTED_START.test(line)) {
       inPreformattedHtml = !RE_PREFORMATTED_END.test(line)
       continue
     }
 
-    const opening = line.match(RE_CODE_FENCE_START)
-    if (opening && (opening[2][0] !== '`' || !line.slice(opening[0].length).includes('`'))) {
+    const opening = matchCodeFence(line)
+    if (opening) {
       const [opener, indent] = opening
       let j = i + 1
       for (; j < lines.length; j++) {
@@ -98,10 +149,43 @@ function stripCodeBlocks(content: string) {
       continue
     }
 
-    result.push(line)
+    // Check the original marker so removing a comment cannot create a heading.
+    const match = line.match(RE_HEADING)
+    if (match) {
+      heading ??= match
+    }
+    else if (RE_COMMENT_BLOCK_START.test(line)) {
+      while (true) {
+        while (!line.includes('-->') && i + 1 < lines.length)
+          line = lines[++i]
+        const end = line.indexOf('-->')
+        if (end < 0) {
+          line = ''
+          i = lines.length
+          break
+        }
+        line = line.slice(end + 3)
+        const unclosed = findUnclosedCommentStart(line)
+        if (unclosed < 0)
+          break
+        result.push(stripInlineComments(line.slice(0, unclosed), ' '))
+        line = line.slice(unclosed)
+      }
+    }
+    else if (hasComments && line.trim() && !RE_LINK_REF_DEF.test(line)) {
+      // Inline code and comments may span soft breaks, but not block boundaries.
+      while (i + 1 < lines.length && continuesParagraph(lines[i + 1]))
+        line += `\n${lines[++i]}`
+    }
+
+    // Keep !<!-- -->[link](url) from becoming an image.
+    result.push(stripInlineComments(line, ' '))
   }
 
-  return result.join('\n')
+  return {
+    heading,
+    images: collectImages(result.join('\n'), frontmatter),
+  }
 }
 
 export function stringify(data: SlidevMarkdown) {
@@ -182,10 +266,58 @@ function normalizeMarkdownImageTarget(target: string) {
 }
 
 /**
+ * Read the inside of `![alt](...)` starting just after `(`, keeping balanced
+ * parentheses and `<...>` destinations instead of stopping at the first `)`.
+ */
+function readMarkdownImageTarget(content: string, start: number): string | undefined {
+  let depth = 1
+  let inAngle = false
+  let titleQuote: string | undefined
+
+  for (let i = start; i < content.length; i++) {
+    const char = content[i]
+    if (char === '\\') {
+      i++
+      continue
+    }
+    if (inAngle) {
+      if (char === '>')
+        inAngle = false
+      else if (char === '\n')
+        return undefined
+      continue
+    }
+    if (titleQuote) {
+      if (char === titleQuote)
+        titleQuote = undefined
+      continue
+    }
+    if (char === '<' && !content.slice(start, i).trim()) {
+      inAngle = true
+    }
+    else if ((char === '"' || char === '\'') && /\s/.test(content[i - 1] ?? '')) {
+      titleQuote = char
+    }
+    else if (char === '(') {
+      depth++
+    }
+    else if (char === ')') {
+      depth--
+      if (depth === 0)
+        return content.slice(start, i)
+    }
+  }
+  return undefined
+}
+
+/**
  * Extract image URLs from slide content and frontmatter.
- * Strips code blocks first to avoid false positives.
  */
 export function extractImagesUsage(content: string, frontmatter: Record<string, any>): string[] {
+  return extractSlideMetadata(content, frontmatter).images
+}
+
+function collectImages(stripped: string, frontmatter: Record<string, any>) {
   const images = new Set<string>()
 
   // Collect from frontmatter keys
@@ -208,14 +340,19 @@ export function extractImagesUsage(content: string, frontmatter: Record<string, 
     }
   }
 
-  // Strip code blocks to avoid false positives
-  const stripped = stripCodeBlocks(content)
-
   // Markdown images: ![alt](url), ![alt](url "title"), ![alt](<url>)
-  for (const [, target] of stripped.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)) {
-    const url = normalizeMarkdownImageTarget(target)
-    if (url && !url.startsWith('data:'))
-      images.add(url)
+  const imageStart = /!\[[^\]]*\]\(/g
+  let match = imageStart.exec(stripped)
+  while (match) {
+    const start = match.index + match[0].length
+    const target = readMarkdownImageTarget(stripped, start)
+    if (target !== undefined) {
+      imageStart.lastIndex = start + target.length + 1
+      const url = normalizeMarkdownImageTarget(target)
+      if (url && !url.startsWith('data:'))
+        images.add(url)
+    }
+    match = imageStart.exec(stripped)
   }
 
   // Vue component props: src="url", image="url"
@@ -320,21 +457,18 @@ export function parseSlide(raw: string, options: SlidevParserOptions = {}): Omit
     }
   }
 
+  const { heading, images } = extractSlideMetadata(content, frontmatter)
   let title
   let level
   if (frontmatter.title || frontmatter.name) {
     title = frontmatter.title || frontmatter.name
   }
-  else {
-    // `#` lines inside a fenced block are code comments, not the slide title
-    const match = stripCodeBlocks(content).match(RE_HEADING)
-    title = match?.[2]?.trim()
-    level = match?.[1]?.length
+  else if (heading) {
+    title = stripInlineComments(heading[2], '').trim()
+    level = heading[1].length
   }
   if (frontmatter.level)
     level = frontmatter.level || 1
-
-  const images = extractImagesUsage(content, frontmatter)
 
   return {
     raw,
@@ -435,7 +569,7 @@ export async function parse(
       }
     }
     // skip code block
-    else if (line.trimStart().startsWith('```') || RE_TILDE_FENCE.test(line)) {
+    else if (RE_TILDE_FENCE.test(line) || (line.trimStart().startsWith('```') && isBacktickCodeFence(line))) {
       const codeBlockLevel = line.match(RE_LEADING_FENCE)![0]
       let j = i + 1
       for (; j < lines.length; j++) {
@@ -517,7 +651,7 @@ export function parseSync(
       }
     }
     // skip code block
-    else if (line.trimStart().startsWith('```') || RE_TILDE_FENCE.test(line)) {
+    else if (RE_TILDE_FENCE.test(line) || (line.trimStart().startsWith('```') && isBacktickCodeFence(line))) {
       const codeBlockLevel = line.match(RE_LEADING_FENCE)![0]
       let j = i + 1
       for (; j < lines.length; j++) {

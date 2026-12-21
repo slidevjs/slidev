@@ -1,10 +1,10 @@
 import type { Brush, Options as DrauuOptions, DrawingMode } from 'drauu'
 import { configs, useNav } from '@slidev/client'
 import { isDrawing } from '@slidev/client/state/drawings.ts'
-import { isInputting } from '@slidev/client/state/index.ts'
+import { isInputting, showInfoDialog, showOverview } from '@slidev/client/state/index.ts'
 import { createSharedComposable, useLocalStorage } from '@vueuse/core'
 import { createDrauu } from 'drauu'
-import { computed, markRaw, nextTick, reactive, ref, watch } from 'vue'
+import { computed, markRaw, onScopeDispose, reactive, ref, watch } from 'vue'
 import { drawingState, onPatchDrawingState, patchDrawingState } from './state'
 
 export const useDrawings = createSharedComposable(() => {
@@ -20,19 +20,20 @@ export const useDrawings = createSharedComposable(() => {
     '#000000',
   ]
 
-  const drawingEnabled = useLocalStorage('slidev-drawing-enabled', false)
-  const drawingPinned = useLocalStorage('slidev-drawing-pinned', false)
+  const drawingEnabled = useLocalStorage('slidev-drawing-enabled', false, { listenToStorageChanges: false })
+  const drawingPinned = useLocalStorage('slidev-drawing-pinned', false, { listenToStorageChanges: false })
   const brush = useLocalStorage<Brush>('slidev-drawing-brush', {
     color: brushColors[0],
     size: 4,
     mode: 'stylus',
   })
+  if (!brush.value.color)
+    brush.value.color = brushColors[0]
 
   const canUndo = ref(false)
   const canRedo = ref(false)
   const canClear = ref(false)
 
-  const _mode = ref<DrawingMode | 'arrow'>('stylus')
   const drawingAllowed = computed(() =>
     __SLIDEV_FEATURE_DRAWINGS__
     && (!configs.drawings.presenterOnly || isPresenter.value)
@@ -43,12 +44,13 @@ export const useDrawings = createSharedComposable(() => {
   let disableDump = false
   let lastSyncedContent = ''
 
-  const drawingMode = computed({
+  const drawingMode = computed<DrawingMode | 'arrow'>({
     get() {
-      return _mode.value
+      if (brush.value.mode === 'line' && brush.value.arrowEnd)
+        return 'arrow'
+      return brush.value.mode || 'stylus'
     },
     set(v: DrawingMode | 'arrow') {
-      _mode.value = v
       if (v === 'arrow') {
         // eslint-disable-next-line ts/no-use-before-define
         drauu.mode = 'line'
@@ -122,7 +124,7 @@ export const useDrawings = createSharedComposable(() => {
     }
   })
 
-  onPatchDrawingState((state) => {
+  const stopPatch = onPatchDrawingState((state) => {
     if (!drauu.mounted)
       return
     const next = state[currentSlideNo.value]
@@ -142,20 +144,34 @@ export const useDrawings = createSharedComposable(() => {
     updateState()
   })
 
-  nextTick(() => {
-    watch(currentSlideNo, () => {
-      if (!drauu.mounted)
-        return
-      loadCanvas()
-    }, { immediate: true })
-  })
+  watch(currentSlideNo, () => {
+    if (!drauu.mounted)
+      return
+    loadCanvas()
+  }, { immediate: true })
 
   drauu.on('start', () => isDrawing.value = true)
   drauu.on('end', () => isDrawing.value = false)
 
-  window.addEventListener('keydown', (e) => {
-    if (!drawingAllowed.value || !drawingEnabled.value || !drauu.mounted || isInputting.value)
+  // Overview shortcuts can close the overview synchronously before this listener runs.
+  const modalKeydowns = new WeakSet<KeyboardEvent>()
+  function onKeydownCapture(e: KeyboardEvent) {
+    if (showOverview.value || showInfoDialog.value)
+      modalKeydowns.add(e)
+  }
+
+  function onKeydown(e: KeyboardEvent) {
+    if (
+      modalKeydowns.delete(e)
+      || showOverview.value
+      || showInfoDialog.value
+      || !drawingAllowed.value
+      || !drawingEnabled.value
+      || !drauu.mounted
+      || isInputting.value
+    ) {
       return
+    }
 
     const noModifier = !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey
     let handled = true
@@ -186,8 +202,12 @@ export const useDrawings = createSharedComposable(() => {
     else if (e.code === 'KeyC' && noModifier) {
       clearDrauu()
     }
-    else if (e.code.startsWith('Digit') && noModifier && +e.code[5] <= brushColors.length) {
-      brush.value.color = brushColors[+e.code[5] - 1]
+    else if (e.code.startsWith('Digit') && noModifier) {
+      const index = Number(e.code.slice(5))
+      if (index >= 1 && index <= brushColors.length)
+        brush.value.color = brushColors[index - 1]
+      else
+        handled = false
     }
     else {
       handled = false
@@ -197,7 +217,16 @@ export const useDrawings = createSharedComposable(() => {
       e.preventDefault()
       e.stopPropagation()
     }
-  }, false)
+  }
+
+  window.addEventListener('keydown', onKeydownCapture, true)
+  window.addEventListener('keydown', onKeydown, false)
+
+  onScopeDispose(() => {
+    stopPatch?.()
+    window.removeEventListener('keydown', onKeydownCapture, true)
+    window.removeEventListener('keydown', onKeydown, false)
+  })
 
   return {
     brush,

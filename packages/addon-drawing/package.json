@@ -1,7 +1,7 @@
 {
   "name": "@slidev/addon-drawing",
   "type": "module",
-  "version": "53.5.0",
+  "version": "53.5.2",
   "description": "Drawing and annotations addon for Slidev",
   "author": "Anthony Fu <anthonyfu117@hotmail.com>",
   "license": "MIT",

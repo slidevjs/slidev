@@ -3,7 +3,7 @@ import Draggable from '@slidev/client/internals/Draggable.vue'
 import IconButton from '@slidev/client/internals/IconButton.vue'
 import VerticalDivider from '@slidev/client/internals/VerticalDivider.vue'
 import { Dropdown } from 'floating-vue'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useDrawings } from './useDrawings'
 
 const {
@@ -46,11 +46,13 @@ function redo() {
 let lastDrawingMode: typeof drawingMode.value = drawingMode.value === 'eraseLine'
   ? 'stylus'
   : drawingMode.value
+watch(drawingMode, (mode) => {
+  if (mode !== 'eraseLine')
+    lastDrawingMode = mode
+}, { flush: 'sync' })
 function setDrawingMode(mode: typeof drawingMode.value) {
   drawingMode.value = mode
   drawingEnabled.value = true
-  if (mode !== 'eraseLine')
-    lastDrawingMode = mode
 }
 function setBrushColor(color: string) {
   brush.value.color = color
@@ -104,7 +106,7 @@ function setBrushColor(color: string) {
             {{ brush.size }}
           </div>
           <div class="pt-.5">
-            <input v-model="brush.size" type="range" min="1" max="15" @change="drawingMode = lastDrawingMode">
+            <input v-model.number="brush.size" type="range" min="1" max="15" @change="drawingMode = lastDrawingMode">
           </div>
         </div>
       </template>
