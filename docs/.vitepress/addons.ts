@@ -147,6 +147,18 @@ export const official: AddonInfo[] = [
     },
     repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-comark',
   },
+  {
+    id: '@slidev/addon-vue-jsx',
+    name: 'Vue JSX',
+    description: 'Opt-in Vue JSX/TSX support for .jsx/.tsx components and <script lang="tsx"> blocks, powered by @vitejs/plugin-vue-jsx.',
+    tags: ['Syntax', 'Component'],
+    link: '/features/builtin-addons#auto-detected',
+    author: {
+      name: 'Slidev',
+      link: 'https://github.com/slidevjs/slidev',
+    },
+    repo: 'https://github.com/slidevjs/slidev/tree/main/packages/addon-vue-jsx',
+  },
 ]
 
 // Please add your addon to the end of the list.

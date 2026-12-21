@@ -28,11 +28,15 @@
     "prepublishOnly": "npm run build"
   },
   "peerDependencies": {
+    "@vitejs/plugin-vue-jsx": "*",
     "katex": "*",
     "mermaid": "*",
     "monaco-editor": "*"
   },
   "peerDependenciesMeta": {
+    "@vitejs/plugin-vue-jsx": {
+      "optional": true
+    },
     "katex": {
       "optional": true
     },
@@ -46,7 +50,6 @@
   "dependencies": {
     "@antfu/utils": "catalog:frontend",
     "@vitejs/plugin-vue": "catalog:prod",
-    "@vitejs/plugin-vue-jsx": "catalog:prod",
     "shiki": "catalog:frontend",
     "unocss": "catalog:prod",
     "unplugin-icons": "catalog:prod",
@@ -59,6 +62,7 @@
     "vue-router": "catalog:frontend"
   },
   "devDependencies": {
+    "@vitejs/plugin-vue-jsx": "catalog:prod",
     "katex": "catalog:frontend",
     "mermaid": "catalog:frontend",
     "monaco-editor": "catalog:monaco",

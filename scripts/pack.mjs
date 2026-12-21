@@ -19,6 +19,7 @@ const packages = {
   'addon-recording': './packages/addon-recording',
   'addon-twoslash': './packages/addon-twoslash',
   'addon-typst': './packages/addon-typst',
+  'addon-vue-jsx': './packages/addon-vue-jsx',
   'addon-vueuse-motion': './packages/addon-vueuse-motion',
   'export': './packages/export',
   'cli': './packages/slidev',

@@ -44,6 +44,7 @@
     "@slidev/addon-anime": "workspace:^",
     "@slidev/addon-comark": "workspace:^",
     "@slidev/addon-typst": "workspace:^",
+    "@slidev/addon-vue-jsx": "workspace:^",
     "playwright-chromium": "^1.10.0",
     "vite-plugin-pwa": "^1.0.0 || ^2.0.0"
   },
@@ -55,6 +56,9 @@
       "optional": true
     },
     "@slidev/addon-typst": {
+      "optional": true
+    },
+    "@slidev/addon-vue-jsx": {
       "optional": true
     },
     "playwright-chromium": {
@@ -89,7 +93,6 @@
     "@unocss/extractor-mdc": "catalog:prod",
     "@unocss/reset": "catalog:frontend",
     "@vitejs/plugin-vue": "catalog:prod",
-    "@vitejs/plugin-vue-jsx": "catalog:prod",
     "ansis": "catalog:prod",
     "chokidar": "catalog:prod",
     "connect": "catalog:prod",
