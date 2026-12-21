@@ -853,6 +853,114 @@ describe('detectBuiltinAddons (mermaid, plantuml, katex)', () => {
     expect(buildResult.roots).toEqual(['/fake/node_modules/@slidev/addon-comark'])
     expect(buildResult.missingOptionalAddons).toEqual([])
   })
+
+  it('activates vue-jsx on explicit config, <script lang="jsx|tsx"> in slides, or .jsx/.tsx files in components/layouts/setup', async () => {
+    expect(detectBuiltinAddons(makeContext({
+      slides: makeSlides('# Plain Slide\n\n<script setup lang="ts">\nconst n = 1\n</script>'),
+    }))).toEqual([])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['vue-jsx'],
+      },
+    })).map(a => a.id)).toEqual(['vue-jsx'])
+
+    expect(detectBuiltinAddons(makeContext({
+      config: {
+        addons: ['@slidev/addon-vue-jsx'],
+      },
+    })).map(a => a.id)).toEqual(['vue-jsx'])
+
+    for (const tag of [
+      '<script setup lang="tsx">\nconst El = () => <div />\n</script>',
+      '<script lang=\'jsx\'>\nexport default {}\n</script>',
+      '<script lang="JSX">\nexport default {}\n</script>',
+    ]) {
+      expect(detectBuiltinAddons(makeContext({
+        slides: makeSlides(tag),
+      })).map(a => a.id)).toEqual(['vue-jsx'])
+    }
+
+    for (const relPath of [
+      'components/Badge.tsx',
+      'components/nested/Pill.jsx',
+      'layouts/Custom.tsx',
+      'setup/main.tsx',
+    ]) {
+      const dir = await mkdtemp(join(tmpdir(), 'slidev-addon-jsx-'))
+      tempDirs.push(dir)
+      const fullPath = join(dir, relPath)
+      await mkdir(join(fullPath, '..'), { recursive: true })
+      await writeFile(fullPath, 'export default () => null\n')
+
+      expect(detectBuiltinAddons(makeContext({
+        setupRoots: [dir],
+      })).map(a => a.id)).toEqual(['vue-jsx'])
+    }
+
+    // Skips node_modules, dist, and unrelated directories
+    const ignoredDir = await mkdtemp(join(tmpdir(), 'slidev-addon-jsx-ignored-'))
+    tempDirs.push(ignoredDir)
+    await mkdir(join(ignoredDir, 'components/node_modules/pkg'), { recursive: true })
+    await mkdir(join(ignoredDir, 'components/dist'), { recursive: true })
+    await mkdir(join(ignoredDir, 'src'), { recursive: true })
+    await writeFile(join(ignoredDir, 'components/node_modules/pkg/A.tsx'), 'export {}\n')
+    await writeFile(join(ignoredDir, 'components/dist/B.jsx'), 'export {}\n')
+    await writeFile(join(ignoredDir, 'src/C.tsx'), 'export {}\n')
+
+    expect(detectBuiltinAddons(makeContext({
+      setupRoots: [ignoredDir],
+    }))).toEqual([])
+  })
+
+  it('queues missing optional @slidev/addon-vue-jsx in dev mode and prompts install in build mode', async () => {
+    const devResult = await resolveBuiltinAddons(
+      makeContext({
+        slides: makeSlides('<script setup lang="tsx">\nconst X = () => <div />\n</script>'),
+        mode: 'dev',
+      }),
+      {
+        userRoot: '/fake',
+        resolveOptionalPkgRoot: async () => undefined,
+      },
+    )
+    expect(devResult.ids).toEqual(['vue-jsx'])
+    expect(devResult.roots).toEqual([])
+    expect(devResult.missingOptionalAddons).toEqual([
+      {
+        id: 'vue-jsx',
+        packageName: '@slidev/addon-vue-jsx',
+        purpose: 'Vue JSX/TSX support (`@slidev/addon-vue-jsx`)',
+      },
+    ])
+
+    let installed = false
+    const installedCalls: Array<{ pkg: string, purpose: string }> = []
+    const buildResult = await resolveBuiltinAddons(
+      makeContext({
+        slides: makeSlides('<script setup lang="tsx">\nconst X = () => <div />\n</script>'),
+        mode: 'build',
+      }),
+      {
+        userRoot: '/fake',
+        resolveOptionalPkgRoot: async () => installed
+          ? '/fake/node_modules/@slidev/addon-vue-jsx'
+          : undefined,
+        installOptional: async (pkg, purpose) => {
+          installedCalls.push({ pkg, purpose })
+          installed = true
+        },
+      },
+    )
+    expect(installedCalls).toEqual([
+      {
+        pkg: '@slidev/addon-vue-jsx',
+        purpose: 'Vue JSX/TSX support (`@slidev/addon-vue-jsx`)',
+      },
+    ])
+    expect(buildResult.roots).toEqual(['/fake/node_modules/@slidev/addon-vue-jsx'])
+    expect(buildResult.missingOptionalAddons).toEqual([])
+  })
 })
 
 describe('dynamic virtual setups & multi-extension loadSetups', () => {
