@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from 'vitest'
 import * as resolver from '../resolver'
 import { ensureOptionalDependency, promptForOptionalInstallation } from '../resolver'
 import { createConfigPlugin } from '../vite/extendConfig'
-import { createInspectPlugin } from '../vite/inspect'
 import { createMcpPlugin, MCP_ENDPOINT } from '../vite/mcp'
 import {
   createOptionalDepsManager,
@@ -298,43 +297,6 @@ describe('promptForOptionalInstallation (CLI)', () => {
 })
 
 describe('optional feature plugins', () => {
-  it('createInspectPlugin requests vite-plugin-inspect in dev when missing and retries after install', async () => {
-    const requestOptionalDependency = vi.fn(async () => false)
-    const missingPlugin = await createInspectPlugin(
-      {
-        inspect: true,
-        utils: {
-          importOptionalDependency: async () => undefined,
-          requestOptionalDependency,
-        },
-      } as any,
-      {},
-    )
-    expect(missingPlugin).toBeUndefined()
-    expect(requestOptionalDependency).toHaveBeenCalledWith('vite-plugin-inspect', 'The "--inspect" option')
-
-    let installed = false
-    const fakePlugin = { name: 'vite-plugin-inspect' }
-    const installedPlugin = await createInspectPlugin(
-      {
-        inspect: true,
-        utils: {
-          importOptionalDependency: async () => installed
-            ? {
-                default: () => fakePlugin,
-              }
-            : undefined,
-          requestOptionalDependency: async () => {
-            installed = true
-            return true
-          },
-        },
-      } as any,
-      {},
-    )
-    expect(installedPlugin).toBe(fakePlugin)
-  })
-
   it('createMcpPlugin registers missing MCP packages and responds with 503 JSON-RPC error', async () => {
     const requestOptionalDependency = vi.fn(async () => false)
     const plugin = createMcpPlugin({

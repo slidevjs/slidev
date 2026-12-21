@@ -273,6 +273,9 @@ catalogs:
     typeit:
       specifier: 8.1.0
       version: 8.1.0
+    vite-plugin-inspect:
+      specifier: ^12.1.0
+      version: 12.1.0
     vitepress:
       specifier: ^2.0.0-alpha.21
       version: 2.0.0-alpha.21
@@ -553,9 +556,6 @@ catalogs:
     vite:
       specifier: ^8.4.2
       version: 8.4.2
-    vite-plugin-inspect:
-      specifier: ^12.1.0
-      version: 12.1.0
     vite-plugin-pwa:
       specifier: ^2.0.0
       version: 2.0.0
@@ -935,9 +935,6 @@ importers:
       nodemon:
         specifier: catalog:dev
         version: 3.1.14
-      vite-plugin-inspect:
-        specifier: catalog:prod
-        version: 12.1.0(@nuxt/kit@3.21.11)(cac@7.1.1)(crossws@0.4.12(srvx@1.0.6))(srvx@1.0.6)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
       vue:
         specifier: catalog:frontend
         version: 3.5.47(typescript@6.0.3)
@@ -999,7 +996,7 @@ importers:
         specifier: catalog:prod
         version: 32.1.0(@nuxt/kit@3.21.11)(esbuild@0.28.2)(rolldown@1.5.0)(rollup@4.71.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
       vite-plugin-inspect:
-        specifier: catalog:prod
+        specifier: catalog:docs
         version: 12.1.0(@nuxt/kit@3.21.11)(cac@7.1.1)(crossws@0.4.12(srvx@1.0.6))(srvx@1.0.6)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
       vitepress:
         specifier: catalog:docs
@@ -1746,9 +1743,6 @@ importers:
       '@vitejs/plugin-vue-jsx':
         specifier: catalog:prod
         version: 5.1.7(supports-color@5.5.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
-      vite-plugin-inspect:
-        specifier: catalog:prod
-        version: 12.1.0(@nuxt/kit@3.21.11)(cac@7.1.1)(crossws@0.4.12(srvx@1.0.6))(srvx@1.0.6)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
       zod:
         specifier: catalog:prod
         version: 4.6.7
@@ -1804,9 +1798,6 @@ importers:
       tsdown-stale-guard:
         specifier: catalog:dev
         version: 0.1.3(esbuild@0.28.2)(rolldown@1.5.0)(rollup@4.71.0)(tsdown@0.23.10(@volar/typescript@2.4.33(typescript@6.0.3))(@vue/language-core@3.4.1)(tsx@4.23.16)(typescript@6.0.3)(vue-tsc@3.4.1(typescript@6.0.3)))(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
-      vite-plugin-inspect:
-        specifier: catalog:prod
-        version: 12.1.0(@nuxt/kit@3.21.11)(cac@7.1.1)(crossws@0.4.12(srvx@1.0.6))(srvx@1.0.6)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/vscode:
     devDependencies:

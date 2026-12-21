@@ -2,7 +2,7 @@
   "private": true,
   "scripts": {
     "build": "slidev build",
-    "dev": "nodemon -w '../../packages/slidev/dist/*.mjs' --exec \"slidev ./slides.md --open=false --log=info --inspect\"",
+    "dev": "nodemon -w '../../packages/slidev/dist/*.mjs' --exec \"slidev ./slides.md --open=false --log=info\"",
     "export": "slidev export",
     "export-notes": "slidev export-notes"
   },
@@ -14,7 +14,6 @@
     "@slidev/theme-seriph": "catalog:themes",
     "@vue/compiler-sfc": "catalog:demo",
     "nodemon": "catalog:dev",
-    "vite-plugin-inspect": "catalog:prod",
     "vue": "catalog:frontend"
   }
 }

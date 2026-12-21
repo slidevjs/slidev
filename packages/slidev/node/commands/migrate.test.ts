@@ -118,8 +118,13 @@ describe('slidev migrate', () => {
       '@slidev/export',
       '@vitejs/plugin-vue-jsx',
       'pptxgenjs',
-      'vite-plugin-inspect',
       'zod',
+    ])
+    expect(result.advisories).toEqual([
+      expect.objectContaining({
+        packageName: '--inspect',
+        message: expect.stringContaining('vite.config.ts'),
+      }),
     ])
   })
 

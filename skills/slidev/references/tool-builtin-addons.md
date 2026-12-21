@@ -38,9 +38,9 @@ Auto-detected when used; prompts in browser (`OptionalDepPrompt` in dev) or term
 - **CLI export (`pdf`/`pptx`/`png`/`md`, `export-notes`, `download`, `ogImage: auto`)**: `@slidev/export` + `playwright-chromium` (`--format html` needs neither)
 - **Browser Exporter PPTX**: `pptxgenjs`
 - **MCP server**: `@modelcontextprotocol/node` + `@modelcontextprotocol/server` + `zod` (or `@modelcontextprotocol/server` + `zod` for stdio-only `slidev mcp`)
-- **Vite Inspector (`--inspect`)**: `vite-plugin-inspect`
 - **Vue JSX/TSX (`.jsx`/`.tsx`)**: `@vitejs/plugin-vue-jsx`
 - **Phosphor icons (`i-ph:*` / `<ph-* />`)**: `@iconify-json/ph`
+- **Removed in v54 (`--inspect`)**: Configure `@vitejs/devtools` (or `vite-plugin-inspect`) directly in `vite.config.ts` instead.
 
 ## Migrating Existing Projects (`slidev migrate`)
 

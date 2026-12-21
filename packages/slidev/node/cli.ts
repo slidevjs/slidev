@@ -97,11 +97,6 @@ cli.command(
       choices: ['error', 'warn', 'info', 'silent'],
       describe: 'log level',
     })
-    .option('inspect', {
-      default: false,
-      type: 'boolean',
-      describe: 'enable the inspect plugin for debugging',
-    })
     .option('force', {
       alias: 'f',
       default: false,
@@ -120,7 +115,7 @@ cli.command(
     })
     .strict()
     .help(),
-  async ({ entry, theme, port: userPort, open, log, remote, tunnel, force, inspect, bind, base }) => {
+  async ({ entry, theme, port: userPort, open, log, remote, tunnel, force, bind, base }) => {
     const [
       ,
       { default: equal },
@@ -158,7 +153,7 @@ cli.command(
     }
 
     async function initServer() {
-      const options = await resolveOptions({ entry, remote, theme, inspect, base }, 'dev')
+      const options = await resolveOptions({ entry, remote, theme, base }, 'dev')
       const host = remote !== undefined
         ? bind
         : 'localhost'
@@ -448,11 +443,6 @@ cli.command(
       choices: ['hash', 'history', 'memory'],
       describe: 'override routerMode in the built output (hash for subdirectory deploys like GitHub Pages; memory keeps the slide number out of the URL, for kiosk/follower decks)',
     })
-    .option('inspect', {
-      default: false,
-      type: 'boolean',
-      describe: 'enable the inspect plugin for debugging',
-    })
     .option('index', {
       default: true,
       type: 'boolean',
@@ -466,7 +456,7 @@ cli.command(
     .strict()
     .help(),
   async (args) => {
-    const { entry, theme, base, download, out, inspect, index, serve, 'without-notes': withoutNotes, 'router-mode': routerMode } = args
+    const { entry, theme, base, download, out, index, serve, 'without-notes': withoutNotes, 'router-mode': routerMode } = args
     if (args.format === 'html')
       throw new Error('[slidev] Use "slidev export --format html" for standalone HTML export')
     const entries = entry as unknown as string[]
@@ -500,7 +490,6 @@ cli.command(
       const options = await resolveOptions({
         entry: entryFile,
         theme,
-        inspect,
         download,
         base: deckBase,
         withoutNotes,
@@ -1095,9 +1084,6 @@ async function printInfo(
       console.log(`${dim('  export slides')}       > ${blue(`${baseUrl}/export/`)}`)
     if (options.mode === 'dev' && options.data.config.mcp !== false)
       console.log(`${dim('  mcp server    ')}     > ${blue(`http://localhost:${bold(port)}/__mcp`)}`)
-    if (options.inspect)
-      console.log(`${dim('  vite inspector')}      > ${yellow(`${baseUrl}/__inspect/`)}`)
-
     let lastRemoteUrl = ''
 
     if (remote !== undefined) {

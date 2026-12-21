@@ -88,17 +88,30 @@ Power-user CLI and Vite integrations are now optional peer dependencies loaded l
   pnpm add -D @modelcontextprotocol/server zod
   ```
 
-- **Vite Inspector (`--inspect`)**:
-
-  ```bash
-  pnpm add -D vite-plugin-inspect
-  ```
-
 - **Vue JSX / TSX Components (`.jsx` / `.tsx`)**:
 
   ```bash
   pnpm add -D @vitejs/plugin-vue-jsx
   ```
+
+## Removed: `--inspect` / `vite-plugin-inspect` {#inspect}
+
+The built-in `--inspect` CLI flag (`vite-plugin-inspect` and `slidev.inspect` plugin options) has been **removed** in v54. Because Slidev merges your project's `vite.config.ts`, you can enable [Vite DevTools](https://devtools.vite.dev/) (`@vitejs/devtools`) — or `vite-plugin-inspect` — directly in `vite.config.ts` whenever you need module or plugin inspection:
+
+```bash
+pnpm add -D @vitejs/devtools
+```
+
+```ts [vite.config.ts]
+import { DevTools } from '@vitejs/devtools'
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  plugins: [DevTools()],
+})
+```
+
+See [Configure Vite and Plugins](/custom/config-vite) for more details.
 
 ## Phosphor Icons (`@iconify-json/ph`) {#phosphor-icons}
 

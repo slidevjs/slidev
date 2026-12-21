@@ -31,8 +31,7 @@
     "@vitejs/plugin-vue-jsx": "*",
     "katex": "*",
     "mermaid": "*",
-    "monaco-editor": "*",
-    "vite-plugin-inspect": "*"
+    "monaco-editor": "*"
   },
   "peerDependenciesMeta": {
     "@vitejs/plugin-vue-jsx": {
@@ -45,9 +44,6 @@
       "optional": true
     },
     "monaco-editor": {
-      "optional": true
-    },
-    "vite-plugin-inspect": {
       "optional": true
     }
   },
@@ -69,7 +65,6 @@
     "katex": "catalog:frontend",
     "mermaid": "catalog:frontend",
     "monaco-editor": "catalog:monaco",
-    "tsdown-stale-guard": "catalog:dev",
-    "vite-plugin-inspect": "catalog:prod"
+    "tsdown-stale-guard": "catalog:dev"
   }
 }

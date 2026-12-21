@@ -9,7 +9,6 @@ import { createConfigPlugin } from './extendConfig'
 import { createHmrPatchPlugin } from './hmrPatch'
 import { createIconsPlugin } from './icons'
 import { createSlideImportGuardPlugin } from './importGuard'
-import { createInspectPlugin } from './inspect'
 import { createLayoutWrapperPlugin } from './layoutWrapper'
 import { createSlidesLoader } from './loaders'
 import { createMarkdownPlugin } from './markdown'
@@ -45,7 +44,6 @@ export async function ViteSlidevPlugin(
       createVueCompilerFlagsPlugin(options),
       createUnocssPlugin(options, pluginOptions),
       createStaticCopyPlugin(options, pluginOptions),
-      createInspectPlugin(options, pluginOptions),
       createOptionalDepsPlugin(options, serverOptions),
     ]),
 

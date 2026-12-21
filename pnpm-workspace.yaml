@@ -82,6 +82,7 @@ catalogs:
   docs:
     oxc-minify: ^0.162.0
     typeit: 8.1.0
+    vite-plugin-inspect: ^12.1.0
     vitepress: ^2.0.0-alpha.21
     vitepress-plugin-group-icons: ^1.8.2
     vitepress-plugin-llms: ^1.15.0
@@ -179,7 +180,6 @@ catalogs:
     uqr: ^0.1.3
     verkit: ^0.5.0
     vite: ^8.4.2
-    vite-plugin-inspect: ^12.1.0
     vite-plugin-pwa: ^2.0.0
     vite-plugin-remote-assets: ^2.1.0
     vite-plugin-static-copy: ^4.1.1

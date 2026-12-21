@@ -24,7 +24,6 @@ Options:
 | `--base` | / | Base URL path |
 | `--log` | warn | Log level |
 | `--force` | false | Force optimizer re-bundle |
-| `--inspect` | false | Enable Vite inspector _(requires optional `vite-plugin-inspect`)_ |
 | `--theme` | - | Override theme |
 
 Examples:
@@ -129,7 +128,7 @@ Starts an MCP (Model Context Protocol) server over stdio for AI agents to inspec
 slidev migrate [entry..]
 ```
 
-Scans slide entries (including `src:` imports), `package.json` scripts, and local `components/` / `layouts/` / `setup/` to detect and install missing v54 optional packages (`@slidev/addon-*`, `@slidev/export`, `pptxgenjs`, MCP deps, `vite-plugin-inspect`, `@vitejs/plugin-vue-jsx`, `@iconify-json/ph`). See [tool-builtin-addons](tool-builtin-addons.md).
+Scans slide entries (including `src:` imports), `package.json` scripts, and local `components/` / `layouts/` / `setup/` to detect and install missing v54 optional packages (`@slidev/addon-*`, `@slidev/export`, `pptxgenjs`, MCP deps, `@vitejs/plugin-vue-jsx`, `@iconify-json/ph`). See [tool-builtin-addons](tool-builtin-addons.md).
 
 Options:
 | Option | Default | Description |

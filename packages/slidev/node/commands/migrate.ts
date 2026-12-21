@@ -234,8 +234,12 @@ export async function scanMigration(
         addReason('@modelcontextprotocol/server', `package.json script "${name}"`)
         addReason('zod', `package.json script "${name}"`)
       }
-      if (RE_INSPECT_FLAG.test(rawCmd))
-        addReason('vite-plugin-inspect', `package.json script "${name}"`)
+      if (RE_INSPECT_FLAG.test(rawCmd)) {
+        advisoriesByPkg.set(
+          '--inspect',
+          `package.json script "${name}" uses \`--inspect\`, which was removed in v54. Configure Vite DevTools (\`@vitejs/devtools\`) or \`vite-plugin-inspect\` directly in \`vite.config.ts\` instead — see https://sli.dev/guide/migration-v54.`,
+        )
+      }
     }
   }
 
@@ -315,6 +319,7 @@ export async function runMigrate(
 
   if (!result.findings.length) {
     log(green('\n  ✓ No optional v54 packages are required by this project.\n'))
+    printAdvisories(result.advisories, log)
     return result
   }
 
