@@ -376,6 +376,210 @@ f
     })
   })
 
+  it.each([
+    ['two spaces', '- <!--\n\n  ![hidden](ghost.png)\n  -->'],
+    ['a tab', '- <!--\n\n\t![hidden](ghost.png)\n\t-->'],
+    ['a tab after the list marker', '-\t<!--\n\n\t![hidden](ghost.png)\n\t-->'],
+    ['a tab reaching a 4-column list indent', '-   <!--\n\n\t![hidden](ghost.png)\n\t-->'],
+    ['five spaces reaching a 5-column list indent', '-    <!--\n\n     ![hidden](ghost.png)\n     -->'],
+    ['a nested list item', '- Parent\n    - <!--\n\n      ![hidden](ghost.png)\n      -->'],
+    ['a tab-indented nested list item', '- Parent\n\t- <!--\n\n\t  ![hidden](ghost.png)\n\t  -->'],
+    ['an ordered list item', '10. <!--\n\n\t![hidden](ghost.png)\n\t-->'],
+    ['a fence inside a list item comment', '- <!--\n  ~~~\n  ![hidden](ghost.png)\n  -->'],
+    ['CRLF line endings in a nested list item', '- Parent\r\n    - <!--\r\n\r\n      ![hidden](ghost.png)\r\n      -->'],
+    ['a blockquote', '> <!--\n>\n> ![hidden](ghost.png)\n> -->'],
+  ])('ignores hidden images inside block comments indented with %s', async (_, block) => {
+    const eol = block.includes('\r\n')
+      ? '\r\n'
+      : '\n'
+    const md = [
+      '# Contents',
+      '',
+      '<Toc />',
+      '',
+      '---',
+      '',
+      block,
+      '',
+      '## Actual heading',
+      '',
+      '![visible](/visible.png)',
+      '',
+    ].join(eol)
+    for (const data of [
+      await parse(md, 'slides.md'),
+      parseSync(md, 'slides.md'),
+    ]) {
+      expect(data.slides[1]).toMatchObject({
+        title: 'Actual heading',
+        level: 2,
+        images: ['/visible.png'],
+      })
+      expect(stringify(data)).toBe(md.replace(/\r\n/g, '\n'))
+    }
+    expect(extractImagesUsage(md.split('---')[1], {})).toEqual(['/visible.png'])
+  })
+
+  it.each([
+    [
+      'an unclosed list item comment before the next item',
+      '- <!--\n- ![visible](/visible.png)\n- <!-- closed -->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'an unclosed nested list item comment before a sibling item',
+      '- Parent\n    - <!--\n  - ![visible](/visible.png)\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a 3-space line that exits a 5-column list item indent',
+      '-    <!--\n\n   ![visible](/visible.png)\n   -->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a 3-space line that exits a 4-column ordered list item',
+      '10. <!--\n\n   ![visible](/visible.png)\n   -->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a visible image following a nested list item comment',
+      '- Parent\n    - <!--\n\n      ![hidden](ghost.png)\n      -->\n\n      ![visible](/visible.png)\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'an empty list item comment',
+      '- <!---->\n\n![visible](/visible.png)\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a visible image after --> on the closing line',
+      '- <!--\n\n  ![hidden](ghost.png)\n  --> ![after](/after.png)\n\n## Actual heading',
+      ['/after.png'],
+    ],
+    [
+      'consecutive --> markers inside a list item comment',
+      '- <!--\n  --> ![after](/after.png) -->\n  -->\n\n## Actual heading',
+      ['/after.png'],
+    ],
+    [
+      'a heading marker after --> on the same list item line',
+      '- <!-- hidden -->## Fake heading\n\n## Actual heading\n![visible](/visible.png)',
+      ['/visible.png'],
+    ],
+    [
+      'an unclosed blockquote comment ending at a blank line',
+      '> <!--\n\n![visible](/visible.png)\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a fenced HTML comment inside a blockquote',
+      '> ```html\n> <!--\n> ```\n> ![visible](/visible.png)\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a 4-space indented code example outside a list',
+      'Intro\n\n    - <!--\n\n![visible](/visible.png)\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+  ])('preserves visible metadata across container boundaries for %s', async (_, markdown, images) => {
+    await expectVisibleMetadata(markdown, images)
+  })
+
+  it.each([
+    [
+      'a * * * thematic break',
+      'Text <!--\n* * *\n![visible](/visible.png)\n-->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a - - - thematic break',
+      'Text <!--\n- - -\n![visible](/visible.png)\n-->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a _ _ _ thematic break',
+      'Text <!--\n_ _ _\n![visible](/visible.png)\n-->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a 2. list item following a thematic break',
+      '* * *\n2. <!--\n![visible](/visible.png)\n-->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a 2. list item following a 4-space indented code block',
+      'Intro\n\n    code\n2. <!--\n![visible](/visible.png)\n-->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a - setext underline',
+      'Text <!--\n-\n![visible](/visible.png)\n-->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a === setext underline',
+      'Text <!--\n  ===  \n![visible](/visible.png)\n-->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a lazy === line exiting a blockquote',
+      '> Text <!--\n===\n![hidden](ghost.png)\n-->\n\n## Actual heading',
+      [],
+    ],
+    [
+      'a plain continuation line without a thematic break',
+      'Text <!--\nplain continuation\n![hidden](ghost.png)\n-->\n\n## Actual heading',
+      [],
+    ],
+    [
+      'an ordered list starting at 2 following a paragraph',
+      'Paragraph\n2. <!--\n![hidden](ghost.png)\n-->\n\n## Actual heading',
+      [],
+    ],
+    [
+      'an ordered list starting at 2) following a paragraph',
+      'Paragraph\n2) <!--\n![hidden](ghost.png)\n-->\n\n## Actual heading',
+      [],
+    ],
+    [
+      'an ordered list starting at 2 inside a blockquote paragraph',
+      '> Paragraph\n> 2. <!--\n> ![hidden](ghost.png)\n> -->\n\n## Actual heading',
+      [],
+    ],
+    [
+      'an ordered list starting at 2 exiting a blockquote paragraph',
+      '> Paragraph\n2. <!--\n![visible](/visible.png)\n-->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'an empty 1. list marker inside a paragraph comment',
+      'Text <!--\n1.  \n![hidden](ghost.png)\n-->\n\n## Actual heading',
+      [],
+    ],
+    [
+      'an empty + list marker inside a paragraph comment',
+      'Text <!--\n+\n![hidden](ghost.png)\n-->\n\n## Actual heading',
+      [],
+    ],
+    [
+      'a 1. list item interrupting a paragraph before an unindented image',
+      'Paragraph\n1. <!--\n![visible](/visible.png)\n-->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a 01. list item interrupting a paragraph before an unindented image',
+      'Paragraph\n01. <!--\n![visible](/visible.png)\n-->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a 1. list item interrupting a paragraph with an indented block comment',
+      'Paragraph\n1. <!--\n   ![hidden](ghost.png)\n   -->\n\n## Actual heading',
+      [],
+    ],
+  ])('respects CommonMark paragraph interruption rules for %s', async (_, markdown, images) => {
+    await expectVisibleMetadata(markdown, images)
+  })
+
   it('preserves slide metadata following HTML preformatted content', async () => {
     const markdown = [
       '<pre>',
