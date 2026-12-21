@@ -1,11 +1,21 @@
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import type { AddressInfo } from 'node:net'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
-import { describe, expect, it, vi } from 'vitest'
-import { load } from '../packages/parser/src/fs'
-import { applySlidePatch, insertSlide, moveSlide, removeSlide } from '../packages/slidev/node/mcp/operations'
-import { createSlidevMcpServer } from '../packages/slidev/node/mcp/server'
+import { Client, InMemoryTransport, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
+import { load } from '@slidev/parser/fs'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  applySlidePatch,
+  createSlidevMcpServer,
+  handleMcpHttpRequest,
+  insertSlide,
+  moveSlide,
+  removeSlide,
+  resolveSlide,
+  startMcpStdioServer,
+} from './index'
 
 const ENTRY_MD = `---
 theme: default
@@ -46,8 +56,15 @@ const SUB_MD = `# Sub 1
 # Sub 2
 `
 
+const tempDirs: string[] = []
+
+afterEach(async () => {
+  await Promise.all(tempDirs.splice(0).map(dir => rm(dir, { recursive: true, force: true })))
+})
+
 async function createDeck() {
   const dir = await mkdtemp(join(tmpdir(), 'slidev-mcp-test-'))
+  tempDirs.push(dir)
   const entry = join(dir, 'slides.md')
   await writeFile(entry, ENTRY_MD, 'utf-8')
   await writeFile(join(dir, 'sub.md'), SUB_MD, 'utf-8')
@@ -384,5 +401,51 @@ describe('mcp server', () => {
     }))
       .resolves
       .toMatchObject({ isError: true })
+  })
+})
+
+describe('@slidev/mcp public API', () => {
+  it('exports the expected server, transport, and operation helpers', () => {
+    expect(createSlidevMcpServer).toBeTypeOf('function')
+    expect(startMcpStdioServer).toBeTypeOf('function')
+    expect(handleMcpHttpRequest).toBeTypeOf('function')
+    expect(resolveSlide).toBeTypeOf('function')
+    expect(applySlidePatch).toBeTypeOf('function')
+    expect(insertSlide).toBeTypeOf('function')
+    expect(removeSlide).toBeTypeOf('function')
+    expect(moveSlide).toBeTypeOf('function')
+  })
+
+  it('serves stateless streamable HTTP requests via handleMcpHttpRequest', async () => {
+    const { entry, loadData } = await createDeck()
+    const httpServer = createServer((req, res) => {
+      void handleMcpHttpRequest({
+        version: '0.0.0-http-test',
+        entry,
+        getData: () => loadData(),
+      }, req, res)
+    })
+
+    await new Promise<void>(resolve => httpServer.listen(0, '127.0.0.1', resolve))
+    try {
+      const { port } = httpServer.address() as AddressInfo
+      const client = new Client({ name: 'http-test-client', version: '0.0.0' })
+      const transport = new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/__mcp`))
+      await client.connect(transport)
+      try {
+        const result = await client.callTool({ name: 'slidev-get-info', arguments: {} }) as any
+        const info = JSON.parse(result.content[0].text)
+        expect(info.slidevVersion).toBe('0.0.0-http-test')
+        expect(info.totalSlides).toBe(6)
+      }
+      finally {
+        await client.close()
+      }
+    }
+    finally {
+      await new Promise<void>((resolve, reject) => httpServer.close(err => err
+        ? reject(err)
+        : resolve()))
+    }
   })
 })

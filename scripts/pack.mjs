@@ -22,6 +22,7 @@ const packages = {
   'addon-vue-jsx': './packages/addon-vue-jsx',
   'addon-vueuse-motion': './packages/addon-vueuse-motion',
   'export': './packages/export',
+  'mcp': './packages/mcp',
   'cli': './packages/slidev',
   'client': './packages/client',
   'create-app': './packages/create-app',

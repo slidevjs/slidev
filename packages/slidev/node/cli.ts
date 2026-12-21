@@ -626,11 +626,18 @@ cli.command(
     .strict()
     .help(),
   async ({ entry }) => {
-    const [{ startMcpStdioServer }, { resolveEntry }] = await Promise.all([
-      import('./mcp/stdio'),
+    const [{ startMcpStdioServer }, { getRoots, resolveEntry }] = await Promise.all([
+      import('@slidev/mcp'),
       import('./resolver'),
     ])
-    await startMcpStdioServer(await resolveEntry(entry))
+    const resolvedEntry = await resolveEntry(entry)
+    const { userRoot, userProjectRoot } = await getRoots(resolvedEntry)
+    await startMcpStdioServer({
+      entry: resolvedEntry,
+      userRoot,
+      userProjectRoot,
+      version,
+    })
   },
 )
 
