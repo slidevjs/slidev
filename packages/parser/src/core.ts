@@ -12,8 +12,8 @@ const RE_TWEET_TAG = /<Tweet\b/
 const RE_BLUESKY_TAG = /<BlueSky\b/
 const RE_MERMAID_CODEBLOCK = /^[ \t]*(?:`{3,}|~{3,})mermaid\b/m
 const RE_MERMAID_TAG = /<Mermaid\b/
-const RE_COMMENT_BLOCK_START = /^ {0,3}<!--/
-const RE_LIST_ITEM = /^ {0,3}(?:[-+*]|\d+[.)])(?:[ \t]|$)/
+const RE_LIST_MARKER = /^(?:[-+*]|\d{1,9}[.)])(?=[ \t]|$)/
+const RE_THEMATIC_BREAK = /^(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$/
 const RE_LINK_REF_DEF = /^ {0,3}\[[^\]]+\]:/
 // Earlier alternatives protect literal comment markers in inline Markdown and HTML.
 const RE_INLINE_TOKEN = new RegExp([
@@ -105,12 +105,144 @@ function matchCodeFence(line: string) {
   return opening
 }
 
-function continuesParagraph(line: string) {
-  return !!line.trim()
-    && !RE_COMMENT_BLOCK_START.test(line)
-    && !RE_HEADING.test(line)
-    && !RE_LIST_ITEM.test(line)
-    && !RE_LINK_REF_DEF.test(line)
+type BlockContainer
+  = | { type: 'list', indent: number }
+    | { type: 'blockquote' }
+
+interface ContainerMatch {
+  matched: number
+  baseCol: number
+  index: number
+  column: number
+}
+
+function measureIndent(line: string, index = 0, column = 0) {
+  while (index < line.length) {
+    const ch = line[index]
+    if (ch === ' ')
+      column += 1
+    else if (ch === '\t')
+      // CommonMark tabs advance to the next 4-column tab stop.
+      column += 4 - (column % 4)
+    else
+      break
+    index++
+  }
+  return { index, column }
+}
+
+function consumeBlockquoteMarker(line: string, index: number, column: number) {
+  let nextIdx = index + 1
+  let baseCol = column + 1
+  let startCol = baseCol
+  const next = line[nextIdx]
+  if (next === ' ') {
+    nextIdx++
+    baseCol++
+    startCol = baseCol
+  }
+  else if (next === '\t') {
+    nextIdx++
+    startCol = baseCol + (4 - (baseCol % 4))
+    baseCol++
+  }
+  const ws = measureIndent(line, nextIdx, startCol)
+  return { baseCol, index: ws.index, column: ws.column }
+}
+
+function matchContainers(line: string, containers: BlockContainer[]): ContainerMatch {
+  let baseCol = 0
+  let { index, column } = measureIndent(line, 0, 0)
+  let matched = 0
+
+  for (; matched < containers.length; matched++) {
+    const container = containers[matched]
+    if (container.type === 'list') {
+      const requiredCol = baseCol + container.indent
+      if (index < line.length && column < requiredCol)
+        break
+      baseCol = requiredCol
+    }
+    else {
+      if (index >= line.length || column - baseCol > 3 || line[index] !== '>')
+        break
+      const next = consumeBlockquoteMarker(line, index, column)
+      baseCol = next.baseCol
+      index = next.index
+      column = next.column
+    }
+  }
+
+  return { matched, baseCol, index, column }
+}
+
+function parseNewContainers(line: string, state: ContainerMatch, out?: BlockContainer[]) {
+  let { baseCol, index, column } = state
+  let opened = 0
+
+  while (index < line.length && column - baseCol <= 3) {
+    if (line[index] === '>') {
+      const next = consumeBlockquoteMarker(line, index, column)
+      baseCol = next.baseCol
+      index = next.index
+      column = next.column
+      out?.push({ type: 'blockquote' })
+      opened++
+      continue
+    }
+
+    const rest = line.slice(index)
+    if (RE_THEMATIC_BREAK.test(rest))
+      break
+
+    const listMatch = RE_LIST_MARKER.exec(rest)
+    if (!listMatch)
+      break
+
+    const afterMarkerIdx = index + listMatch[0].length
+    const afterMarkerCol = column + listMatch[0].length
+    const next = measureIndent(line, afterMarkerIdx, afterMarkerCol)
+    const wsCols = next.column - afterMarkerCol
+    const contentIndent = (next.index === line.length || wsCols >= 5)
+      ? afterMarkerCol + 1
+      : next.column
+
+    out?.push({ type: 'list', indent: contentIndent - baseCol })
+    opened++
+    baseCol = contentIndent
+    index = next.index
+    column = next.column
+  }
+
+  return { opened, baseCol, index, column }
+}
+
+function isBlockCommentAt(line: string, baseCol: number, index: number, column: number) {
+  return index < line.length
+    && column - baseCol <= 3
+    && line.startsWith('<!--', index)
+}
+
+function matchContainerCodeFence(line: string, baseCol: number, index: number, column: number) {
+  if (index >= line.length || column - baseCol > 3)
+    return null
+  return matchCodeFence(line.slice(index))
+}
+
+function continuesParagraph(line: string, containers: BlockContainer[]) {
+  if (!line.trim())
+    return false
+  const ctx = matchContainers(line, containers)
+  const next = parseNewContainers(line, ctx)
+  if (
+    next.opened > 0
+    || isBlockCommentAt(line, next.baseCol, next.index, next.column)
+    || matchContainerCodeFence(line, next.baseCol, next.index, next.column)
+  ) {
+    return false
+  }
+  return !RE_HEADING.test(line)
+    && !(next.column - next.baseCol <= 3 && RE_LINK_REF_DEF.test(line.slice(next.index)))
     && !matchCodeFence(line)
     && !RE_PREFORMATTED_START.test(line)
 }
@@ -121,18 +253,23 @@ function extractSlideMetadata(content: string, frontmatter: Record<string, any>)
   const hasComments = content.includes('<!--')
   const lines = content.split(RE_CRLF)
   const result: string[] = []
+  const containers: BlockContainer[] = []
   let inPreformattedHtml = false
 
   for (let i = 0; i < lines.length; i++) {
     let line = lines[i]
 
     if (inPreformattedHtml || RE_PREFORMATTED_START.test(line)) {
+      if (hasComments)
+        containers.length = matchContainers(line, containers).matched
       inPreformattedHtml = !RE_PREFORMATTED_END.test(line)
       continue
     }
 
     const opening = matchCodeFence(line)
     if (opening) {
+      if (hasComments)
+        containers.length = matchContainers(line, containers).matched
       const [opener, indent] = opening
       let j = i + 1
       for (; j < lines.length; j++) {
@@ -149,33 +286,69 @@ function extractSlideMetadata(content: string, frontmatter: Record<string, any>)
       continue
     }
 
+    const ctx = hasComments
+      ? matchContainers(line, containers)
+      : undefined
+    if (ctx)
+      containers.length = ctx.matched
+
     // Check the original marker so removing a comment cannot create a heading.
     const match = line.match(RE_HEADING)
     if (match) {
       heading ??= match
     }
-    else if (RE_COMMENT_BLOCK_START.test(line)) {
-      while (true) {
-        while (!line.includes('-->') && i + 1 < lines.length)
-          line = lines[++i]
-        const end = line.indexOf('-->')
-        if (end < 0) {
-          line = ''
-          i = lines.length
-          break
+    else if (ctx) {
+      const next = parseNewContainers(line, ctx, containers)
+      const containerOpening = next.index > 0
+        ? matchContainerCodeFence(line, next.baseCol, next.index, next.column)
+        : null
+      if (containerOpening) {
+        const fenceContainers = containers.slice()
+        const [opener] = containerOpening
+        let j = i + 1
+        for (; j < lines.length; j++) {
+          const cont = matchContainers(lines[j], fenceContainers)
+          if (cont.matched < fenceContainers.length) {
+            j--
+            break
+          }
+          if (cont.column - cont.baseCol <= 3 && isClosingFence(lines[j].slice(cont.index), opener))
+            break
         }
-        line = line.slice(end + 3)
-        const unclosed = findUnclosedCommentStart(line)
-        if (unclosed < 0)
-          break
-        result.push(stripInlineComments(line.slice(0, unclosed), ' '))
-        line = line.slice(unclosed)
+        i = j
+        continue
       }
-    }
-    else if (hasComments && line.trim() && !RE_LINK_REF_DEF.test(line)) {
-      // Inline code and comments may span soft breaks, but not block boundaries.
-      while (i + 1 < lines.length && continuesParagraph(lines[i + 1]))
-        line += `\n${lines[++i]}`
+      if (isBlockCommentAt(line, next.baseCol, next.index, next.column)) {
+        const commentContainers = containers.slice()
+        let commentLine = line.slice(next.index)
+        while (true) {
+          while (!commentLine.includes('-->') && i + 1 < lines.length) {
+            const cont = matchContainers(lines[i + 1], commentContainers)
+            if (cont.matched < commentContainers.length)
+              break
+            i++
+            commentLine = lines[i].slice(cont.index)
+          }
+          const end = commentLine.indexOf('-->')
+          if (end < 0) {
+            line = ''
+            break
+          }
+          commentLine = commentLine.slice(end + 3)
+          const unclosed = findUnclosedCommentStart(commentLine)
+          if (unclosed < 0) {
+            line = commentLine
+            break
+          }
+          result.push(stripInlineComments(commentLine.slice(0, unclosed), ' '))
+          commentLine = commentLine.slice(unclosed)
+        }
+      }
+      else if (line.trim() && !(next.column - next.baseCol <= 3 && RE_LINK_REF_DEF.test(line.slice(next.index)))) {
+        // Inline code and comments may span soft breaks, but not block boundaries.
+        while (i + 1 < lines.length && continuesParagraph(lines[i + 1], containers))
+          line += `\n${lines[++i]}`
+      }
     }
 
     // Keep !<!-- -->[link](url) from becoming an image.
