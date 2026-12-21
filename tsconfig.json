@@ -27,6 +27,8 @@
       "@slidev/addon-recording/*": ["./packages/addon-recording/*"],
       "@slidev/addon-twoslash": ["./packages/addon-twoslash/node/index.ts"],
       "@slidev/addon-twoslash/*": ["./packages/addon-twoslash/*"],
+      "@slidev/addon-vue-jsx": ["./packages/addon-vue-jsx/node/index.ts"],
+      "@slidev/addon-vue-jsx/*": ["./packages/addon-vue-jsx/*"],
       "@slidev/addon-vueuse-motion": ["./packages/addon-vueuse-motion/node/index.ts"],
       "@slidev/addon-vueuse-motion/*": ["./packages/addon-vueuse-motion/*"],
       "@slidev/client": ["./packages/client/index.ts"],

@@ -13,6 +13,7 @@ import type { TypstConfig } from './frontmatter'
 import type { ResolvedSlidevOptions } from './options'
 import type { CodeblockTransformer, MarkdownItPluginSetup, MarkdownTransformer, ShikiTransformersHook } from './transform'
 import type { SlidevPreparserExtension } from './types'
+import type { SlidevPluginOptions } from './vite'
 
 export interface AppContext {
   app: App
@@ -124,7 +125,7 @@ export type PreparserSetup = (context: {
   headmatter: Record<string, unknown>
   mode?: string
 }) => Awaitable<SlidevPreparserExtension[]>
-export type VitePluginsSetup = (options: ResolvedSlidevOptions) => VitePluginOption
+export type VitePluginsSetup = (options: ResolvedSlidevOptions, pluginOptions?: SlidevPluginOptions) => Awaitable<VitePluginOption>
 
 // client side
 export type MonacoSetup = (m: typeof monaco) => Awaitable<MonacoSetupReturn | void>

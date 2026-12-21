@@ -37,6 +37,7 @@
     "@playwright/test": "catalog:dev",
     "@slidev/addon-anime": "workspace:*",
     "@slidev/addon-comark": "workspace:*",
+    "@slidev/addon-vue-jsx": "workspace:*",
     "@slidev/cli": "workspace:*",
     "@slidev/parser": "workspace:*",
     "@slidev/types": "workspace:*",
