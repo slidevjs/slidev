@@ -230,6 +230,152 @@ f
     }
   })
 
+  it('ignores hidden metadata without changing slide source or speaker notes', async () => {
+    const content = '<!--\n# Hidden\n![a](ghost.png)\n-->\n\n## Actual heading\n\n![b](/visible.png)'
+    const markdown = `${content}\n\n<!-- Speaker note -->\n`
+    for (const data of [
+      await parse(markdown, 'file.md'),
+      parseSync(markdown, 'file.md'),
+    ]) {
+      expect(data.slides).toHaveLength(1)
+      expect(data.slides[0]).toMatchObject({
+        title: 'Actual heading',
+        level: 2,
+        images: ['/visible.png'],
+        raw: markdown,
+        content,
+        contentRaw: content,
+        note: 'Speaker note',
+        start: 0,
+        contentStart: 0,
+        end: 11,
+      })
+      expect(data.raw).toBe(markdown)
+      expect(stringify(data)).toBe(markdown)
+    }
+  })
+
+  async function expectVisibleMetadata(markdown: string, images: string[]) {
+    for (const data of [
+      await parse(markdown, 'file.md'),
+      parseSync(markdown, 'file.md'),
+    ]) {
+      expect(data.slides[0]).toMatchObject({ title: 'Actual heading', level: 2, images })
+    }
+  }
+
+  it.each([
+    ['no comment', ''],
+    ['inline comments', '<!-- ![a](ghost.png) --><!-- <img src="hidden.png"> -->'],
+    ['a fence inside a comment', '\n<!--\n~~~\n-->\n'],
+    ['an inline comment spanning a soft break', '<!-- open\n![hidden](ghost.png) -->'],
+    ['an unmatched inline comment opener', ' Use <!-- to start a comment.\n\n'],
+    ['a comment marker in fenced code', '\n```html\n<!--\n```\n'],
+    ['a comment marker in inline code', '`<!--` and ``a ` <!--``'],
+  ])('keeps visible metadata around %s', async (_, middle) => {
+    const markdown = `![before](before.png)${middle}![after](after.png)\n## Actual heading`
+    await expectVisibleMetadata(markdown, ['before.png', 'after.png'])
+  })
+
+  it.each([
+    ['inline code', '`<!--`'],
+    ['an escaped marker', '\\<!--'],
+    ['an unmatched marker before a list item', 'Use <!-- here.\n-'],
+    ['a reference definition after a blank line', 'Intro\n\n[link]: guide.md "<!--"\n'],
+    ['a backtick run inside multiline code', '`start\n``` <!-- marker`'],
+    ['a literal marker before a soft break', '`<!-- comment\nstarts here`'],
+    ['a literal marker after a soft break', '`start\ninline <!-- here`'],
+    ['an indented literal marker after a soft break', '`start\n    <!--`'],
+  ])('keeps visible images between %s and a real comment', async (_, marker) => {
+    const content = `${marker} ![a](visible.png) <!-- ![b](ghost.png) -->`
+    expect(extractImagesUsage(content, {})).toEqual(['visible.png'])
+    await expectVisibleMetadata(`${content}\n## Actual heading`, ['visible.png'])
+  })
+
+  it.each(['<!-->', '<!--->'])('ends %s before the next inline comment', async (marker) => {
+    const markdown = `## Actual${marker} heading <!-- hidden -->\nText ${marker} ![a](visible.png) <!-- hidden --> end`
+    await expectVisibleMetadata(markdown, ['visible.png'])
+  })
+
+  it.each([
+    [
+      'literal HTML tags in code around a hidden block',
+      '`<textarea>`\n\n<!--\n# Hidden\n![a](ghost.png)\n-->\n\n## Actual heading\n![x](visible.png)\n\n`</textarea>`',
+      ['visible.png'],
+    ],
+    [
+      'quoted HTML attributes',
+      `<img alt="<!--" src="logo.png"> <!-- <img src="ghost.png"> -->
+
+## Actual heading
+<img alt='<!--' src='visible.png'>`,
+      ['logo.png', 'visible.png'],
+    ],
+    [
+      'a comment marker in an image destination',
+      '![a](image<!--v2-->.png)\n## Actual heading',
+      ['image<!--v2-->.png'],
+    ],
+    [
+      'Markdown image titles',
+      `![example]( img.png "Syntax: <!--") ![next](b.png) <!-- ![hidden](ghost.png) -->
+## Actual heading
+![last](c.png 'Syntax: <!--')`,
+      ['img.png', 'b.png', 'c.png'],
+    ],
+    [
+      'Markdown link titles after parenthesized URLs',
+      `[example](page(1) "Syntax: <!--") ![next](b.png) <!-- ![hidden](ghost.png) -->
+## Actual heading`,
+      ['b.png'],
+    ],
+    [
+      'a nested opener inside an inline comment',
+      'Text <!-- ![hidden](ghost.png) <!-- more -->\n## Actual heading\n![visible](visible.png)',
+      ['visible.png'],
+    ],
+    [
+      'a multiline comment opened after another block comment on the same line',
+      '<!-- first --> ![before](before.png) <!-- second\n# Hidden\n![hidden](ghost.png)\n--> ![after](after.png)\n## Actual heading',
+      ['before.png', 'after.png'],
+    ],
+    [
+      'inline code after a block comment on the same line',
+      '<!-- first --> `<!--`\n## Actual heading\n![visible](visible.png)',
+      ['visible.png'],
+    ],
+    [
+      'Markdown markers separated by comments',
+      `##<!-- gap --> heading
+!<!-- split -->[label](other.png)
+<!-- hidden --># Fake
+## Actual heading
+![visible](visible.png)`,
+      ['visible.png'],
+    ],
+  ])('preserves visible metadata with %s', async (_, markdown, images) => {
+    await expectVisibleMetadata(markdown, images)
+  })
+
+  it('hides the rest of the slide after an unclosed block comment', () => {
+    const markdown = '## Actual heading\n<!--\n\n![hidden](ghost.png)'
+    expect(parseSync(markdown, 'file.md').slides[0].images).toEqual([])
+  })
+
+  it('keeps both parts of a heading split by a comment', () => {
+    const slide = parseSync('## Actual<!-- hidden --> heading', 'file.md').slides[0]
+    expect(slide.title).toBe('Actual heading')
+  })
+
+  it('preserves explicit metadata and visible images around comments', () => {
+    const markdown = '---\ntitle: Explicit\nlevel: 3\nimage: cover.png\n---\n# Other\n<!-- ![a](ghost.png) -->\n![b](visible.png)'
+    expect(parseSync(markdown, 'file.md').slides[0]).toMatchObject({
+      title: 'Explicit',
+      level: 3,
+      images: ['cover.png', 'visible.png'],
+    })
+  })
+
   it('preserves slide metadata following HTML preformatted content', async () => {
     const markdown = [
       '<pre>',
@@ -892,6 +1038,21 @@ Some text
       const content = '![alt](</images/my photo.jpg>)'
       const images = extractImagesUsage(content, {})
       expect(images).toEqual(['/images/my photo.jpg'])
+    })
+
+    it('keeps parentheses in markdown image destinations', () => {
+      const content = [
+        '![plain](/images/photo(1).png)',
+        '![angle](</images/my photo(2).jpg>)',
+        '![nested](/images/a(b(c)).webp "A (titled) image")',
+        '![after](/after.png)',
+      ].join('\n')
+      expect(extractImagesUsage(content, {})).toEqual([
+        '/images/photo(1).png',
+        '/images/my photo(2).jpg',
+        '/images/a(b(c)).webp',
+        '/after.png',
+      ])
     })
 
     it('ignores data URLs in markdown images', () => {

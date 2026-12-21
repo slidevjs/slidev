@@ -4,7 +4,7 @@ import { isDrawing } from '@slidev/client/state/drawings.ts'
 import { isInputting, showInfoDialog, showOverview } from '@slidev/client/state/index.ts'
 import { createSharedComposable, useLocalStorage } from '@vueuse/core'
 import { createDrauu } from 'drauu'
-import { computed, markRaw, nextTick, onScopeDispose, reactive, ref, watch } from 'vue'
+import { computed, markRaw, onScopeDispose, reactive, ref, watch } from 'vue'
 import { drawingState, onPatchDrawingState, patchDrawingState } from './state'
 
 export const useDrawings = createSharedComposable(() => {
@@ -20,8 +20,8 @@ export const useDrawings = createSharedComposable(() => {
     '#000000',
   ]
 
-  const drawingEnabled = useLocalStorage('slidev-drawing-enabled', false)
-  const drawingPinned = useLocalStorage('slidev-drawing-pinned', false)
+  const drawingEnabled = useLocalStorage('slidev-drawing-enabled', false, { listenToStorageChanges: false })
+  const drawingPinned = useLocalStorage('slidev-drawing-pinned', false, { listenToStorageChanges: false })
   const brush = useLocalStorage<Brush>('slidev-drawing-brush', {
     color: brushColors[0],
     size: 4,
@@ -124,7 +124,7 @@ export const useDrawings = createSharedComposable(() => {
     }
   })
 
-  onPatchDrawingState((state) => {
+  const stopPatch = onPatchDrawingState((state) => {
     if (!drauu.mounted)
       return
     const next = state[currentSlideNo.value]
@@ -144,13 +144,11 @@ export const useDrawings = createSharedComposable(() => {
     updateState()
   })
 
-  nextTick(() => {
-    watch(currentSlideNo, () => {
-      if (!drauu.mounted)
-        return
-      loadCanvas()
-    }, { immediate: true })
-  })
+  watch(currentSlideNo, () => {
+    if (!drauu.mounted)
+      return
+    loadCanvas()
+  }, { immediate: true })
 
   drauu.on('start', () => isDrawing.value = true)
   drauu.on('end', () => isDrawing.value = false)
@@ -161,12 +159,8 @@ export const useDrawings = createSharedComposable(() => {
     if (showOverview.value || showInfoDialog.value)
       modalKeydowns.add(e)
   }
-  window.addEventListener('keydown', onKeydownCapture, true)
-  onScopeDispose(() => {
-    window.removeEventListener('keydown', onKeydownCapture, true)
-  })
 
-  window.addEventListener('keydown', (e) => {
+  function onKeydown(e: KeyboardEvent) {
     if (
       modalKeydowns.delete(e)
       || showOverview.value
@@ -223,7 +217,16 @@ export const useDrawings = createSharedComposable(() => {
       e.preventDefault()
       e.stopPropagation()
     }
-  }, false)
+  }
+
+  window.addEventListener('keydown', onKeydownCapture, true)
+  window.addEventListener('keydown', onKeydown, false)
+
+  onScopeDispose(() => {
+    stopPatch?.()
+    window.removeEventListener('keydown', onKeydownCapture, true)
+    window.removeEventListener('keydown', onKeydown, false)
+  })
 
   return {
     brush,

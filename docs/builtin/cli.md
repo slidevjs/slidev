@@ -90,10 +90,16 @@ Options:
 - `--output` (`string`, default: use `exportFilename` (see https://sli.dev/custom/#headmatter) or use `[entry]-export`): path to the output.
 - `--format` (`'pdf', 'png', 'pptx', 'pptx-editable', 'md', 'html'`, default: `'pdf'`): output format. `pptx` exports each slide as an image; `pptx-editable` rebuilds them as native PowerPoint shapes with selectable text; `html` builds a single self-contained interactive HTML file without Playwright.
 - `--timeout` (`number`, default: `30000`): timeout for rendering the print page (see https://playwright.dev/docs/api/class-page#page-goto).
+- `--wait` (`number`, default: `0`): extra delay in milliseconds before exporting.
+- `--wait-until` (`'networkidle', 'load', 'domcontentloaded', 'none'`, default: `'networkidle'`): wait until the specified event before exporting each slide.
 - `--range` (`string`): page ranges to export (example: `'1,4-5,6'`).
 - `--dark` (`boolean`, default: `false`): export as dark theme.
 - `--with-clicks`, `-c` (`boolean`, default: `true` for PPTX formats, `false` otherwise): export pages for every click animation (see https://sli.dev/guide/animations.html#click-animation). Can be overridden per slide (see https://sli.dev/features/slide-export).
 - `--theme`, `-t` (`string`): override theme.
+- `--executable-path` (`string`): browser executable to use instead of the one bundled with Playwright.
+- `--with-toc` (`boolean`, default: `false`): export pages with an outline (table of contents).
+- `--per-slide` (`boolean`, default: `false`): render slides one by one. Works better with global components, but breaks cross-slide links, the outline and PDF tags in PDF.
+- `--scale` (`number`, default: `2`): scale factor for image export.
 - `--omit-background` (`boolean`, default: `false`): remove the default browser background
 - `--tagged` / `--no-tagged` (`boolean`, default: `true`): generate a tagged (accessible) PDF (not preserved when merging pages with `--per-slide`).
 

@@ -149,4 +149,29 @@ describe('createSyncState', () => {
 
     expect(customWrite).toHaveBeenCalledWith({ 1: '<path d="M3 3"/>' }, false)
   })
+
+  it('returns an unsubscribe function from onPatch', async () => {
+    const { createSyncState } = await setup(true)
+    const { init, onPatch, onUpdate } = createSyncState<TestState>({}, {}, false)
+    init('slidev - drawings')
+
+    const listenerA = vi.fn()
+    const listenerB = vi.fn()
+    const stopA = onPatch(listenerA)
+    onPatch(listenerB)
+
+    onUpdate({ 1: '<path d="M1 1"/>' })
+    await flush()
+    expect(listenerA).toHaveBeenCalledTimes(1)
+    expect(listenerB).toHaveBeenCalledTimes(1)
+
+    // Calling unsubscribe multiple times is idempotent and leaves other listeners intact
+    stopA()
+    stopA()
+
+    onUpdate({ 1: '<path d="M2 2"/>' })
+    await flush()
+    expect(listenerA).toHaveBeenCalledTimes(1)
+    expect(listenerB).toHaveBeenCalledTimes(2)
+  })
 })

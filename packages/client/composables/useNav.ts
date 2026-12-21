@@ -1,6 +1,7 @@
 import type { ClicksContext, SlideRoute, TocItem } from '@slidev/types'
 import type { ComputedRef, Ref, TransitionGroupProps, WritableComputedRef } from 'vue'
 import type { RouteLocationNormalized, Router } from 'vue-router'
+import type { NavAxis } from '../logic/transition'
 import { clamp } from '@antfu/utils'
 import { parseRangeString } from '@slidev/parser/utils'
 import { createSharedComposable, injectLocal } from '@vueuse/core'
@@ -125,6 +126,7 @@ export function useNavBase(
   const total = computed(() => slides.value.length)
 
   const navDirection = ref(0)
+  const navAxis = ref<NavAxis>()
   const clicksDirection = ref(0)
   let lastAdvance = Number.NEGATIVE_INFINITY
 
@@ -166,10 +168,19 @@ export function useNavBase(
 
   const currentTransition = computed(() => isPrint.value
     ? undefined
-    : getCurrentTransition(navDirection.value, currentSlideRoute.value, prevRoute.value))
+    : getCurrentTransition(navDirection.value, currentSlideRoute.value, prevRoute.value, navAxis.value))
 
   watch(currentSlideRoute, (next, prev) => {
     navDirection.value = next.no - prev.no
+    navAxis.value = undefined
+    if (hasGrid.value) {
+      const nextSlide = next.meta.slide
+      const prevSlide = prev.meta.slide
+      if ((nextSlide?.gridCol ?? 0) !== (prevSlide?.gridCol ?? 0))
+        navAxis.value = 'horizontal'
+      else if ((nextSlide?.gridRow ?? 0) !== (prevSlide?.gridRow ?? 0))
+        navAxis.value = 'vertical'
+    }
   })
 
   async function openInEditor(url?: string) {
