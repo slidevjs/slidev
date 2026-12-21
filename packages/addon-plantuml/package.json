@@ -1,7 +1,7 @@
 {
   "name": "@slidev/addon-plantuml",
   "type": "module",
-  "version": "53.5.1",
+  "version": "53.5.2",
   "description": "PlantUML diagrams addon for Slidev",
   "author": "Anthony Fu <anthonyfu117@hotmail.com>",
   "license": "MIT",
