@@ -13,15 +13,15 @@ const RE_BLUESKY_TAG = /<BlueSky\b/
 const RE_MERMAID_CODEBLOCK = /^[ \t]*(?:`{3,}|~{3,})mermaid\b/m
 const RE_MERMAID_TAG = /<Mermaid\b/
 const RE_COMMENT_BLOCK_START = /^ {0,3}<!--/
-const RE_OPEN_HTML_LITERAL = /^[ \t]*<(?:textarea\b[^>]*>[ \t]*|[a-z][^<>]*=\s*(?:"[^"]*|'[^']*))$/i
+const RE_LIST_ITEM = /^ {0,3}(?:[-+*]|\d+[.)])(?:[ \t]|$)/
+const RE_LINK_REF_DEF = /^ {0,3}\[[^\]]+\]:/
 // Earlier alternatives protect literal comment markers in inline Markdown and HTML.
 const RE_INLINE_TOKEN = new RegExp([
   /\\[\\<`]/.source,
   /(?<!`)(`+)(?!`)[\s\S]+?(?<!`)\1(?!`)/.source,
   /<[a-z](?:[^"'<>]|"[^"]*"|'[^']*')*>/.source,
-  /\]\(\s*(?:<[^>]*>|(?!<)[^\s)]+)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/.source,
-  // An unmatched literal opener must not consume a later comment and the text before it.
-  /<!--(?:-?>|(?:(?!<!--)[\s\S])*?-->)/.source,
+  /\]\(\s*(?:<[^>]*>|(?!<)(?:[^\s()]|\([^\s()]*\))+)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/.source,
+  /<!--(?:-?>|[\s\S]*?-->)/.source,
 ].join('|'), 'gi')
 const RE_HEADING = /^(#+) (.*)$/m
 const RE_CODE_FENCE_START = /^([ \t]*)(`{3,}|~{3,})/
@@ -91,6 +91,13 @@ function stripInlineComments(text: string, replacement: string) {
     : token)
 }
 
+function findUnclosedCommentStart(text: string) {
+  if (!text.includes('<!--'))
+    return -1
+  const residual = text.replace(RE_INLINE_TOKEN, token => ' '.repeat(token.length))
+  return residual.indexOf('<!--')
+}
+
 function matchCodeFence(line: string) {
   const opening = line.match(RE_CODE_FENCE_START)
   if (opening?.[2][0] === '`' && !isBacktickCodeFence(line))
@@ -98,11 +105,13 @@ function matchCodeFence(line: string) {
   return opening
 }
 
-function continuesParagraph(line: string, paragraph: string) {
-  // A marker inside an open attribute or textarea is text, not a new block.
-  if (RE_COMMENT_BLOCK_START.test(line))
-    return RE_OPEN_HTML_LITERAL.test(paragraph)
-  return !!line.trim() && !RE_HEADING.test(line) && !matchCodeFence(line)
+function continuesParagraph(line: string) {
+  return !!line.trim()
+    && !RE_COMMENT_BLOCK_START.test(line)
+    && !RE_HEADING.test(line)
+    && !RE_LIST_ITEM.test(line)
+    && !RE_LINK_REF_DEF.test(line)
+    && !matchCodeFence(line)
     && !RE_PREFORMATTED_START.test(line)
 }
 
@@ -146,16 +155,26 @@ function extractSlideMetadata(content: string, frontmatter: Record<string, any>)
       heading ??= match
     }
     else if (RE_COMMENT_BLOCK_START.test(line)) {
-      while (!line.includes('-->') && i + 1 < lines.length)
-        line = lines[++i]
-      const end = line.indexOf('-->')
-      if (end < 0)
-        break
-      line = line.slice(end + 3)
+      while (true) {
+        while (!line.includes('-->') && i + 1 < lines.length)
+          line = lines[++i]
+        const end = line.indexOf('-->')
+        if (end < 0) {
+          line = ''
+          i = lines.length
+          break
+        }
+        line = line.slice(end + 3)
+        const unclosed = findUnclosedCommentStart(line)
+        if (unclosed < 0)
+          break
+        result.push(stripInlineComments(line.slice(0, unclosed), ' '))
+        line = line.slice(unclosed)
+      }
     }
-    else if (hasComments && line.trim()) {
+    else if (hasComments && line.trim() && !RE_LINK_REF_DEF.test(line)) {
       // Inline code and comments may span soft breaks, but not block boundaries.
-      while (i + 1 < lines.length && continuesParagraph(lines[i + 1], line))
+      while (i + 1 < lines.length && continuesParagraph(lines[i + 1]))
         line += `\n${lines[++i]}`
     }
 

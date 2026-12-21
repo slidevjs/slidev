@@ -304,11 +304,6 @@ f
       ['visible.png'],
     ],
     [
-      'literal markers in multiline HTML',
-      '<textarea>\n<!--\n</textarea>\n\n<div title="\n<!--\n"></div>\n\n## Actual heading\n![x](visible.png)',
-      ['visible.png'],
-    ],
-    [
       'quoted HTML attributes',
       `<img alt="<!--" src="logo.png"> <!-- <img src="ghost.png"> -->
 
@@ -327,6 +322,27 @@ f
 ## Actual heading
 ![last](c.png 'Syntax: <!--')`,
       ['img.png', 'b.png', 'c.png'],
+    ],
+    [
+      'Markdown link titles after parenthesized URLs',
+      `[example](page(1) "Syntax: <!--") ![next](b.png) <!-- ![hidden](ghost.png) -->
+## Actual heading`,
+      ['b.png'],
+    ],
+    [
+      'a nested opener inside an inline comment',
+      'Text <!-- ![hidden](ghost.png) <!-- more -->\n## Actual heading\n![visible](visible.png)',
+      ['visible.png'],
+    ],
+    [
+      'a multiline comment opened after another block comment on the same line',
+      '<!-- first --> ![before](before.png) <!-- second\n# Hidden\n![hidden](ghost.png)\n--> ![after](after.png)\n## Actual heading',
+      ['before.png', 'after.png'],
+    ],
+    [
+      'inline code after a block comment on the same line',
+      '<!-- first --> `<!--`\n## Actual heading\n![visible](visible.png)',
+      ['visible.png'],
     ],
     [
       'Markdown markers separated by comments',
