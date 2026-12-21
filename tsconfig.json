@@ -32,6 +32,7 @@
       "@slidev/client": ["./packages/client/index.ts"],
       "@slidev/client/*": ["./packages/client/*"],
       "@slidev/export": ["./packages/export/src/index.ts"],
+      "@slidev/mcp": ["./packages/mcp/src/index.ts"],
       "@slidev/types": ["./packages/types/src/index.ts"],
       "@slidev/parser/fs": ["./packages/parser/src/fs.ts"],
       "@slidev/parser/core": ["./packages/parser/src/core.ts"],

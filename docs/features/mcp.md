@@ -91,3 +91,7 @@ For example:
 | `slidev-goto-slide`   | Navigate the live presentation to a slide (dev server only)                                        |
 
 Slides are addressed by their rendered 1-based number, matching the slide numbers shown in the presentation.
+
+## Programmatic Usage (`@slidev/mcp`) {#programmatic}
+
+The MCP server is published as a standalone package, [`@slidev/mcp`](https://www.npmjs.com/package/@slidev/mcp). It exports `createSlidevMcpServer`, `startMcpStdioServer`, `handleMcpHttpRequest`, and the slide mutation helpers (`resolveSlide`, `applySlidePatch`, `insertSlide`, `removeSlide`, `moveSlide`) for embedding Slidev's MCP tools in custom servers or Node scripts.

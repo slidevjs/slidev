@@ -70,8 +70,6 @@
     "@iconify-json/carbon": "catalog:icons",
     "@iconify-json/ph": "catalog:icons",
     "@iconify-json/svg-spinners": "catalog:icons",
-    "@modelcontextprotocol/node": "catalog:prod",
-    "@modelcontextprotocol/server": "catalog:prod",
     "@shikijs/magic-move": "catalog:frontend",
     "@slidev/addon-drawing": "workspace:*",
     "@slidev/addon-katex": "workspace:*",
@@ -84,6 +82,7 @@
     "@slidev/addon-vueuse-motion": "workspace:*",
     "@slidev/client": "workspace:*",
     "@slidev/export": "workspace:*",
+    "@slidev/mcp": "workspace:*",
     "@slidev/parser": "workspace:*",
     "@slidev/types": "workspace:*",
     "@unocss/extractor-mdc": "catalog:prod",
@@ -132,8 +131,7 @@
     "vitefu": "catalog:prod",
     "vue": "catalog:frontend",
     "yaml": "catalog:prod",
-    "yargs": "catalog:prod",
-    "zod": "catalog:prod"
+    "yargs": "catalog:prod"
   },
   "devDependencies": {
     "@hedgedoc/markdown-it-plugins": "catalog:prod"

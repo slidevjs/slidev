@@ -2,7 +2,43 @@ import type { LoadedSlidevData } from '@slidev/parser/fs'
 import type { SlideInfo, SlidePatch, SourceSlideInfo } from '@slidev/types'
 import * as parser from '@slidev/parser/fs'
 import YAML from 'yaml'
-import { updateFrontmatterPatch } from '../utils'
+
+/**
+ * Update frontmatter patch and preserve YAML comments.
+ */
+function updateFrontmatterPatch(source: SourceSlideInfo, frontmatter: Record<string, any>) {
+  let doc = source.frontmatterDoc
+  if (!doc) {
+    source.frontmatterStyle = 'frontmatter'
+    source.frontmatterDoc = doc = new YAML.Document({})
+  }
+  for (const [key, value] of Object.entries(frontmatter)) {
+    source.frontmatter[key] = value
+    if (value == null) {
+      doc.delete(key)
+    }
+    else {
+      const valueNode = doc.createNode(value)
+      let found = false
+      YAML.visit(doc.contents, {
+        Pair(_key, node, path) {
+          if (path.length === 1 && YAML.isScalar(node.key) && node.key.value === key) {
+            node.value = valueNode
+            found = true
+            return YAML.visit.BREAK
+          }
+        },
+      })
+      if (!found) {
+        if (!YAML.isMap(doc.contents))
+          doc.contents = doc.createNode({})
+        doc.contents.add(
+          doc.createPair(key, valueNode),
+        )
+      }
+    }
+  }
+}
 
 /**
  * Resolve a rendered slide (1-based, as displayed in the presentation) or

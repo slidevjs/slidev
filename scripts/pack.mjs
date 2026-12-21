@@ -21,6 +21,7 @@ const packages = {
   'addon-typst': './packages/addon-typst',
   'addon-vueuse-motion': './packages/addon-vueuse-motion',
   'export': './packages/export',
+  'mcp': './packages/mcp',
   'cli': './packages/slidev',
   'client': './packages/client',
   'create-app': './packages/create-app',

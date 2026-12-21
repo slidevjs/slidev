@@ -32,6 +32,7 @@ jobs:
           './packages/addon-twoslash' './packages/addon-typst'
           './packages/addon-vueuse-motion' './packages/create-app'
           './packages/client' './packages/create-theme' './packages/export'
-          './packages/parser' './packages/slidev' './packages/types' --pnpm
+          './packages/mcp' './packages/parser' './packages/slidev'
+          './packages/types' --pnpm
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
