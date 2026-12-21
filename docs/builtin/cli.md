@@ -99,7 +99,7 @@ Options:
 - `--executable-path` (`string`): browser executable to use instead of the one bundled with Playwright.
 - `--with-toc` (`boolean`, default: `false`): export pages with an outline (table of contents).
 - `--per-slide` (`boolean`, default: `false`): render slides one by one. Works better with global components, but breaks cross-slide links, the outline and PDF tags in PDF.
-- `--scale` (`number`, default: `1`): scale factor for image export.
+- `--scale` (`number`, default: `2`): scale factor for image export.
 - `--omit-background` (`boolean`, default: `false`): remove the default browser background
 - `--tagged` / `--no-tagged` (`boolean`, default: `true`): generate a tagged (accessible) PDF (not preserved when merging pages with `--per-slide`).
 
