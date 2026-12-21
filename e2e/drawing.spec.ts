@@ -104,6 +104,77 @@ test.describe('Drawing mode', () => {
     await expect.poll(() => page.locator('html').evaluate(el => el.classList.contains('dark'))).toBe(!wasDark)
   })
 
+  test('cleans up window keydown listeners across Play and Presenter route switches', async ({ page }) => {
+    await page.addInitScript(() => {
+      const bubbleListeners = new Set<EventListenerOrEventListenerObject>()
+      const captureListeners = new Set<EventListenerOrEventListenerObject>()
+      const originalAdd = window.addEventListener.bind(window)
+      const originalRemove = window.removeEventListener.bind(window)
+
+      function getSet(options?: boolean | EventListenerOptions) {
+        const capture = typeof options === 'boolean'
+          ? options
+          : Boolean(options?.capture)
+        return capture
+          ? captureListeners
+          : bubbleListeners
+      }
+
+      window.addEventListener = function (
+        type: string,
+        listener: EventListenerOrEventListenerObject | null,
+        options?: boolean | AddEventListenerOptions,
+      ) {
+        if (type === 'keydown' && listener)
+          getSet(options).add(listener)
+        return originalAdd(type, listener as EventListenerOrEventListenerObject, options)
+      } as typeof window.addEventListener
+
+      window.removeEventListener = function (
+        type: string,
+        listener: EventListenerOrEventListenerObject | null,
+        options?: boolean | EventListenerOptions,
+      ) {
+        if (type === 'keydown' && listener)
+          getSet(options).delete(listener)
+        return originalRemove(type, listener as EventListenerOrEventListenerObject, options)
+      } as typeof window.removeEventListener
+
+      ;(window as any).__getKeydownListenerCount = () => bubbleListeners.size + captureListeners.size
+    })
+
+    await page.goto('/1')
+    await waitForSlideReady(page)
+
+    const baselineCount = await page.evaluate(() => (window as any).__getKeydownListenerCount())
+    expect(baselineCount).toBeGreaterThan(0)
+
+    for (let i = 0; i < 3; i++) {
+      const nav = await revealNavControls(page)
+      await nav.getByTitle('Presenter Mode').click()
+      await expect(page).toHaveURL('/presenter/1')
+      await expect(page.locator('.grid-container')).toBeVisible()
+
+      await page.getByTitle('Play Mode').click()
+      await expect(page).toHaveURL('/1')
+      await waitForSlideReady(page)
+    }
+
+    const finalCount = await page.evaluate(() => (window as any).__getKeydownListenerCount())
+    expect(finalCount).toBe(baselineCount)
+
+    // Drawing shortcuts still work after route switches
+    const nav = await revealNavControls(page)
+    await nav.getByTitle('Show drawing toolbar').click()
+    await expect(page.getByTitle('Draw with stylus')).toBeVisible()
+
+    await page.keyboard.press('r')
+    await expect(page.getByTitle('Draw a rectangle')).not.toHaveClass(/shallow/)
+
+    await page.keyboard.press('Escape')
+    await expect(page.getByTitle('Draw with stylus')).toHaveCount(0)
+  })
+
   test('does not toggle, pin, or move the drawing toolbar on Play view when used in Presenter mode', async ({ context }) => {
     const playPage = await context.newPage()
     const presenterPage = await context.newPage()

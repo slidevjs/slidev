@@ -84,6 +84,11 @@ export function createSyncState<State extends object>(serverState: State, defaul
 
   function onPatch(fn: (state: State) => void) {
     onPatchCallbacks.push(fn)
+    return () => {
+      const index = onPatchCallbacks.indexOf(fn)
+      if (index !== -1)
+        onPatchCallbacks.splice(index, 1)
+    }
   }
 
   function patch<K extends keyof State>(key: K, value: State[K]) {
@@ -115,7 +120,7 @@ export function createSyncState<State extends object>(serverState: State, defaul
     function onStateChanged() {
       syncWrites.value[channelKey].forEach(write => write?.(toRaw(state), updating))
       if (!patching)
-        onPatchCallbacks.forEach((fn: (state: State) => void) => fn(state))
+        [...onPatchCallbacks].forEach((fn: (state: State) => void) => fn(state))
     }
 
     watch(state, onStateChanged, { deep: true })

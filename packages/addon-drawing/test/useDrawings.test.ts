@@ -1,6 +1,6 @@
 import type { NavOperations, ShortcutOptions } from '@slidev/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createSSRApp, effectScope, h, reactive, ref } from 'vue'
+import { createSSRApp, effectScope, h, onScopeDispose, reactive, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
 interface SetupOptions {
@@ -69,7 +69,13 @@ async function setup(options: SetupOptions = {}) {
       if (type === 'keydown')
         keydownListeners.push(fn)
     }),
-    removeEventListener: vi.fn(),
+    removeEventListener: vi.fn((type: string, fn: any) => {
+      if (type === 'keydown') {
+        const index = keydownListeners.indexOf(fn)
+        if (index !== -1)
+          keydownListeners.splice(index, 1)
+      }
+    }),
   }
 
   vi.stubGlobal('__SLIDEV_FEATURE_DRAWINGS__', featureDrawings)
@@ -130,10 +136,24 @@ async function setup(options: SetupOptions = {}) {
     return {
       ...actual,
       createSharedComposable: <T extends (...args: any[]) => any>(composable: T) => {
+        let subscribers = 0
         let state: ReturnType<T> | undefined
+        let sharedScope: ReturnType<typeof effectScope> | undefined
+        const dispose = () => {
+          subscribers -= 1
+          if (sharedScope && subscribers <= 0) {
+            sharedScope.stop()
+            state = undefined
+            sharedScope = undefined
+          }
+        }
         return ((...args: Parameters<T>) => {
-          if (!state)
-            state = composable(...args)
+          subscribers += 1
+          if (!sharedScope) {
+            sharedScope = effectScope(true)
+            state = sharedScope.run(() => composable(...args))
+          }
+          onScopeDispose(dispose, true)
           return state
         }) as T
       },
@@ -235,6 +255,11 @@ async function setup(options: SetupOptions = {}) {
     onDrawingUpdate: vi.fn(),
     onPatchDrawingState: (fn: (state: Record<number, string | undefined>) => void) => {
       patchListeners.push(fn)
+      return () => {
+        const index = patchListeners.indexOf(fn)
+        if (index !== -1)
+          patchListeners.splice(index, 1)
+      }
     },
     patchDrawingState,
   }))
@@ -285,10 +310,12 @@ async function setup(options: SetupOptions = {}) {
 
   return {
     drawings,
+    useDrawings,
     DrawingLayer,
     setupShortcuts,
     getShortcutContext: () => capturedContext!,
     scope,
+    currentSlideNo,
     isPresenter: isPresenterRef,
     isEmbedded: isEmbeddedRef,
     isPrintMode: isPrintModeRef,
@@ -298,6 +325,9 @@ async function setup(options: SetupOptions = {}) {
     drauuMock,
     drawingState,
     patchDrawingState,
+    keydownListeners,
+    patchListeners,
+    windowMock,
     setDump(value: string) {
       currentDump = value
     },
@@ -725,6 +755,65 @@ describe('useDrawings permissions', () => {
     })
     expect(eraserSetup.drawings.drawingMode.value).toBe('eraseLine')
     eraserSetup.scope.stop()
+  })
+
+  it('cleans up keydown listener, slide watcher, and patch callback when shared scope is disposed', async () => {
+    const {
+      useDrawings,
+      scope,
+      currentSlideNo,
+      clearSpy,
+      loadSpy,
+      keydownListeners,
+      patchListeners,
+      windowMock,
+    } = await setup({
+      featureDrawings: true,
+      initialMounted: true,
+      initialDrawings: {
+        1: '<path id="s1"/>',
+        2: '<path id="s2"/>',
+        3: '<path id="s3"/>',
+      },
+    })
+
+    expect(keydownListeners).toHaveLength(1)
+    expect(patchListeners).toHaveLength(1)
+
+    loadSpy.mockClear()
+    clearSpy.mockClear()
+
+    // Disposing the last subscriber's scope (e.g. route unmount) must remove all listeners/watchers
+    scope.stop()
+    expect(windowMock.removeEventListener).toHaveBeenCalledTimes(1)
+    expect(keydownListeners).toHaveLength(0)
+    expect(patchListeners).toHaveLength(0)
+
+    currentSlideNo.value = 2
+    await Promise.resolve()
+    expect(loadSpy).not.toHaveBeenCalled()
+    expect(clearSpy).not.toHaveBeenCalled()
+
+    // Mounting a fresh route scope repeatedly must never accumulate duplicate listeners or callbacks
+    for (let i = 0; i < 3; i++) {
+      const nextScope = effectScope()
+      nextScope.run(() => useDrawings())
+      expect(keydownListeners).toHaveLength(1)
+      expect(patchListeners).toHaveLength(1)
+      nextScope.stop()
+      expect(keydownListeners).toHaveLength(0)
+      expect(patchListeners).toHaveLength(0)
+    }
+
+    // Re-mounting restores slide watching cleanly
+    const finalScope = effectScope()
+    finalScope.run(() => useDrawings())
+    loadSpy.mockClear()
+    currentSlideNo.value = 3
+    await Promise.resolve()
+    expect(loadSpy).toHaveBeenCalledTimes(1)
+    expect(loadSpy).toHaveBeenCalledWith('<path id="s3"/>')
+    finalScope.stop()
   })
 
   it('does not listen to cross-tab storage changes for drawingEnabled and drawingPinned', async () => {

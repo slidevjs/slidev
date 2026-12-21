@@ -4,7 +4,7 @@ import { isDrawing } from '@slidev/client/state/drawings.ts'
 import { isInputting } from '@slidev/client/state/index.ts'
 import { createSharedComposable, useLocalStorage } from '@vueuse/core'
 import { createDrauu } from 'drauu'
-import { computed, markRaw, nextTick, reactive, ref, watch } from 'vue'
+import { computed, markRaw, onScopeDispose, reactive, ref, watch } from 'vue'
 import { drawingState, onPatchDrawingState, patchDrawingState } from './state'
 
 export const useDrawings = createSharedComposable(() => {
@@ -124,7 +124,7 @@ export const useDrawings = createSharedComposable(() => {
     }
   })
 
-  onPatchDrawingState((state) => {
+  const stopPatch = onPatchDrawingState((state) => {
     if (!drauu.mounted)
       return
     const next = state[currentSlideNo.value]
@@ -144,18 +144,16 @@ export const useDrawings = createSharedComposable(() => {
     updateState()
   })
 
-  nextTick(() => {
-    watch(currentSlideNo, () => {
-      if (!drauu.mounted)
-        return
-      loadCanvas()
-    }, { immediate: true })
-  })
+  watch(currentSlideNo, () => {
+    if (!drauu.mounted)
+      return
+    loadCanvas()
+  }, { immediate: true })
 
   drauu.on('start', () => isDrawing.value = true)
   drauu.on('end', () => isDrawing.value = false)
 
-  window.addEventListener('keydown', (e) => {
+  function onKeydown(e: KeyboardEvent) {
     if (!drawingAllowed.value || !drawingEnabled.value || !drauu.mounted || isInputting.value)
       return
 
@@ -203,7 +201,14 @@ export const useDrawings = createSharedComposable(() => {
       e.preventDefault()
       e.stopPropagation()
     }
-  }, false)
+  }
+
+  window.addEventListener('keydown', onKeydown, false)
+
+  onScopeDispose(() => {
+    stopPatch?.()
+    window.removeEventListener('keydown', onKeydown, false)
+  })
 
   return {
     brush,
