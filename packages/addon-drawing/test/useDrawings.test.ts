@@ -11,6 +11,7 @@ interface SetupOptions {
   isEmbedded?: boolean
   isPrintMode?: boolean
   initialDrawingEnabled?: boolean
+  initialDrawingPinned?: boolean
   initialMounted?: boolean
   initialDrawings?: Record<number, string | undefined>
   initialBrush?: Record<string, any>
@@ -37,6 +38,7 @@ async function setup(options: SetupOptions = {}) {
     isEmbedded = false,
     isPrintMode = false,
     initialDrawingEnabled = false,
+    initialDrawingPinned = false,
     initialMounted = true,
     initialDrawings = {},
     initialBrush,
@@ -45,6 +47,8 @@ async function setup(options: SetupOptions = {}) {
   const store = new Map<string, string>()
   if (initialDrawingEnabled)
     store.set('slidev-drawing-enabled', 'true')
+  if (initialDrawingPinned)
+    store.set('slidev-drawing-pinned', 'true')
   if (initialBrush)
     store.set('slidev-drawing-brush', JSON.stringify(initialBrush))
 
@@ -121,6 +125,12 @@ async function setup(options: SetupOptions = {}) {
     }),
   }
 
+  const storageEntries = new Map<string, {
+    value: ReturnType<typeof ref>
+    initialValue: any
+    options?: { listenToStorageChanges?: boolean }
+  }>()
+
   vi.doMock('@vueuse/core', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@vueuse/core')>()
     return {
@@ -147,13 +157,19 @@ async function setup(options: SetupOptions = {}) {
           return state
         }) as T
       },
-      useLocalStorage: (key: string, initialValue: any) => {
+      useLocalStorage: (key: string, initialValue: any, storageOptions?: { listenToStorageChanges?: boolean }) => {
         const stored = store.get(key)
-        if (stored == null)
-          return ref(initialValue)
-        if (typeof initialValue === 'boolean')
-          return ref(stored === 'true')
-        return ref(JSON.parse(stored))
+        const stateRef = stored == null
+          ? ref(initialValue)
+          : typeof initialValue === 'boolean'
+            ? ref(stored === 'true')
+            : ref(JSON.parse(stored))
+        storageEntries.set(key, {
+          value: stateRef,
+          initialValue,
+          options: storageOptions,
+        })
+        return stateRef
       },
     }
   })
@@ -325,6 +341,24 @@ async function setup(options: SetupOptions = {}) {
       const event = createKeydownEvent(code)
       keydownListeners.forEach(fn => fn(event))
       return event
+    },
+    getStorageOptions(key: string) {
+      return storageEntries.get(key)?.options
+    },
+    dispatchStorageEvent(key: string, newValue: string | null) {
+      if (newValue == null)
+        store.delete(key)
+      else
+        store.set(key, newValue)
+      const entry = storageEntries.get(key)
+      if (!entry || entry.options?.listenToStorageChanges === false)
+        return
+      if (newValue == null)
+        entry.value.value = entry.initialValue
+      else if (typeof entry.initialValue === 'boolean')
+        entry.value.value = newValue === 'true'
+      else
+        entry.value.value = JSON.parse(newValue)
     },
   }
 }
@@ -780,5 +814,37 @@ describe('useDrawings permissions', () => {
     expect(loadSpy).toHaveBeenCalledTimes(1)
     expect(loadSpy).toHaveBeenCalledWith('<path id="s3"/>')
     finalScope.stop()
+  })
+
+  it('does not listen to cross-tab storage changes for drawingEnabled and drawingPinned', async () => {
+    const { drawings, getStorageOptions, dispatchStorageEvent, scope } = await setup({
+      featureDrawings: true,
+    })
+
+    expect(getStorageOptions('slidev-drawing-enabled')).toEqual({ listenToStorageChanges: false })
+    expect(getStorageOptions('slidev-drawing-pinned')).toEqual({ listenToStorageChanges: false })
+    expect(drawings.drawingEnabled.value).toBe(false)
+    expect(drawings.drawingPinned.value).toBe(false)
+
+    dispatchStorageEvent('slidev-drawing-enabled', 'true')
+    dispatchStorageEvent('slidev-drawing-pinned', 'true')
+
+    expect(drawings.drawingEnabled.value).toBe(false)
+    expect(drawings.drawingPinned.value).toBe(false)
+
+    scope.stop()
+  })
+
+  it('hydrates drawingEnabled and drawingPinned from localStorage on startup', async () => {
+    const { drawings, scope } = await setup({
+      featureDrawings: true,
+      initialDrawingEnabled: true,
+      initialDrawingPinned: true,
+    })
+
+    expect(drawings.drawingEnabled.value).toBe(true)
+    expect(drawings.drawingPinned.value).toBe(true)
+
+    scope.stop()
   })
 })

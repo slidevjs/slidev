@@ -20,8 +20,8 @@ export const useDrawings = createSharedComposable(() => {
     '#000000',
   ]
 
-  const drawingEnabled = useLocalStorage('slidev-drawing-enabled', false)
-  const drawingPinned = useLocalStorage('slidev-drawing-pinned', false)
+  const drawingEnabled = useLocalStorage('slidev-drawing-enabled', false, { listenToStorageChanges: false })
+  const drawingPinned = useLocalStorage('slidev-drawing-pinned', false, { listenToStorageChanges: false })
   const brush = useLocalStorage<Brush>('slidev-drawing-brush', {
     color: brushColors[0],
     size: 4,
