@@ -10,7 +10,7 @@ const props = defineProps<{
 const el = ref<HTMLElement | null>(null)
 const initial = props.initial ?? { x: 0, y: 0 }
 const point = props.storageKey
-  ? useLocalStorage(props.storageKey, initial)
+  ? useLocalStorage(props.storageKey, initial, { listenToStorageChanges: false })
   : ref(initial)
 const { style } = useDraggable(el, { initialValue: point })
 </script>
