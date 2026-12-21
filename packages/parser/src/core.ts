@@ -14,6 +14,7 @@ const RE_MERMAID_CODEBLOCK = /^[ \t]*(?:`{3,}|~{3,})mermaid\b/m
 const RE_MERMAID_TAG = /<Mermaid\b/
 const RE_LIST_MARKER = /^(?:[-+*]|\d{1,9}[.)])(?=[ \t]|$)/
 const RE_THEMATIC_BREAK = /^(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$/
+const RE_SETEXT_UNDERLINE = /^(?:=+|-+)[ \t]*$/
 const RE_LINK_REF_DEF = /^ {0,3}\[[^\]]+\]:/
 // Earlier alternatives protect literal comment markers in inline Markdown and HTML.
 const RE_INLINE_TOKEN = new RegExp([
@@ -176,7 +177,12 @@ function matchContainers(line: string, containers: BlockContainer[]): ContainerM
   return { matched, baseCol, index, column }
 }
 
-function parseNewContainers(line: string, state: ContainerMatch, out?: BlockContainer[]) {
+function parseNewContainers(
+  line: string,
+  state: ContainerMatch,
+  out?: BlockContainer[],
+  interruptingParagraph = false,
+) {
   let { baseCol, index, column } = state
   let opened = 0
 
@@ -199,9 +205,18 @@ function parseNewContainers(line: string, state: ContainerMatch, out?: BlockCont
     if (!listMatch)
       break
 
-    const afterMarkerIdx = index + listMatch[0].length
-    const afterMarkerCol = column + listMatch[0].length
+    const marker = listMatch[0]
+    const afterMarkerIdx = index + marker.length
+    const afterMarkerCol = column + marker.length
     const next = measureIndent(line, afterMarkerIdx, afterMarkerCol)
+    if (interruptingParagraph && opened === 0) {
+      // CommonMark: only non-empty list items (and ordered lists starting at 1) can interrupt a paragraph.
+      if (next.index === line.length)
+        break
+      const firstCode = marker.charCodeAt(0)
+      if (firstCode >= 48 && firstCode <= 57 && Number(marker.slice(0, -1)) !== 1)
+        break
+    }
     const wsCols = next.column - afterMarkerCol
     const contentIndent = (next.index === line.length || wsCols >= 5)
       ? afterMarkerCol + 1
@@ -215,6 +230,12 @@ function parseNewContainers(line: string, state: ContainerMatch, out?: BlockCont
   }
 
   return { opened, baseCol, index, column }
+}
+
+function isThematicBreakAt(line: string, baseCol: number, index: number, column: number) {
+  return index < line.length
+    && column - baseCol <= 3
+    && RE_THEMATIC_BREAK.test(line.slice(index))
 }
 
 function isBlockCommentAt(line: string, baseCol: number, index: number, column: number) {
@@ -233,16 +254,21 @@ function continuesParagraph(line: string, containers: BlockContainer[]) {
   if (!line.trim())
     return false
   const ctx = matchContainers(line, containers)
-  const next = parseNewContainers(line, ctx)
+  const sameContainer = ctx.matched === containers.length
+  const next = parseNewContainers(line, ctx, undefined, sameContainer)
   if (
     next.opened > 0
+    || isThematicBreakAt(line, next.baseCol, next.index, next.column)
     || isBlockCommentAt(line, next.baseCol, next.index, next.column)
     || matchContainerCodeFence(line, next.baseCol, next.index, next.column)
   ) {
     return false
   }
+  const rest = line.slice(next.index)
+  const shallow = next.column - next.baseCol <= 3
   return !RE_HEADING.test(line)
-    && !(next.column - next.baseCol <= 3 && RE_LINK_REF_DEF.test(line.slice(next.index)))
+    && !(sameContainer && shallow && RE_SETEXT_UNDERLINE.test(rest))
+    && !(shallow && RE_LINK_REF_DEF.test(rest))
     && !matchCodeFence(line)
     && !RE_PREFORMATTED_START.test(line)
 }
@@ -344,7 +370,12 @@ function extractSlideMetadata(content: string, frontmatter: Record<string, any>)
           commentLine = commentLine.slice(unclosed)
         }
       }
-      else if (line.trim() && !(next.column - next.baseCol <= 3 && RE_LINK_REF_DEF.test(line.slice(next.index)))) {
+      else if (
+        next.index < line.length
+        && next.column - next.baseCol <= 3
+        && !isThematicBreakAt(line, next.baseCol, next.index, next.column)
+        && !RE_LINK_REF_DEF.test(line.slice(next.index))
+      ) {
         // Inline code and comments may span soft breaks, but not block boundaries.
         while (i + 1 < lines.length && continuesParagraph(lines[i + 1], containers))
           line += `\n${lines[++i]}`

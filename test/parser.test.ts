@@ -485,6 +485,101 @@ f
     await expectVisibleMetadata(markdown, images)
   })
 
+  it.each([
+    [
+      'a * * * thematic break',
+      'Text <!--\n* * *\n![visible](/visible.png)\n-->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a - - - thematic break',
+      'Text <!--\n- - -\n![visible](/visible.png)\n-->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a _ _ _ thematic break',
+      'Text <!--\n_ _ _\n![visible](/visible.png)\n-->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a 2. list item following a thematic break',
+      '* * *\n2. <!--\n![visible](/visible.png)\n-->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a 2. list item following a 4-space indented code block',
+      'Intro\n\n    code\n2. <!--\n![visible](/visible.png)\n-->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a - setext underline',
+      'Text <!--\n-\n![visible](/visible.png)\n-->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a === setext underline',
+      'Text <!--\n  ===  \n![visible](/visible.png)\n-->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a lazy === line exiting a blockquote',
+      '> Text <!--\n===\n![hidden](ghost.png)\n-->\n\n## Actual heading',
+      [],
+    ],
+    [
+      'a plain continuation line without a thematic break',
+      'Text <!--\nplain continuation\n![hidden](ghost.png)\n-->\n\n## Actual heading',
+      [],
+    ],
+    [
+      'an ordered list starting at 2 following a paragraph',
+      'Paragraph\n2. <!--\n![hidden](ghost.png)\n-->\n\n## Actual heading',
+      [],
+    ],
+    [
+      'an ordered list starting at 2) following a paragraph',
+      'Paragraph\n2) <!--\n![hidden](ghost.png)\n-->\n\n## Actual heading',
+      [],
+    ],
+    [
+      'an ordered list starting at 2 inside a blockquote paragraph',
+      '> Paragraph\n> 2. <!--\n> ![hidden](ghost.png)\n> -->\n\n## Actual heading',
+      [],
+    ],
+    [
+      'an ordered list starting at 2 exiting a blockquote paragraph',
+      '> Paragraph\n2. <!--\n![visible](/visible.png)\n-->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'an empty 1. list marker inside a paragraph comment',
+      'Text <!--\n1.  \n![hidden](ghost.png)\n-->\n\n## Actual heading',
+      [],
+    ],
+    [
+      'an empty + list marker inside a paragraph comment',
+      'Text <!--\n+\n![hidden](ghost.png)\n-->\n\n## Actual heading',
+      [],
+    ],
+    [
+      'a 1. list item interrupting a paragraph before an unindented image',
+      'Paragraph\n1. <!--\n![visible](/visible.png)\n-->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a 01. list item interrupting a paragraph before an unindented image',
+      'Paragraph\n01. <!--\n![visible](/visible.png)\n-->\n\n## Actual heading',
+      ['/visible.png'],
+    ],
+    [
+      'a 1. list item interrupting a paragraph with an indented block comment',
+      'Paragraph\n1. <!--\n   ![hidden](ghost.png)\n   -->\n\n## Actual heading',
+      [],
+    ],
+  ])('respects CommonMark paragraph interruption rules for %s', async (_, markdown, images) => {
+    await expectVisibleMetadata(markdown, images)
+  })
+
   it('preserves slide metadata following HTML preformatted content', async () => {
     const markdown = [
       '<pre>',
