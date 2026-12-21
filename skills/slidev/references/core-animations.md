@@ -190,6 +190,10 @@ transition: slide-left | slide-right
 ---
 ```
 
+### Transitions in a 2D Grid
+
+With nested slides (`nested: true`), the `slide-*` transitions follow the axis of the movement: sliding horizontally between columns and vertically between nested slides. Other transitions are unchanged.
+
 ### Custom Transitions
 
 Define CSS classes:
