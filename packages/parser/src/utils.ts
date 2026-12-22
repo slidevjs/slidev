@@ -196,15 +196,24 @@ export function getExportClickSteps(clicks: boolean | ExportClickStep[], clicksS
  * Accepts `16/9` `1:1` `3x4`
  */
 export function parseAspectRatio(str: string | number) {
-  if (isNumber(str))
+  if (isNumber(str)) {
+    if (!Number.isFinite(str) || str <= 0)
+      throw new Error(`Invalid aspect ratio "${str}"`)
     return str
-  if (!Number.isNaN(+str))
-    return +str
-  const [wStr = '', hStr = ''] = str.split(RE_ASPECT_RATIO_SEPARATOR)
-  const w = Number.parseFloat(wStr.trim())
-  const h = Number.parseFloat(hStr.trim())
+  }
+  const trimmed = str.trim()
+  if (trimmed && !Number.isNaN(+trimmed)) {
+    const ratio = +trimmed
+    if (!Number.isFinite(ratio) || ratio <= 0)
+      throw new Error(`Invalid aspect ratio "${str}"`)
+    return ratio
+  }
+  const parts = trimmed.split(RE_ASPECT_RATIO_SEPARATOR)
+  const [wStr = '', hStr = ''] = parts
+  const w = Number(wStr.trim())
+  const h = Number(hStr.trim())
 
-  if (Number.isNaN(w) || Number.isNaN(h) || h === 0)
+  if (parts.length !== 2 || !Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0)
     throw new Error(`Invalid aspect ratio "${str}"`)
 
   return w / h
