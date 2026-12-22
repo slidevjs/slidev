@@ -966,7 +966,7 @@ function exportOptions<T>(args: Argv<T>) {
     })
     .option('per-slide', {
       type: 'boolean',
-      describe: 'render slides slide by slide. Works better with global components, but will break cross slide links, TOC, and PDF tags in PDF',
+      describe: 'render slides slide by slide. Works better with global components, but PDF exports lose cross-slide links and accessibility tags',
     })
     .option('scale', {
       type: 'number',
