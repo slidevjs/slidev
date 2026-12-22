@@ -10,6 +10,13 @@ export function escapeVueInCode(md: string) {
   return md.replace(/\{\{/g, '&lbrace;&lbrace;')
 }
 
+/**
+ * Quote a string as a static HTML attribute value
+ */
+export function quoteAttribute(value: string) {
+  return `"${value.replace(/"/g, '&quot;')}"`
+}
+
 export function extractBracedExpression(input: string): string | undefined {
   const start = input.indexOf('{')
   if (start === -1)
