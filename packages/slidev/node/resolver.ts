@@ -543,11 +543,14 @@ async function searchForWorkspaceRoot(
 let rootsInfo: RootsInfo | null = null
 
 export async function getRoots(entry?: string): Promise<RootsInfo> {
-  if (rootsInfo)
-    return rootsInfo
-  if (!entry)
+  const userRoot = entry
+    ? dirname(canonicalPath(entry))
+    : rootsInfo?.userRoot
+  if (!userRoot)
     throw new Error('[slidev] Cannot find roots without entry')
-  const userRoot = dirname(canonicalPath(entry))
+  if (rootsInfo?.userRoot === userRoot)
+    return rootsInfo
+
   const canonicalInvocationNodeModules = invocationNodeModules
     ? canonicalPath(invocationNodeModules)
     : undefined
