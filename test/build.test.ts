@@ -36,6 +36,7 @@ async function expectBuiltAsset(outDir: string, base: string) {
   const asset = new URL(src, `https://example.test${base}`)
   expect(new URL('.', asset).pathname).toBe(`${base}assets/`)
   await access(join(outDir, decodeURIComponent(asset.pathname.slice(base.length))))
+  return html
 }
 
 describe('slidev build', () => {
@@ -86,6 +87,46 @@ describe('slidev build', () => {
     expect(indexHtml).toContain('href="/talks/deck%20two/"')
     expect(indexHtml).toContain('Deck Two &amp; &lt;script&gt; - Slidev')
     expect(indexHtml).not.toContain('<script>')
+  }, 120_000)
+
+  it.each(['relative', 'absolute'])('builds decks from different directories into one site with %s --out', async (mode) => {
+    await writeFile(join(dir, 'package.json'), '{}')
+    const entries = { a: 'alpha', b: 'beta' }
+    for (const [folder, name] of Object.entries(entries)) {
+      const root = join(dir, folder)
+      await mkdir(join(root, 'public'), { recursive: true })
+      await writeFile(join(root, 'public/root.txt'), name)
+      await writeFile(join(root, `${name}.md`), deck)
+      await writeFile(join(root, 'vite.config.mjs'), viteConfig.replace('<body>', `<body>${name}`))
+      await writeFile(join(root, 'entry.js'), 'console.log("deck")')
+    }
+
+    // Only outputs inside the first deck's root are emptied by default.
+    const site = mode === 'relative'
+      ? join(dir, 'a/dist/talks')
+      : join(dir, 'b/dist/talks')
+    const existing = join(site, 'beta/existing.txt')
+    await mkdir(join(site, 'beta'), { recursive: true })
+    await writeFile(existing, 'existing file')
+
+    const out = mode === 'relative'
+      ? 'dist/talks'
+      : site
+    await buildWithArgs(['--base', '/talks/', '--out', out], 'a/alpha.md', 'b/beta.md')
+
+    if (mode === 'relative')
+      await expect(access(existing)).rejects.toMatchObject({ code: 'ENOENT' })
+    else
+      await expect(readFile(existing, 'utf-8')).resolves.toBe('existing file')
+
+    const index = readFile(join(site, 'index.html'), 'utf-8')
+    for (const name of Object.values(entries)) {
+      const output = join(site, name)
+      await expect(index).resolves.toContain(`href="/talks/${name}/"`)
+      await expect(readFile(join(output, 'root.txt'), 'utf-8')).resolves.toBe(name)
+      const html = await expectBuiltAsset(output, `/talks/${name}/`)
+      expect(html).toContain(`<body>${name}`)
+    }
   }, 120_000)
 
   it('generates relative hrefs without --base and falls back to deck name when untitled', async () => {
