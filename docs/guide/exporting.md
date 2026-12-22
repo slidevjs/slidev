@@ -290,6 +290,27 @@ Here is a basic example that covers all backgrounds in the application:
 }
 ```
 
+### Image Manifest
+
+When exporting to PNGs, the file names alone do not always tell which click step an image shows. Pass `--with-manifest` to also write a `manifest.json` into the output directory:
+
+```bash
+$ slidev export --format png --with-manifest
+```
+
+It lists the images in export order, with the slide number (starting from 1) and the click step shown in each image:
+
+```json
+{
+  "version": 1,
+  "frames": [
+    { "file": "2.png", "slideNo": 2, "click": 3 },
+    { "file": "004-01.png", "slideNo": 4, "click": 0 },
+    { "file": "004-03.png", "slideNo": 4, "click": 2 }
+  ]
+}
+```
+
 ## Programmatic Export (`@slidev/export`) {#programmatic}
 
 The CLI export engine is published as a standalone package, [`@slidev/export`](https://www.npmjs.com/package/@slidev/export), with `playwright-chromium` as an optional peer dependency. It exports `exportSlides`, `exportNotes`, and `getExportOptions` if you want to invoke Slidev's PDF, PNG, PPTX, Editable PPTX, or Markdown exporter from custom Node scripts.

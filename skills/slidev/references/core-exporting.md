@@ -51,6 +51,7 @@ slidev export --format pptx-editable  # native shapes, selectable text
 ```bash
 slidev export --format png
 slidev export --format png --range 1-5
+slidev export --format png --with-manifest  # manifest.json: file, slideNo and click of each image
 ```
 
 ### Markdown Export

@@ -38,4 +38,5 @@ export interface ResolvedExportOptions extends Omit<ExportArgs, 'entry' | 'theme
   withClicks?: boolean
   executablePath?: string
   withToc?: boolean
+  withManifest?: boolean
 }

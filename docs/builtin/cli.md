@@ -101,6 +101,7 @@ Options:
 - `--per-slide` (`boolean`, default: `false`): render slides one by one. Works better with global components, but breaks cross-slide links, the outline and PDF tags in PDF.
 - `--scale` (`number`, default: `2`): scale factor for image export.
 - `--omit-background` (`boolean`, default: `false`): remove the default browser background
+- `--with-manifest` (`boolean`, default: `false`): with `--format png`, also write a `manifest.json` mapping each image to its slide number and click step (see [Image Manifest](../guide/exporting#image-manifest)).
 - `--tagged` / `--no-tagged` (`boolean`, default: `true`): generate a tagged (accessible) PDF (not preserved when merging pages with `--per-slide`).
 
 ## `slidev export-notes [...entry]` {#export-notes}

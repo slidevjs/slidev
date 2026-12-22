@@ -92,6 +92,7 @@ Options:
 | `--wait` | 0 | Wait ms before export |
 | `--wait-until` | networkidle | Wait condition |
 | `--omit-background` | false | Transparent background |
+| `--with-manifest` | false | Write `manifest.json` mapping each PNG to its slide and click step |
 | `--executable-path` | - | Browser path |
 
 Examples:

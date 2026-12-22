@@ -17,6 +17,7 @@ export interface ExportArgs extends CommonArgs {
   'per-slide'?: boolean
   'scale'?: number
   'omit-background'?: boolean
+  'with-manifest'?: boolean
   'tagged'?: boolean
 }
 
