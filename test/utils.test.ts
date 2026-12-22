@@ -194,6 +194,30 @@ describe('utils', () => {
 
     expect(() => parseAspectRatio('hello')).toThrow()
     expect(() => parseAspectRatio('1/0')).toThrow()
+    // A zero, negative or non-finite ratio used to flow into the canvas size
+    // maths instead of failing config parsing.
+    for (const invalid of [
+      '',
+      ' ',
+      '0',
+      '-16/9',
+      '16/-9',
+      '0/9',
+      '16/9/2',
+      '16/9abc',
+      'Infinity',
+      '16/Infinity',
+    ]) {
+      expect(() => parseAspectRatio(invalid), invalid).toThrow(/Invalid aspect ratio/)
+    }
+    for (const invalid of [
+      0,
+      -1,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+    ]) {
+      expect(() => parseAspectRatio(invalid)).toThrow(/Invalid aspect ratio/)
+    }
   })
 
   it('stringify-markdown-tokens', () => {
