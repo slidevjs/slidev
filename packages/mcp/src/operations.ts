@@ -210,11 +210,12 @@ export async function moveSlide(data: LoadedSlidevData, options: MoveSlideOption
     throw new Error('Specify exactly one of `before` or `after`.')
 
   const anchorNo = (before ?? after)!
-  if (anchorNo === from)
-    throw new Error('The `before`/`after` anchor must be a different slide than `from`.')
-
   const slide = resolveSlide(data, from)
   const anchor = resolveSlide(data, anchorNo)
+
+  // Repeated src: imports can give the same source slide different slide numbers.
+  if (slide.source === anchor.source)
+    throw new Error('The `before`/`after` anchor must be a different slide than `from`.')
 
   if (slide.source.filepath !== anchor.source.filepath) {
     throw new Error(
@@ -232,10 +233,13 @@ export async function moveSlide(data: LoadedSlidevData, options: MoveSlideOption
   const fromIdx = md.slides.indexOf(slide.source)
   if (fromIdx < 0)
     throw new Error(`Slide ${from} is out of sync with its source file. Try again.`)
-  md.slides.splice(fromIdx, 1)
-  const anchorIdx = md.slides.indexOf(anchor.source)
+  let anchorIdx = md.slides.indexOf(anchor.source)
   if (anchorIdx < 0)
     throw new Error(`Slide ${anchorNo} is out of sync with its source file. Try again.`)
+
+  md.slides.splice(fromIdx, 1)
+  if (fromIdx < anchorIdx)
+    anchorIdx--
   md.slides.splice(before != null
     ? anchorIdx
     : anchorIdx + 1, 0, slide.source)

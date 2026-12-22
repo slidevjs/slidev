@@ -62,12 +62,12 @@ afterEach(async () => {
   await Promise.all(tempDirs.splice(0).map(dir => rm(dir, { recursive: true, force: true })))
 })
 
-async function createDeck() {
+async function createDeck(entryMd = ENTRY_MD, subMd = SUB_MD) {
   const dir = await mkdtemp(join(tmpdir(), 'slidev-mcp-test-'))
   tempDirs.push(dir)
   const entry = join(dir, 'slides.md')
-  await writeFile(entry, ENTRY_MD, 'utf-8')
-  await writeFile(join(dir, 'sub.md'), SUB_MD, 'utf-8')
+  await writeFile(entry, entryMd, 'utf-8')
+  await writeFile(join(dir, 'sub.md'), subMd, 'utf-8')
   const loadData = () => load({
     userRoot: dir,
     roots: [dir],
@@ -255,6 +255,53 @@ describe('mcp slide operations', () => {
         'Slide 6',
       ],
     )
+  })
+
+  it('preserves the source after a rejected move between two imports of the same slide', async () => {
+    const entryMd = `# Cover
+
+---
+src: ./sub.md
+---
+
+---
+
+# Between
+
+---
+src: ./sub.md
+---
+`
+    const subMd = '# One\n\n---\n\n# Two\n'
+    const { entry, loadData } = await createDeck(entryMd, subMd)
+    const data = await loadData()
+    expect(data.slides.map(s => s.title)).toEqual([
+      'Cover',
+      'One',
+      'Two',
+      'Between',
+      'One',
+      'Two',
+    ])
+
+    const sub = data.slides[1].source.filepath
+    await expect(moveSlide(data, { from: 2, after: 5 })).rejects.toThrow()
+    expect.soft(data.markdownFiles[sub].slides.map(s => s.title)).toEqual(['One', 'Two'])
+    expect(await readFile(entry, 'utf-8')).toBe(entryMd)
+    expect(await readFile(sub, 'utf-8')).toBe(subMd)
+
+    await insertSlide(data, { after: 3, content: '# Extra' })
+    expect(await readFile(sub, 'utf-8')).toBe(`${subMd}\n---\n\n# Extra\n`)
+  })
+
+  it('keeps the slide in place when the anchor has already been removed', async () => {
+    const { loadData } = await createDeck()
+    const data = await loadData()
+    await removeSlide(data, 3)
+    const slides = [...data.entry.slides]
+
+    await expect(moveSlide(data, { from: 2, before: 3 })).rejects.toThrow(/out of sync/)
+    expect(data.entry.slides).toEqual(slides)
   })
 
   it('refuses to move slides across files', async () => {
