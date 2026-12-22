@@ -257,6 +257,17 @@ describe('mcp slide operations', () => {
     )
   })
 
+  it('preserves a slide on the next edit after a rejected move between its two imports', async () => {
+    const { dir, entry, loadData } = await createDeck()
+    await writeFile(entry, `${ENTRY_MD}\n---\nsrc: ./sub.md\n---\n`, 'utf-8')
+    const data = await loadData()
+    expect(resolveSlide(data, 4).source).toBe(resolveSlide(data, 7).source)
+
+    await expect(moveSlide(data, { from: 4, after: 7 })).rejects.toThrow()
+    await insertSlide(data, { after: 5, content: '# Extra' })
+    expect(await readFile(join(dir, 'sub.md'), 'utf-8')).toBe(`${SUB_MD}\n---\n\n# Extra\n`)
+  })
+
   it('refuses to move slides across files', async () => {
     const { loadData } = await createDeck()
     await expect(moveSlide(await loadData(), { from: 4, before: 2 }))
