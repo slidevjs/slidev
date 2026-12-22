@@ -360,6 +360,39 @@ function classesOf(node: TestNode | undefined) {
   return classes.sort()
 }
 
+describe('v-click component ranges', () => {
+  it('keeps the element mounted and visible only inside the range', async () => {
+    const { clicks, find, go } = await mountSlide('<v-click :at="[2, 4]"><span>target</span></v-click>')
+    expect(clicks.total).toBe(4)
+    const target = find('target')!
+    expect(target).toBeDefined()
+    for (const step of [0, 1, 2, 3, 4, 3, 2, 1, 0]) {
+      await go(step)
+      expect(find('target')).toBe(target)
+      expect(target.classList.contains('slidev-vclick-hidden')).toBe(step < 2 || step >= 4)
+    }
+  })
+
+  it('shares one relative range across elements and text in fragments', async () => {
+    const { clicks, find, go } = await mountSlide(`
+      <div v-click>before</div>
+      <v-click :at="['+1', '+2']" hide display-none>
+        <b>first</b><template v-for="name in ['second']">{{ name }}</template>
+      </v-click>
+      <div v-click>after</div>
+    `)
+    expect(clicks.total).toBe(5)
+    expect(clicks.maxMap.size).toBe(3)
+    expect(find('second')?.tag).toBe('span')
+    expect(find('after')?.dataset.slidevClicksStart).toBe('5')
+    for (const step of [1, 2, 4]) {
+      await go(step)
+      for (const name of ['first', 'second'])
+        expect(find(name)?.classList.contains('slidev-vclick-display-none')).toBe(step === 2)
+    }
+  })
+})
+
 describe('v-click.mount at runtime', () => {
   it('mounts on the click, with the same positions as v-click', async () => {
     const { clicks, log, go } = await mountSlide(`

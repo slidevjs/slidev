@@ -16,7 +16,7 @@ import { makeId } from '../logic/utils'
 
 const RE_WHITESPACE_OR_COMMA = /[\s,]+/
 
-function flattenChildren(children: unknown): VNode[] {
+export function flattenChildren(children: unknown): VNode[] {
   const result: VNode[] = []
   for (const child of Array.isArray(children)
     ? children

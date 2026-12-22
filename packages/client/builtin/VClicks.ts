@@ -29,6 +29,26 @@ function positiveDepth(value: number | string | undefined): number | null {
   return depth
 }
 
+export function clickModifiers(props: { hide: boolean, displayNone: boolean, animation?: string | string[], fade: boolean }) {
+  const modifiers: Record<string, boolean> = {
+    hide: props.hide,
+  }
+  if (props.displayNone)
+    modifiers['display-none'] = true
+  if (typeof props.animation === 'string') {
+    props.animation.split(RE_WHITESPACE_OR_COMMA).forEach((a) => {
+      if (a)
+        modifiers[a] = true
+    })
+  }
+  else if (Array.isArray(props.animation)) {
+    props.animation.forEach(a => modifiers[a] = true)
+  }
+  if (props.fade)
+    modifiers.fade = true
+  return modifiers
+}
+
 export default defineComponent({
   props: {
     depth: {
@@ -97,29 +117,12 @@ export default defineComponent({
     const click = resolveDirective('click')!
 
     const applyDirective = (node: VNode, value: number | string) => {
-      const modifiers: Record<string, boolean> = {
-        hide: this.hide,
-      }
-      if (this.displayNone)
-        modifiers['display-none'] = true
-      if (typeof this.animation === 'string') {
-        this.animation.split(RE_WHITESPACE_OR_COMMA).forEach((a) => {
-          if (a)
-            modifiers[a] = true
-        })
-      }
-      else if (Array.isArray(this.animation)) {
-        this.animation.forEach(a => modifiers[a] = true)
-      }
-      if (this.fade)
-        modifiers.fade = true
-
       return withDirectives(node, [
         [
           click,
           value,
           '',
-          modifiers,
+          clickModifiers(this),
         ],
       ])
     }
