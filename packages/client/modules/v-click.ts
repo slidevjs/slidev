@@ -1,6 +1,6 @@
 import type { ClicksElement, RawAtValue } from '@slidev/types'
-import type { App, DirectiveBinding } from 'vue'
-import { computed, watchEffect } from 'vue'
+import type { App, DirectiveBinding, ObjectDirective } from 'vue'
+import { computed, onUnmounted, watchEffect } from 'vue'
 import {
   CLASS_VCLICK_ANIMATION_PREFIX,
   CLASS_VCLICK_CURRENT,
@@ -13,6 +13,7 @@ import {
   injectionFrontmatter,
 } from '../constants'
 import { configs } from '../env'
+import { makeId } from '../logic/utils'
 import { directiveInject } from '../utils'
 
 const RE_WHITESPACE_OR_COMMA = /[\s,]+/
@@ -69,6 +70,20 @@ function syncAnimationClasses(el: HTMLElement, animations: string[]) {
   targetClasses.forEach(c => el.classList.add(c))
 }
 
+function mountClick(el: HTMLElement, dir: DirectiveBinding<RawAtValue>, resolved: ReturnType<typeof resolveClick>) {
+  if (resolved == null)
+    return
+
+  el.classList.toggle(CLASS_VCLICK_TARGET, true)
+
+  // Expose the resolved clicks info to the element to make it easier to understand and debug
+  el.dataset.slidevClicksStart = String(resolved.start)
+  if (Number.isFinite(resolved.end))
+    el.dataset.slidevClicksEnd = String(resolved.end)
+
+  setupClickWatch(el, dir, resolved)
+}
+
 export function createVClickDirectives() {
   return {
     install(app: App) {
@@ -77,18 +92,7 @@ export function createVClickDirectives() {
         name: 'v-click',
 
         mounted(el, dir) {
-          const resolved = resolveClick(el, dir, dir.value)
-          if (resolved == null)
-            return
-
-          el.classList.toggle(CLASS_VCLICK_TARGET, true)
-
-          // Expose the resolved clicks info to the element to make it easier to understand and debug
-          el.dataset.slidevClicksStart = String(resolved.start)
-          if (Number.isFinite(resolved.end))
-            el.dataset.slidevClicksEnd = String(resolved.end)
-
-          setupClickWatch(el, dir, resolved)
+          mountClick(el, dir, resolveClick(el, dir, dir.value))
         },
         unmounted,
       })
@@ -185,10 +189,42 @@ export function resolveClick(el: Element | string, dir: DirectiveBinding<any>, v
   return resolved
 }
 
+// Resolve on the first child's mounted hook to preserve directive ordering.
+// All roots of one <v-click> share the same range, including its relative offset.
+export function useClickRange(): ObjectDirective<HTMLElement, RawAtValue> {
+  let resolved: ReturnType<typeof resolveClick> | undefined
+  let unregister: (() => void) | undefined
+  onUnmounted(() => unregister?.())
+
+  return {
+    mounted(el, dir) {
+      if (resolved === undefined) {
+        const id = makeId()
+        const ctx = directiveInject(dir, injectionClicksContext)?.value
+        resolved = resolveClick(id, dir, dir.value)
+        unregister = () => {
+          ctx?.unregister(id)
+          resolvedClickMap.delete(id)
+        }
+      }
+      resolvedClickMap.set(el, resolved)
+      mountClick(el, dir, resolved)
+    },
+    unmounted(el) {
+      resolvedClickMap.delete(el)
+      stopClickWatch(el)
+    },
+  }
+}
+
 function unmounted(el: HTMLElement, dir: DirectiveBinding<any>) {
-  el.classList.toggle(CLASS_VCLICK_TARGET, false)
+  stopClickWatch(el)
   const ctx = directiveInject(dir, injectionClicksContext)?.value
   ctx?.unregister(el)
+}
+
+function stopClickWatch(el: HTMLElement) {
+  el.classList.toggle(CLASS_VCLICK_TARGET, false)
   // @ts-expect-error extra prop
   el.watchStopHandle?.()
 }
