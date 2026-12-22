@@ -976,6 +976,10 @@ function exportOptions<T>(args: Argv<T>) {
       type: 'boolean',
       describe: 'export png pages without the default browser background',
     })
+    .option('with-manifest', {
+      type: 'boolean',
+      describe: 'write a manifest.json mapping each exported png to its slide number and click step',
+    })
     .option('tagged', {
       type: 'boolean',
       describe: 'generate tagged (accessible) PDF (use --no-tagged to disable)',
