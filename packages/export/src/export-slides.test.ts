@@ -16,6 +16,7 @@ const state = {
   visitedUrls: [] as string[],
   printContainerIds: [] as string[],
   clicksTotalBySlide: {} as Record<number, number>,
+  readAttributes: [] as string[],
   pptxAddedSlides: 0,
   pptxAddedNotes: [] as string[],
   outlineReceived: '' as string,
@@ -92,6 +93,7 @@ vi.mock('playwright-chromium', () => {
         return []
       },
       getAttribute: async (attr: string) => {
+        state.readAttributes.push(attr)
         const match = selector.match(/data-slidev-no="(\d+)"/)
         const total = state.clicksTotalBySlide[Number(match?.[1])] ?? 0
         if (match && attr === 'data-slidev-clicks-total')
@@ -146,6 +148,7 @@ afterEach(async () => {
   state.visitedUrls = []
   state.printContainerIds = []
   state.clicksTotalBySlide = {}
+  state.readAttributes = []
   state.pptxAddedSlides = 0
   state.pptxAddedNotes = []
   state.outlineReceived = ''
@@ -464,6 +467,30 @@ describe('png manifest export option', () => {
       total: slides.length,
       waitUntil: undefined,
     })
+    expect(await fs.readdir(dir)).not.toContain('manifest.json')
+  })
+
+  it.each([
+    ['md', 'slides.md'],
+    ['pptx', 'slides.pptx'],
+  ] as const)('does not look up click steps for per-slide %s exports', async (format, output) => {
+    const dir = await makeTempDir()
+    const slides = makeClickSlides()
+    state.clicksTotalBySlide = clicksTotalBySlide
+
+    await exportSlides({
+      output: join(dir, output),
+      format,
+      perSlide: true,
+      withClicks: true,
+      withManifest: true,
+      slides,
+      total: slides.length,
+      waitUntil: undefined,
+    })
+
+    expect(state.readAttributes).toContain('data-slidev-clicks-total')
+    expect(state.readAttributes).not.toContain('data-slidev-clicks')
     expect(await fs.readdir(dir)).not.toContain('manifest.json')
   })
 

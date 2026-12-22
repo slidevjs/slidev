@@ -606,7 +606,8 @@ export async function exportSlides({
       const filename = `${no.toString().padStart(2, '0')}${clicks
         ? `-${clicks}`
         : ''}.png`
-      const click = withManifest
+      // Markdown and PPTX exports also use these PNGs, but have no manifest
+      const click = format === 'png' && withManifest
         ? await getClicksCurrent(no)
         : undefined
       result.push({
