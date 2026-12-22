@@ -149,14 +149,20 @@ export function resolveSnippetImport(lineText: string, userRoot: string, slide: 
   return { content, filepath, lang, meta, src }
 }
 
-export default function MarkdownItSnippet(md: MarkdownExit, { userRoot, userWorkspaceRoot, roots, data }: ResolvedSlidevOptions) {
-  const allowedRoots = [
+export function getSnippetRoots({ userRoot, userWorkspaceRoot, roots }: Pick<ResolvedSlidevOptions, 'userRoot' | 'userWorkspaceRoot' | 'roots'>) {
+  return [
     ...new Set([
       userWorkspaceRoot,
       userRoot,
       ...(roots ?? []),
     ].filter(Boolean)),
   ]
+}
+
+export default function MarkdownItSnippet(md: MarkdownExit, options: ResolvedSlidevOptions) {
+  const { userRoot, data } = options
+  const allowedRoots = getSnippetRoots(options)
+
   md.block.ruler.before('fence', 'snippet_import', (state, startLine, _endLine, silent) => {
     const pos = state.bMarks[startLine] + state.tShift[startLine]
     const max = state.eMarks[startLine]
