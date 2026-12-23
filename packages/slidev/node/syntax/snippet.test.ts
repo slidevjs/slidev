@@ -153,6 +153,14 @@ it.each([
       '#endregion Inner',
     ],
   ],
+  [
+    'closed with a trailing comment',
+    ['#region Inner', 'var b = 2;', '#endregion // Inner'],
+  ],
+  [
+    'closed with other text',
+    ['#region Inner', 'var b = 2;', '#endregion Inner helpers'],
+  ],
 ])('keeps the whole region around nested regions %s', (_, inner) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'slidev-snippet-'))
   fs.writeFileSync(path.join(root, 'demo.cs'), [

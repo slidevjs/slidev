@@ -90,10 +90,10 @@ function findRegion(lines: Array<string>, regionName: string) {
     const endRegion = chosen.re.end.exec(lines[i])?.[1]
     if (endRegion === undefined)
       continue
-    // an end marker without a name closes the innermost region
-    const index = endRegion === ''
-      ? open.length - 1
-      : open.lastIndexOf(endRegion)
+    let index = open.lastIndexOf(endRegion)
+    // an end marker without a known name closes the innermost region
+    if (endRegion === '' || (index === -1 && open.length > 1))
+      index = open.length - 1
     if (index === 0) {
       return {
         ...chosen,
