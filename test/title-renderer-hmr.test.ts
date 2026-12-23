@@ -266,6 +266,7 @@ describe('title-renderer and served HTML HMR (#2784, #2957)', () => {
     async function expectSavedSlide() {
       const saved = await slide()
       expect(saved.content).toContain('Moved')
+      expect(saved.source.contentRaw).toContain('Moved')
       if (kind === 'side editor')
         expect(saved.note).toBe('Updated note')
     }
