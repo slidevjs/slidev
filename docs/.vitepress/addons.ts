@@ -542,6 +542,17 @@ export const community: AddonInfo[] = [
     },
     repo: 'https://github.com/ksachdeva/slidev-addon-archify',
   },
+  {
+    id: 'slidev-addon-plandalf',
+    name: 'Plandalf',
+    description: 'Sell from a slide with a buy button, an inline checkout or a deadline timer. Needs a Plandalf account.',
+    tags: ['Integration', 'Component'],
+    author: {
+      name: 'Plandalf',
+      link: 'https://github.com/plandalf',
+    },
+    repo: 'https://github.com/plandalf/slidev-addon-plandalf',
+  },
   // Add yours here!
   {
     id: '',
