@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+import os from 'node:os'
 import MarkdownExit from 'markdown-exit'
 import path from 'pathe'
 import { expect, it } from 'vitest'
@@ -135,4 +137,52 @@ it('registers the snippet in the current watchFiles after the data is reloaded',
   expect(data.watchFiles).toEqual({
     [path.join(fixturesRoot, 'snippets/snippet.ts')]: new Set([0]),
   })
+})
+
+it.each([
+  [
+    'closed without a name',
+    ['#region Inner', 'var b = 2;', '#endregion'],
+  ],
+  [
+    'left unclosed inside a named region',
+    [
+      '#region Inner',
+      '#region Unclosed',
+      'var b = 2;',
+      '#endregion Inner',
+    ],
+  ],
+  [
+    'closed with a trailing comment',
+    ['#region Inner', 'var b = 2;', '#endregion // Inner'],
+  ],
+  [
+    'closed with other text',
+    ['#region Inner', 'var b = 2;', '#endregion Inner helpers'],
+  ],
+])('keeps the whole region around nested regions %s', (_, inner) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'slidev-snippet-'))
+  fs.writeFileSync(path.join(root, 'demo.cs'), [
+    '#region Outer',
+    'var a = 1;',
+    ...inner,
+    'var c = 3;',
+    '#endregion',
+    'var outside = 4;',
+  ].join('\n'))
+
+  try {
+    const slide = {
+      source: {
+        filepath: path.join(root, 'slides.md'),
+      },
+    } as any
+    const snippet = resolveSnippetImport('<<< @/demo.cs#Outer', root, slide)
+
+    expect(snippet!.content).toBe('var a = 1;\nvar b = 2;\nvar c = 3;')
+  }
+  finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
 })

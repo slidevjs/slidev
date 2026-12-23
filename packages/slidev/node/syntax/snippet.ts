@@ -79,25 +79,30 @@ function findRegion(lines: Array<string>, regionName: string) {
   if (!chosen)
     return null
 
-  let counter = 1
   // scan the rest of the lines to find the matching end marker, handling nested markers
+  const open = [regionName]
   for (let i = chosen.start; i < lines.length; i++) {
-    // check for an inner start marker for the same region
-    if (chosen.re.start.exec(lines[i])?.[1] === regionName) {
-      counter++
+    const startRegion = chosen.re.start.exec(lines[i])?.[1]
+    if (startRegion !== undefined) {
+      open.push(startRegion)
       continue
     }
-    // check for an end marker for the same region
     const endRegion = chosen.re.end.exec(lines[i])?.[1]
-    // allow empty region name on the end marker as a fallback
-    if (endRegion === regionName || endRegion === '') {
-      if (--counter === 0) {
-        return {
-          ...chosen,
-          end: i,
-        }
+    if (endRegion === undefined)
+      continue
+    let index = open.lastIndexOf(endRegion)
+    // an end marker without a known name closes the innermost region
+    if (endRegion === '' || (index === -1 && open.length > 1))
+      index = open.length - 1
+    if (index === 0) {
+      return {
+        ...chosen,
+        end: i,
       }
     }
+    // also drops inner regions that were never closed
+    if (index > 0)
+      open.splice(index)
   }
 
   return null
