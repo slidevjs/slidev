@@ -158,7 +158,7 @@ export function createSlidesLoader(
             hmrSlidesIndexes.add(idx)
 
           if (body.content)
-            slide.content = slide.source.content = body.content
+            slide.content = slide.source.content = slide.source.contentRaw = body.content
           if (body.frontmatterRaw != null) {
             if (body.frontmatterRaw.trim() === '') {
               slide.source.frontmatterDoc = slide.source.frontmatterStyle = undefined
