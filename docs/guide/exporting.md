@@ -318,4 +318,4 @@ $ fc-cache -fv
 
 ### Wrong Context in Global Layers
 
-See the tip in https://sli.dev/features/global-layers.
+See the tip in <https://sli.dev/features/global-layers>.
