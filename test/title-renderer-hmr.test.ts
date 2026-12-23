@@ -6,10 +6,11 @@
  * page reload. Title-renderer only embeds slide titles, so body-only edits must
  * not invalidate it.
  */
+import type { SlidePatch } from '@slidev/types'
 import type { HotPayload } from 'vite'
 import { once } from 'node:events'
 import { realpathSync } from 'node:fs'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer as createHttpServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -170,6 +171,35 @@ describe('title-renderer and served HTML HMR (#2784, #2957)', () => {
       html: () => fetch(`${base}/`).then(r => r.text()),
     }
   }
+
+  it('persists and hot-updates an explicitly cleared slide body', async () => {
+    const { base, save, capture } = await serveDeck()
+    const deck = ENTRY_MD.replace('\n# Second\n\nMore', 'layout: default\n---\n\nChanged')
+    await save(deck)
+    await waitFor(() => capture.completed > 0)
+
+    async function patch(body: SlidePatch) {
+      await new Promise(resolve => setTimeout(resolve, 100))
+      const completed = capture.completed
+      const response = await fetch(`${base}/__slidev/slides/2.json`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      })
+      expect(response.status).toBe(200)
+      await waitFor(() => capture.completed > completed)
+      return response.json()
+    }
+
+    const noted = deck.replace('Changed', 'Changed\n\n<!--\nKeep note\n-->')
+    await patch({ note: 'Keep note' })
+    expect(await readFile(entry, 'utf8')).toBe(noted)
+
+    const updates = capture.slideUpdates
+    const cleared = await patch({ content: '', frontmatterRaw: 'layout: default' })
+    expect(await readFile(entry, 'utf8')).toBe(noted.replace('Changed\n\n', ''))
+    expect(cleared.content).toBe('')
+    expect(capture.slideUpdates).toBeGreaterThan(updates)
+  }, 20_000)
 
   it('serves the new HTML title as soon as slide JSON reflects the edit', async () => {
     const { save, slide, html } = await serveDeck()
