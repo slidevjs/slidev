@@ -361,12 +361,9 @@
           "default": "dev"
         },
         "remote": {
-          "type": [
-            "string",
-            "boolean"
-          ],
-          "description": "Expose the server to inbound requests (listen to `0.0.0.0`)\n\nPass a string to set the password for accessing presenter mode.",
-          "markdownDescription": "Expose the server to inbound requests (listen to `0.0.0.0`)\n\nPass a string to set the password for accessing presenter mode.",
+          "type": "boolean",
+          "description": "Whether presenter access requires a server session.",
+          "markdownDescription": "Whether presenter access requires a server session.",
           "default": false
         },
         "css": {

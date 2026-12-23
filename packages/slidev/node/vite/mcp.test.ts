@@ -52,7 +52,16 @@ describe('createMcpPlugin lazy loading', () => {
     expect(mcpModuleFactory).not.toHaveBeenCalled()
 
     // An actual /__mcp request triggers lazy dynamic import of @slidev/mcp
-    const req = { url: MCP_ENDPOINT } as IncomingMessage
+    const req = {
+      method: 'POST',
+      url: MCP_ENDPOINT,
+      headers: {
+        'host': 'localhost:3030',
+        'origin': 'http://localhost:3030',
+        'content-type': 'application/json',
+      },
+      socket: { remoteAddress: '127.0.0.1' },
+    } as IncomingMessage
     const res = {} as ServerResponse
     await middleware!(req, res, vi.fn())
     expect(mcpModuleFactory).toHaveBeenCalledOnce()

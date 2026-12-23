@@ -8,6 +8,7 @@ import { generateErrorHtml } from '../html/error'
 import { generateReadyHtml } from '../html/ready'
 import { activeData, activeProject } from '../projects'
 import { getSlidesTitle } from '../utils/getSlidesTitle'
+import { parsePreviewAction } from '../utils/previewAction'
 import { getServerUrl } from '../utils/serverUrl'
 import { logger } from './logger'
 
@@ -92,10 +93,14 @@ export const usePreviewWebview = defineService(() => {
         localResourceRoots: [extensionContext.value!.extensionUri],
       },
       async onDidReceiveMessage(data) {
-        if (data.type === 'command') {
-          commands.executeCommand(`slidev.${data.command}`, ...(data.args ?? []))
+        if (data?.type === 'command' || data?.type === 'open-external') {
+          const action = parsePreviewAction(data)
+          if (action?.type === 'command')
+            commands.executeCommand(`slidev.${action.command}`, ...action.args)
+          else if (action?.type === 'open-external')
+            env.openExternal(Uri.parse(action.url))
         }
-        else if (data.type === 'update-state') {
+        else if (data?.type === 'update-state') {
           if (initializedClientId.value === data.clientId) {
             Object.assign(previewNavState, data.navState)
           }
@@ -105,7 +110,7 @@ export const usePreviewWebview = defineService(() => {
               postSlidevMessage('navigate', { no: focusedSlideNo.value })
           }
         }
-        else if (data.type === 'overview-scroll') {
+        else if (data?.type === 'overview-scroll') {
           syncEditorToOverviewUntil = Date.now() + 300
           cancelPendingOverviewScroll()
           const no = Number(data.no)
@@ -113,9 +118,6 @@ export const usePreviewWebview = defineService(() => {
             overviewSlideNoForUrl = no
           if (previewMode.value === 'overview' && config['preview-sync'] && Number.isFinite(no))
             revealViewportSlide(no)
-        }
-        else if (data.type === 'open-external' && typeof data.url === 'string') {
-          env.openExternal(Uri.parse(data.url))
         }
       },
     },

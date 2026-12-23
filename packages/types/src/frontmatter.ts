@@ -207,13 +207,11 @@ export interface HeadmatterConfig extends TransitionOptions {
    */
   camera?: CameraConfig
   /**
-   * Expose the server to inbound requests (listen to `0.0.0.0`)
-   *
-   * Pass a string to set the password for accessing presenter mode.
+   * Whether presenter access requires a server session.
    *
    * @default false
    */
-  remote?: string | boolean
+  remote?: boolean
   /**
    * Engine for Atomic CSS
    *

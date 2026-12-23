@@ -1,3 +1,4 @@
+import type { ResolvedSlidevOptions } from '@slidev/types'
 import type { Plugin, ResolvedConfig } from 'vite'
 import { existsSync, realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -23,7 +24,9 @@ const RE_SLIDE_MARKDOWN_ID = new RegExp(
   })(?:$|[?#])`,
 )
 
-export function createSlideImportGuardPlugin(): Plugin {
+export function createSlideImportGuardPlugin(
+  options?: Pick<ResolvedSlidevOptions, 'themeRoots' | 'addonRoots'>,
+): Plugin {
   let config: ResolvedConfig
   let allowRoots: string[] = []
 
@@ -32,7 +35,14 @@ export function createSlideImportGuardPlugin(): Plugin {
 
     configResolved(resolved) {
       config = resolved
-      allowRoots = config.server.fs.allow.map(normalizeFsPath)
+      // Slidev injects layout imports and resolves active theme/addon entries
+      // outside `server.fs.allow`; trust only those resolved roots here so
+      // Vite's filesystem allowlist stays restricted to the workspace.
+      allowRoots = [
+        ...config.server.fs.allow,
+        ...(options?.themeRoots ?? []),
+        ...(options?.addonRoots ?? []),
+      ].map(normalizeFsPath)
     },
 
     transform: {

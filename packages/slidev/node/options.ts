@@ -73,7 +73,7 @@ export async function resolveOptions(
       userRoot: rootsInfo.userRoot,
       roots: bootstrapRoots,
       setupRoots: bootstrapSetupRoots,
-      allowedRoots: uniq([rootsInfo.userWorkspaceRoot, ...bootstrapRoots]),
+      allowedRoots: uniq([rootsInfo.userWorkspaceRoot, rootsInfo.userRoot]),
     },
     entry,
     undefined,

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mockConfigs = {
-  remote: false as string | boolean,
+  remote: false,
 }
 
 vi.mock('#slidev/configs', () => ({
@@ -15,6 +15,7 @@ vi.mock('#slidev/setups/routes', () => ({
 describe('setupRoutes', () => {
   beforeEach(() => {
     vi.resetModules()
+    vi.unstubAllGlobals()
     mockConfigs.remote = false
     vi.stubGlobal('__SLIDEV_FEATURE_PRESENTER__', true)
     vi.stubGlobal('__SLIDEV_FEATURE_PRINT__', false)
@@ -39,22 +40,38 @@ describe('setupRoutes', () => {
     expect(routes.find(r => r.name === 'clicker')).toBeUndefined()
   })
 
-  it('protects /clicker with passwordGuard when remote password is configured', async () => {
-    mockConfigs.remote = 'secret'
+  it('requires a server session for presenter routes and keeps slides public', async () => {
+    mockConfigs.remote = true
+    vi.stubGlobal('__SLIDEV_FEATURE_PRINT__', true)
+    vi.stubGlobal('__SLIDEV_FEATURE_BROWSER_EXPORTER__', true)
+    const fetch = vi.fn().mockResolvedValue({ ok: false })
+    vi.stubGlobal('fetch', fetch)
     const { default: setupRoutes } = await import('./routes')
     const routes = setupRoutes()
-    const clickerRoute = routes.find(r => r.name === 'clicker')
-    const guard = clickerRoute?.beforeEnter as (to: any) => any
-
-    expect(guard({
-      query: { password: 'secret' },
-      params: {},
-    })).toBe(true)
-
-    vi.stubGlobal('prompt', vi.fn(() => 'wrong'))
-    expect(guard({ query: {}, params: {} })).toEqual({ path: '' })
-
-    vi.stubGlobal('prompt', vi.fn(() => 'secret'))
-    expect(guard({ query: {}, params: {} })).toBe(true)
+    expect(routes.find(r => r.name === 'play')?.beforeEnter).toBeUndefined()
+    for (const path of [
+      '/clicker',
+      '/entry',
+      '/overview',
+      '/notes',
+      '/notes-edit',
+      '/presenter/:no',
+      '/print',
+      '/presenter/print',
+      '/export/:no?',
+    ]) {
+      const guard = routes.find(r => r.path === path)?.beforeEnter as (to: any) => any
+      const to = {
+        path,
+        query: { password: 'ignored' },
+        params: {},
+      }
+      expect(await guard(to)).toMatchObject({
+        name: 'login',
+        query: { next: path },
+      })
+      fetch.mockResolvedValueOnce({ ok: true, status: 204 })
+      expect(await guard(to)).toBe(true)
+    }
   })
 })

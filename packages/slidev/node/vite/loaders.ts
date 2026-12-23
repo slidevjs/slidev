@@ -16,6 +16,7 @@ import { resolveSetupTemplate } from '../virtual/setups'
 import { templateSlides, VIRTUAL_SLIDE_PREFIX } from '../virtual/slides'
 import { templateTitleRendererMd } from '../virtual/titles'
 import { regexSlideFacadeId, regexSlideReqPath, regexSlideSourceId } from './common'
+import { localAccessError } from './localAccess'
 import { createNoteHighlight } from './note-highlight'
 
 const RE_SLIDEV_VIRTUAL_OR_SOURCE = /^\/@slidev\/|__slidev_/
@@ -146,6 +147,11 @@ export function createSlidesLoader(
           return res.end()
         }
         else if (req.method === 'POST') {
+          const error = localAccessError(options, req)
+          if (error) {
+            res.statusCode = error
+            return res.end()
+          }
           const body: SlidePatch = await getBodyJson(req)
           const slide = targetSlide
 

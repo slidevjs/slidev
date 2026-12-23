@@ -5,6 +5,7 @@ import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { detect, parseNi, run, serializeCommand } from '@antfu/ni'
 import { ensurePrefix, slash } from '@antfu/utils'
+import { isPathInsideRoots } from '@slidev/parser/fs'
 import { underline, yellow } from 'ansis'
 import globalDirs from 'global-directory'
 import { resolve as resolveModuleUrl, resolvePath } from 'mlly'
@@ -423,29 +424,18 @@ export function createResolver(type: 'theme' | 'addon', officials: Record<string
   }
 
   return async function (name: string, importer: string): Promise<[name: string, root: string | null]> {
-    const { userRoot } = await getRoots()
+    const { userRoot, userWorkspaceRoot } = await getRoots()
 
     if (name === 'none')
       return ['', null]
 
-    // local path
-    if (name[0] === '/') {
-      return [
-        name,
-        canonicalPath(name),
-      ]
-    }
-    if (name.startsWith('@/')) {
-      return [
-        name,
-        canonicalPath(resolve(userRoot, name.slice(2))),
-      ]
-    }
-    if (name[0] === '.' || (name[0] !== '@' && name.includes('/'))) {
-      return [
-        name,
-        canonicalPath(resolve(dirname(importer), name)),
-      ]
+    if (name.startsWith('@/') || name[0] === '.' || (name[0] !== '@' && name.includes('/'))) {
+      const root = canonicalPath(name.startsWith('@/')
+        ? resolve(userRoot, name.slice(2))
+        : resolve(dirname(importer), name))
+      if (!isPathInsideRoots(root, [userWorkspaceRoot, userRoot]))
+        throw new Error(`Local ${type} must be inside the workspace`)
+      return [name, root]
     }
 
     // Validate that the name is a safe npm package name before resolving

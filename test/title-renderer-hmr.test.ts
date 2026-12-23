@@ -281,6 +281,7 @@ describe('title-renderer and served HTML HMR (#2784, #2957)', () => {
     try {
       const response = await fetch(`${base}/__slidev/slides/1.json`, {
         method: 'POST',
+        headers: { 'Origin': base, 'Content-Type': 'application/json' },
         body: JSON.stringify({ content: '# Hello\n\nMoved', ...patch }),
       })
       expect(response.ok).toBe(true)
