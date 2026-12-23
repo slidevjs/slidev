@@ -338,6 +338,21 @@ describe('exportSlides with export frontmatter option', () => {
   })
 })
 
+it.each([
+  ['hash', '/talk/#/presenter/print'],
+  ['history', '/talk/presenter/print'],
+  ['memory', '/talk/presenter/print'],
+] as const)('exportNotes opens the presenter print route under the base in %s mode', async (routerMode, path) => {
+  const dir = await makeTempDir()
+  await exportNotes({
+    base: '/talk/',
+    routerMode,
+    output: join(dir, 'notes.pdf'),
+  })
+
+  expect(state.visitedUrls).toEqual([`http://localhost:18724${path}`])
+})
+
 describe('tagged PDF export option', () => {
   it('passes tagged: true by default and tagged: false when opted out for one-piece PDF', async () => {
     const dir = await makeTempDir()
