@@ -335,6 +335,22 @@ curl -T slides.tar.gz -H "X-Spa: 1" "https://deed.page/v1/sites?slug=my-slides"
 
 The `X-Spa: 1` header serves `index.html` for unknown paths, so links to individual slides such as `/2` or `/presenter/1` keep working. The response contains the live `https://my-slides.deed.page/` URL and a token; send the token as `Authorization: Bearer <token>` to publish updates to the same slug. See the [deed.page docs](https://deed.page/docs) for limits and larger uploads.
 
+### cPanel {#cpanel}
+
+On shared hosting with cPanel, such as [ArabyHost](https://arabyhost.com/en/hosting/static-sites/), the site is served from the `public_html` folder. Create `public/.htaccess` in your project, so that links to individual slides such as `/2` or `/presenter/1` open the slide deck. Slidev copies the file to `dist`:
+
+::: details public/.htaccess
+
+```apacheconf
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule !^assets/ /index.html [L]
+```
+
+:::
+
+Then build your slides and upload the contents of `dist` with the File Manager, or on every push with the [cpanel-deploy](https://github.com/arabyhost/cpanel-deploy) GitHub Action and a cPanel API token. There is a [working example](https://github.com/arabyhost/cpanel-deploy-examples/tree/main/slidev) with the workflow and the `.htaccess` file.
+
 ### Host on Docker {#docker}
 
 If you need a rapid way to run a presentation with containers, you can use the prebuilt [docker image](https://hub.docker.com/r/tangramor/slidev) maintained by [tangramor](https://github.com/tangramor), or build your own.
