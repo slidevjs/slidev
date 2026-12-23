@@ -862,6 +862,8 @@ cli.command(
 
         const result = await exportNotes({
           port,
+          base: server.config.base,
+          routerMode: options.data.config.routerMode,
           output: output || (options.data.config.exportFilename
             ? `${options.data.config.exportFilename}-notes`
             : `${path.basename(entryFile, '.md')}-export-notes`),
