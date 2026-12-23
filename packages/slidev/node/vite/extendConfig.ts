@@ -181,8 +181,6 @@ export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
               isInstalledGlobally.value
                 ? slash(options.cliRoot).replace(/\/\.pnpm\/.*$/gi, '')
                 : options.cliRoot,
-              // Resolved theme/addon roots; local paths are validated in resolver.ts
-              ...options.roots,
             ]),
           },
         },
