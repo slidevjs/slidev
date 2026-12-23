@@ -39,7 +39,7 @@ export async function ViteSlidevPlugin(
       createLayoutWrapperPlugin(options),
       createContextInjectionPlugin(),
       createVuePlugin(options, pluginOptions),
-      createSlideImportGuardPlugin(),
+      createSlideImportGuardPlugin(options),
       createHmrPatchPlugin(),
       createComponentsPlugin(options, pluginOptions),
       createIconsPlugin(options, pluginOptions),
