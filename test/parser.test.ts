@@ -367,6 +367,13 @@ f
     expect(slide.title).toBe('Actual heading')
   })
 
+  it('turns an unquoted numeric title into a string', async () => {
+    const markdown = '# One\n\n---\ntitle: 404\n---\n\nNot found\n'
+
+    expect((await parse(markdown, 'slides.md')).slides[1].title).toBe('404')
+    expect(parseSync(markdown, 'slides.md').slides[1].title).toBe('404')
+  })
+
   it('preserves explicit metadata and visible images around comments', () => {
     const markdown = '---\ntitle: Explicit\nlevel: 3\nimage: cover.png\n---\n# Other\n<!-- ![a](ghost.png) -->\n![b](visible.png)'
     expect(parseSync(markdown, 'file.md').slides[0]).toMatchObject({
