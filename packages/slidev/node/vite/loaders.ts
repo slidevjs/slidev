@@ -154,11 +154,11 @@ export function createSlidesLoader(
           if (pendingUpdate)
             pendingUpdate = Symbol('slide save')
 
-          if (body.content && body.content !== slide.source.content)
-            hmrSlidesIndexes.add(idx)
-
-          if (body.content)
+          if (body.content != null) {
+            if (body.content !== slide.source.content)
+              hmrSlidesIndexes.add(idx)
             slide.content = slide.source.content = body.content
+          }
           if (body.frontmatterRaw != null) {
             if (body.frontmatterRaw.trim() === '') {
               slide.source.frontmatterDoc = slide.source.frontmatterStyle = undefined
