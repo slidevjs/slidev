@@ -461,7 +461,8 @@ export function parseSlide(raw: string, options: SlidevParserOptions = {}): Omit
   let title
   let level
   if (frontmatter.title || frontmatter.name) {
-    title = frontmatter.title || frontmatter.name
+    // YAML reads an unquoted title such as `404` as a number
+    title = String(frontmatter.title || frontmatter.name)
   }
   else if (heading) {
     title = stripInlineComments(heading[2], '').trim()

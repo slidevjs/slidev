@@ -24,6 +24,17 @@ describe('resolveFonts preload', () => {
   })
 })
 
+describe('resolveConfig title', () => {
+  it('turns an unquoted numeric title into a string', () => {
+    expect(resolveConfig({ title: 2024 }).title).toBe('2024')
+  })
+
+  it('falls back to the default for an empty title', () => {
+    expect(resolveConfig({ title: null }).title).toBe('Slidev')
+    expect(resolveConfig({ title: '' }).title).toBe('')
+  })
+})
+
 describe('resolveConfig colorSchema', () => {
   it.each(['light dark', 'dark light'] as const)('accepts "%s"', (colorSchema) => {
     expect(resolveConfig({ colorSchema }).colorSchema).toBe(colorSchema)
