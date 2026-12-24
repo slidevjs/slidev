@@ -23,7 +23,7 @@ const id = `${location.origin}_${makeId()}`
 const { slides, total } = useNav()
 const { status: timerStatus, timer, toggle: toggleTimer } = useTimer()
 
-const pageNo = computed(() => clamp(sharedState.page || 1, 1, Math.max(1, total.value)))
+const pageNo = computed(() => clamp(sharedState.page || 1, 1, Math.max(1, slides.value.length)))
 const currentRoute = computed(() => slides.value[pageNo.value - 1])
 const nextRoute = computed(() => slides.value[pageNo.value])
 const slide = computed(() => currentRoute.value?.meta.slide)
@@ -35,7 +35,7 @@ const clicksStart = computed(() => slide.value?.frontmatter.clicksStart ?? 0)
 const clicksTotal = computed(() => Math.max(0, currentRoute.value?.meta.clicks ?? sharedState.clicksTotal ?? 0))
 const clicks = computed(() => clamp(sharedState.clicks || 0, clicksStart.value, Math.max(clicksStart.value, clicksTotal.value)))
 
-const hasNext = computed(() => pageNo.value < total.value || clicks.value < clicksTotal.value)
+const hasNext = computed(() => pageNo.value < slides.value.length || clicks.value < clicksTotal.value)
 const hasPrev = computed(() => pageNo.value > 1 || clicks.value > clicksStart.value)
 
 const showNotes = ref(false)
@@ -84,7 +84,7 @@ function next() {
   if (clicks.value < clicksTotal.value) {
     broadcast(pageNo.value, clicks.value + 1)
   }
-  else if (pageNo.value < total.value) {
+  else if (pageNo.value < slides.value.length) {
     const nextStart = nextRoute.value?.meta.slide?.frontmatter.clicksStart ?? 0
     const nextTotal = nextRoute.value?.meta.clicks ?? 0
     broadcast(pageNo.value + 1, nextStart, nextTotal)

@@ -3,9 +3,9 @@ import type { Router } from 'vue-router'
 import type { SlidevContextNav } from './useNav'
 import { renderToString } from '@vue/server-renderer'
 import { provideLocal } from '@vueuse/core'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { computed, createSSRApp, defineComponent, h, nextTick, reactive, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { slides } from '#slidev/slides'
 import { injectionSlidevContext } from '../constants'
 import { configs } from '../env'
@@ -226,6 +226,81 @@ describe('grid transitions', () => {
 
     const backward = await navigate(2, 1, linearSlides)
     expect(backward.currentTransition.value?.name).toBe('slide-down')
+  })
+})
+
+describe('excludeFromTotal', () => {
+  const originalSlides = slides.value
+
+  beforeEach(() => {
+    vi.stubGlobal('location', { search: '' })
+  })
+
+  afterEach(() => {
+    slides.value = originalSlides
+    vi.unstubAllGlobals()
+  })
+
+  function createNav(deck: SlideRoute[], no: number) {
+    slides.value = deck
+    const router = {
+      currentRoute: ref({ name: 'play', query: {} }),
+      push: vi.fn(),
+    }
+    const nav = useNavBase(
+      computed(() => slides.value[no - 1]),
+      computed(() => ({ current: 0, clicksStart: 0, total: 0 }) as ClicksContext),
+      ref(0),
+      ref(false),
+      ref(false),
+      router as unknown as Router,
+    )
+    return { nav, router }
+  }
+
+  it('counts every slide by default', () => {
+    const { nav } = createNav([
+      route(1, {}),
+      route(2, { excludeFromTotal: false }),
+    ], 1)
+    expect(nav.total.value).toBe(2)
+  })
+
+  it('leaves excluded slides out of the total but keeps them navigable', async () => {
+    const { nav, router } = createNav([
+      route(1, {}),
+      route(2, {}),
+      route(3, { excludeFromTotal: true }),
+      route(4, { excludeFromTotal: true }),
+    ], 2)
+
+    expect(nav.total.value).toBe(2)
+    expect(nav.hasNext.value).toBe(true)
+
+    await nav.nextSlide()
+    expect(router.push).toHaveBeenLastCalledWith(expect.objectContaining({ path: '/3' }))
+
+    await nav.goLast()
+    expect(router.push).toHaveBeenLastCalledWith(expect.objectContaining({ path: '/4' }))
+  })
+
+  it('redirects to the last slide when the current excluded slide is removed', async () => {
+    onTestFinished(() => {
+      useRoute().params = { no: '1' }
+    })
+    const deck = [
+      route(1, {}),
+      route(2, { excludeFromTotal: true }),
+      route(3, { excludeFromTotal: true }),
+    ]
+    slides.value = deck
+    useRoute().params = { no: '3' }
+    useNav()
+    await nextTick()
+
+    slides.value = deck.slice(0, 2)
+    await nextTick()
+    expect(useRouter().push).toHaveBeenLastCalledWith(expect.objectContaining({ path: '/export/2' }))
   })
 })
 

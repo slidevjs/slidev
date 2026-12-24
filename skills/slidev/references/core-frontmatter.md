@@ -101,6 +101,16 @@ title: Custom Title         # Override slide title
 ---
 ```
 
+## Exclude from Total
+
+```yaml
+---
+excludeFromTotal: true      # Leave backup slides out of <SlidesTotal /> and $nav.total
+---
+```
+
+Slide numbers, URLs, navigation and exports are unchanged. Use it for slides at the end of the deck.
+
 ## Import External File
 
 ```yaml

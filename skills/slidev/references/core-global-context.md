@@ -24,7 +24,7 @@ Navigation state and controls:
 |----------|------|-------------|
 | `$nav.currentPage` | number | Current page (1-indexed) |
 | `$nav.currentLayout` | string | Current layout name |
-| `$nav.total` | number | Total slides |
+| `$nav.total` | number | Total slides, without those with `excludeFromTotal: true` |
 | `$nav.isPresenter` | boolean | In presenter mode |
 | `$nav.next()` | function | Next click/slide |
 | `$nav.prev()` | function | Previous click/slide |

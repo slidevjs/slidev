@@ -20,6 +20,7 @@ import { useTocTree } from './useTocTree'
 
 export interface SlidevContextNav {
   slides: Ref<SlideRoute[]>
+  /** Number of slides, without those that set `excludeFromTotal` */
   total: ComputedRef<number>
 
   currentPath: ComputedRef<string>
@@ -123,7 +124,7 @@ export function useNavBase(
   isPrint: Ref<boolean>,
   router?: Router,
 ): SlidevContextNav {
-  const total = computed(() => slides.value.length)
+  const total = computed(() => slides.value.filter(s => !s.meta.slide?.frontmatter?.excludeFromTotal).length)
 
   const navDirection = ref(0)
   const navAxis = ref<NavAxis>()
@@ -258,7 +259,7 @@ export function useNavBase(
   }
 
   function goLast() {
-    return go(total.value)
+    return go(slides.value.length)
   }
 
   async function goGrid(colDelta: number, rowDelta: number) {
@@ -500,13 +501,16 @@ const useSharedNav = createSharedComposable((): SlidevContextNavFull => {
   )
 
   watch(
-    [nav.total, state.currentRoute],
+    [
+      () => nav.slides.value.length,
+      state.currentRoute,
+    ],
     async () => {
       const no = state.currentRoute.value.params.no as string
       if (state.hasPrimarySlide.value && !getSlide(no)) {
         if (no && no !== 'index.html') {
           // The current slide may has been removed. Redirect to the last slide.
-          await nav.go(nav.total.value, 0, true)
+          await nav.go(nav.slides.value.length, 0, true)
         }
         else {
           // Redirect to the first slide

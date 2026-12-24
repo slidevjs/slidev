@@ -23,7 +23,7 @@ export default () => {
     hasNext,
     hasPrev,
     currentPage,
-    total,
+    slides,
     isPresenter,
     enterPresenter,
     exitPresenter,
@@ -64,7 +64,7 @@ export default () => {
         icon: 'i-carbon:arrow-down',
         label: 'Next Slide',
         action: nextSlide,
-        disabled: currentPage.value >= total.value,
+        disabled: currentPage.value >= slides.value.length,
       },
       'separator',
       {

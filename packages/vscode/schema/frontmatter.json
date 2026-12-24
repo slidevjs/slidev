@@ -98,6 +98,11 @@
           "description": "Hide the slide for the `<Toc>` components\n\nSee https://sli.dev/builtin/components#toc",
           "markdownDescription": "Hide the slide for the `<Toc>` components\n\nSee https://sli.dev/builtin/components#toc"
         },
+        "excludeFromTotal": {
+          "type": "boolean",
+          "description": "Exclude the slide from the total number of slides, e.g. for backup slides at the end of the deck\n\nSee https://sli.dev/builtin/components#slidestotal",
+          "markdownDescription": "Exclude the slide from the total number of slides, e.g. for backup slides at the end of the deck\n\nSee https://sli.dev/builtin/components#slidestotal"
+        },
         "title": {
           "type": "string",
           "description": "Override the title for the `<TitleRenderer>` and `<Toc>` components Only if `title` has also been declared",

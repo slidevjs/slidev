@@ -34,6 +34,7 @@ export const FRONTMATTER_FIELDS = [
   'clicks',
   'clicksStart',
   'disabled',
+  'excludeFromTotal',
   'hide',
   'hideInToc',
   'layout',

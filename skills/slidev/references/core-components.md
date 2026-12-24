@@ -23,6 +23,8 @@ Navigate to slide:
 Slide <SlideCurrentNo /> of <SlidesTotal />
 ```
 
+Slides with `excludeFromTotal: true` in their frontmatter are not counted in `SlidesTotal`.
+
 ### Toc (Table of Contents)
 
 ```md
