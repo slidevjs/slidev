@@ -1,7 +1,7 @@
 import { defineCodeblockTransformer } from '@slidev/types'
 import { escapeVueInCode, extractBracedExpression, normalizeRangeStr } from '../utils'
 
-const RE_BLOCK_INFO = /^([\w'#+-]+)?([ \w\t'-]*)(?:\[([^\]]*)\])?[ \t]*(?:\{([\w,|\-*]+)\})?[ \t]*/
+const RE_BLOCK_INFO = /^([\w'#+-]+)?([ \w\t'-]*)(?:\[([^\]]*)\])?[ \t]*(?:\{([\w,|\-* \t]+)\})?[ \t]*/
 
 export default defineCodeblockTransformer(async ({ info, renderHighlighted }) => {
   const match = info.match(RE_BLOCK_INFO)!

@@ -56,6 +56,29 @@ it('keeps nested objects in code block options', async () => {
   expect(result).toContain('<code class="language-ts">')
 })
 
+it.each([
+  ['{1, 3}', '["1, 3"]'],
+  ['{1 | 2-3 | all}', '["1","2-3","all"]'],
+  ['{ 2 }', '["2"]'],
+])('accepts spaces in the highlighted lines `%s`', async (lines, ranges) => {
+  const md = MarkdownExit({ html: true })
+  const options = {
+    data: { config: {} },
+    mode: 'dev',
+    utils: {
+      shiki,
+      shikiOptions: { theme: 'nord' },
+    },
+  } as any
+
+  md.use(await MarkdownItShiki(options))
+  md.use(MarkdownItCodeblocks, options, [])
+
+  const result = await md.renderAsync(`\`\`\`ts ${lines} {maxHeight:'100px'}\na\nb\nc\n\`\`\``)
+
+  expect(result).toContain(`<CodeBlockWrapper v-bind="{maxHeight:'100px'}" title="" :ranges='${ranges}'>`)
+})
+
 describe('twoslash', { timeout: 20_000 }, () => {
   const md = MarkdownExit({ html: true })
 
