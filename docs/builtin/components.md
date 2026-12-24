@@ -175,6 +175,16 @@ Current slide number.
 
 Total number of slides.
 
+To leave supplementary slides out of the total, such as backup slides, place them at the end of the deck and use the `excludeFromTotal` option in their frontmatter:
+
+```yml
+---
+excludeFromTotal: true
+---
+```
+
+This also applies to `$nav.total`, the navigation bar and the presenter progress bar. The slides keep their numbers and URLs, so the first backup slide after 10 counted slides shows `11 / 10`. They are still part of the navigation and exports. To exclude them from exports too, set [`export: false`](/features/slide-export).
+
 ### Usage
 
 ```md

@@ -6,14 +6,14 @@ import { useNav } from '../composables/useNav'
 const RE_DIGITS = /\d+/
 
 const { currentRoute } = useRouter()
-const { total } = useNav()
+const { slides } = useNav()
 
 const guessedSlide = computed(() => {
   const path = currentRoute.value.path
   const match = path.match(RE_DIGITS)
   if (match) {
     const slideNo = +match[0]
-    if (slideNo > 0 && slideNo <= total.value)
+    if (slideNo > 0 && slideNo <= slides.value.length)
       return slideNo
   }
   return null
