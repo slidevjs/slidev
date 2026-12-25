@@ -97,7 +97,7 @@ Presenter notes go here
 | Animations | v-click, v-clicks, motion, transitions | [core-animations](references/core-animations.md) |
 | Headmatter | Deck-wide configuration options | [core-headmatter](references/core-headmatter.md) |
 | Frontmatter | Per-slide configuration options | [core-frontmatter](references/core-frontmatter.md) |
-| CLI Commands | Dev, build, export, theme commands | [core-cli](references/core-cli.md) |
+| CLI Commands | Dev, build, multi-deck preview, export, theme commands | [core-cli](references/core-cli.md) |
 | Components | Built-in Vue components | [core-components](references/core-components.md) |
 | Layouts | Built-in slide layouts | [core-layouts](references/core-layouts.md) |
 | Exporting | PDF, PPTX, PNG export options | [core-exporting](references/core-exporting.md) |

@@ -48,11 +48,11 @@ Options:
 - `--force`, `-f` (`boolean`, default: `false`): force the optimizer to ignore the cache and re-bundle.
 - `--theme`, `-t` (`string`): override theme.
 
-## `slidev build [entry]` {#build}
+## `slidev build [entry..]` {#build}
 
 Build a hostable SPA. See <LinkInline link="guide/hosting" /> for more details.
 
-- `[entry]` (`string`, default: `slides.md`): path to the slides markdown file.
+- `[entry..]` (default `slides.md`) accepts one or more Markdown files.
 
 Options:
 
@@ -63,7 +63,7 @@ Options:
 - `--without-notes` (`boolean`, default: `false`): exclude speaker notes from the SPA
 - `--router-mode` (`'hash' | 'history' | 'memory'`): override `routerMode` in the built output
 - `--index` / `--no-index` (`boolean`, default: `true`): generate a root `index.html` listing all decks when building multiple entries (existing `index.html` files are never overwritten; see <LinkInline link="features/multi-entry-build" />)
-- `--serve` (`boolean`, default: `false`): preview the built output after building (single-entry builds only)
+- `--serve` (`boolean`, default `false`) starts one local preview after all decks build successfully. For multiple decks, pass an explicit base such as `slidev build intro.md workshop.md --base /talks/ --serve`.
 
 ## `slidev preview [entry]` {#preview}
 

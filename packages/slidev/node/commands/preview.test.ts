@@ -1,12 +1,14 @@
 import type { PreviewServer } from './preview'
-import { execFile } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
+import { once } from 'node:events'
 import fs from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
+import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
-import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { promisify, stripVTControlCharacters } from 'node:util'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createPreviewServer, inferBaseFromHtml, normalizeBase } from './preview'
 
 const run = promisify(execFile)
@@ -203,22 +205,143 @@ describe('slidev preview CLI', () => {
       stderr: expect.stringMatching(/does not exist.*slidev build/i),
     })
   })
+})
 
-  it('rejects build --serve with multiple entries', async () => {
-    const root = await fs.mkdtemp(join(tmpdir(), 'slidev-build-serve-cli-'))
+describe('multi-entry build --serve', () => {
+  let root: string
+  let outDir: string
+  const args = [
+    cli,
+    'build',
+    'intro.md',
+    'intro-extra.md',
+    '--serve',
+    '--out',
+    'site',
+  ]
+
+  beforeEach(async () => {
+    root = await fs.realpath(await fs.mkdtemp(join(tmpdir(), 'slidev-build-serve-cli-')))
     tempRoots.push(root)
-
-    await expect(
-      run(process.execPath, [
-        cli,
-        'build',
-        'a.md',
-        'b.md',
-        '--serve',
-      ], { cwd: root }),
-    ).rejects.toMatchObject({
-      code: 1,
-      stderr: expect.stringMatching(/--serve.*multiple entries/i),
-    })
+    outDir = join(root, 'site')
+    for (const name of ['intro', 'intro-extra', 'C++ basics'])
+      await fs.writeFile(join(root, `${name}.md`), `---\ntheme: none\nmonaco: false\n---\n\n# ${name}\n`)
+    await fs.writeFile(join(root, 'vite.config.mjs'), `
+      export default {
+        plugins: [{
+          name: 'minimal-client',
+          transformIndexHtml: {
+            order: 'pre',
+            handler: () => '<script type="module" src="./entry.js"></script>',
+          },
+        }],
+      }
+    `)
+    await fs.writeFile(join(root, 'entry.js'), 'document.title = import.meta.env.BASE_URL')
   })
+
+  async function preview(extra: string[], check: (url: URL) => Promise<void>) {
+    const child = spawn(process.execPath, args.concat(extra), { cwd: root, timeout: 110_000 })
+    const closed = once(child, 'close')
+    let errors = ''
+    child.stderr.on('data', chunk => errors += chunk)
+    try {
+      for await (const line of createInterface({ input: child.stdout })) {
+        const url = stripVTControlCharacters(line).match(/http:\/\/localhost:\d+\/\S*/)?.[0]
+        if (url) {
+          await check(new URL(url))
+          return
+        }
+      }
+      throw new Error(`Preview did not start: ${errors}`)
+    }
+    finally {
+      child.kill()
+      await closed
+    }
+  }
+
+  it('serves the site, static files and each deck’s own history routes', async () => {
+    await fs.appendFile(join(root, 'intro.md'), '\n---\nrouteAlias: v2.0+beta\n---\n\n# Second\n')
+    await fs.mkdir(join(root, 'public'))
+    await fs.writeFile(join(root, 'public/3'), 'static file')
+    await preview(['C++ basics.md', '--base', '/talks/'], async (url) => {
+      expect(url.pathname).toBe('/talks/')
+      const home = await fetch(url)
+      expect(home.status).toBe(200)
+      const index = await home.text()
+      for (const name of ['intro', 'intro-extra', 'C++ basics']) {
+        const href = `/talks/${encodeURIComponent(name)}/`
+        expect(index).toContain(`href="${href}"`)
+        const html = await fs.readFile(join(outDir, name, 'index.html'), 'utf8')
+        const script = new URL(html.match(/src="([^"]+)"/)![1], url)
+        expect(new URL('.', script).pathname).toBe(`${href}assets/`)
+        const asset = await fetch(script)
+        expect(asset.status).toBe(200)
+        expect(asset.headers.get('content-type')).toContain('javascript')
+        const res = await fetch(new URL(`${href}2?clicks=1`, url))
+        expect(res.status).toBe(200)
+        expect(await res.text()).toBe(html)
+      }
+      const redirect = await fetch(new URL('C++%20basics/2?clicks=1', url), { redirect: 'manual' })
+      expect(redirect.status).toBe(302)
+      expect(redirect.headers.get('location')).toBe('/talks/C%2B%2B%20basics/2?clicks=1')
+      expect(await (await fetch(new URL('intro/3', url))).text()).toBe('static file')
+      const intro = await fs.readFile(join(outDir, 'intro/index.html'), 'utf8')
+      for (const path of ['intro/v2.0+beta', 'intro/presenter/v2.0%2Bbeta', 'intro/export/v2.0+beta']) {
+        const alias = await fetch(new URL(path, url), {
+          headers: { Accept: 'text/html' },
+        })
+        expect(alias.status).toBe(200)
+        expect(await alias.text()).toBe(intro)
+      }
+      const missingImage = await fetch(new URL('intro/images/missing', url), {
+        headers: { Accept: 'image/png' },
+      })
+      expect(missingImage.status).toBe(404)
+      for (const path of [
+        'missing/2',
+        'missing+/2',
+        'intro%/2',
+        'intro-extra/v2.0+beta',
+        'intro/v2.0%',
+        'intro/assets/missing.js',
+        'intro/assets/missing',
+        'intro/missing.png',
+        '/intro/2',
+      ])
+        expect((await fetch(new URL(path, url), { redirect: 'manual' })).status).toBe(404)
+    })
+  }, 120_000)
+
+  it('preserves a custom homepage with --no-index', async () => {
+    const custom = '<title>Custom</title>\n'
+    await fs.mkdir(outDir)
+    await fs.writeFile(join(outDir, 'index.html'), custom)
+    await preview(['--no-index'], async (url) => {
+      expect(await (await fetch(url)).text()).toBe(custom)
+      expect(await fs.readFile(join(outDir, 'index.html'), 'utf8')).toBe(custom)
+    })
+  }, 120_000)
+
+  it('serves decks without creating a homepage with --no-index', async () => {
+    await preview(['--no-index', '--base', '/talks/'], async (url) => {
+      expect((await fetch(url)).status).toBe(404)
+      await expect(fs.access(join(outDir, 'index.html'))).rejects.toMatchObject({ code: 'ENOENT' })
+      for (const name of ['intro', 'intro-extra']) {
+        const res = await fetch(new URL(`${name}/2`, url))
+        expect(await res.text()).toBe(await fs.readFile(join(outDir, name, 'index.html'), 'utf8'))
+      }
+    })
+  }, 120_000)
+
+  it('exits without starting preview if the second deck fails to build', async () => {
+    await fs.writeFile(join(root, 'intro-extra.md'), '---\ntheme: none\nseoMeta:\n  ogImage: ./missing.png\n---\n\n# Broken\n')
+    await expect(run(process.execPath, args, { cwd: root, timeout: 110_000 })).rejects.toMatchObject({
+      code: 1,
+      stderr: expect.stringContaining('missing.png'),
+      stdout: expect.not.stringContaining('(preview)'),
+    })
+    await fs.access(join(outDir, 'intro/index.html'))
+  }, 120_000)
 })

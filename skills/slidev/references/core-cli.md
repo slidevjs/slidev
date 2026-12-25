@@ -36,7 +36,7 @@ slidev --base /talks/my-talk/
 ## Build
 
 ```bash
-slidev build [entry]
+slidev build [entry..]
 ```
 
 Options:
@@ -48,15 +48,19 @@ Options:
 | `--theme` | - | Override theme |
 | `--without-notes` | false | Exclude presenter notes |
 | `--router-mode` | - | Override `routerMode` (`hash` / `history` / `memory`) |
-| `--serve` | false | Preview built output after building (single entry) |
+| `--serve` | false | Preview the site after all decks build successfully |
+| `--index` | true | Generate a multi-deck homepage unless one already exists |
 
 Examples:
 ```bash
 slidev build --base /my-repo/
 slidev build --download --out public
 slidev build --serve
-slidev build slides1.md slides2.md  # Multiple builds
+slidev build intro.md workshop.md --base /talks/ --serve
+slidev build intro.md workshop.md --base / --no-index --serve
 ```
+
+Pass an explicit `--base` for multi-deck asset URLs. With `/talks/`, open `/talks/` to choose a deck or `/talks/workshop/2` for slide 2 in history mode. `--no-index` preserves a custom homepage. Without one, open the decks directly.
 
 ## Preview
 
