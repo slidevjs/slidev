@@ -8,7 +8,7 @@ import { windowSize } from '../state'
 const { isPrintMode } = useNav()
 
 watchEffect(() => {
-  if (isPrintMode)
+  if (isPrintMode.value)
     (document.body.parentNode as HTMLElement).classList.add('print')
   else
     (document.body.parentNode as HTMLElement).classList.remove('print')
