@@ -77,7 +77,15 @@ function isDeckPage(req: http.IncomingMessage, route: string, aliases: Set<strin
     return false
   if (route.startsWith('/assets/'))
     return false
-  return !path.extname(route) || aliases.has(route.replace(/^\/(presenter\/|export\/)?/, ''))
+  if (!path.extname(route))
+    return true
+  const alias = route.replace(/^\/(presenter\/|export\/)?/, '')
+  try {
+    return aliases.has(decodeURIComponent(alias))
+  }
+  catch {
+    return false
+  }
 }
 
 export async function createPreviewServer(options: PreviewOptions): Promise<PreviewServer> {
@@ -91,7 +99,7 @@ export async function createPreviewServer(options: PreviewOptions): Promise<Prev
     encodeURIComponent(name),
     {
       serve: sirv(path.join(outDir, name), staticOptions),
-      aliases: new Set(aliases.map(encodeURIComponent)),
+      aliases: new Set(aliases),
     },
   ]))
   const indexHtmlPath = path.join(outDir, 'index.html')

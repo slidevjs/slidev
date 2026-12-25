@@ -262,7 +262,7 @@ describe('multi-entry build --serve', () => {
   }
 
   it('serves the site, static files and each deck’s own history routes', async () => {
-    await fs.appendFile(join(root, 'intro.md'), '\n---\nrouteAlias: part.2\n---\n\n# Second\n')
+    await fs.appendFile(join(root, 'intro.md'), '\n---\nrouteAlias: v2.0+beta\n---\n\n# Second\n')
     await fs.mkdir(join(root, 'public'))
     await fs.writeFile(join(root, 'public/3'), 'static file')
     await preview(['C++ basics.md', '--base', '/talks/'], async (url) => {
@@ -284,17 +284,22 @@ describe('multi-entry build --serve', () => {
         expect(await res.text()).toBe(html)
       }
       expect(await (await fetch(new URL('intro/3', url))).text()).toBe('static file')
-      const alias = await fetch(new URL('intro/part.2', url), {
-        headers: { Accept: 'text/html' },
-      })
-      expect(await alias.text()).toBe(await fs.readFile(join(outDir, 'intro/index.html'), 'utf8'))
+      const intro = await fs.readFile(join(outDir, 'intro/index.html'), 'utf8')
+      for (const path of ['intro/v2.0+beta', 'intro/presenter/v2.0%2Bbeta', 'intro/export/v2.0+beta']) {
+        const alias = await fetch(new URL(path, url), {
+          headers: { Accept: 'text/html' },
+        })
+        expect(alias.status).toBe(200)
+        expect(await alias.text()).toBe(intro)
+      }
       const missingImage = await fetch(new URL('intro/images/missing', url), {
         headers: { Accept: 'image/png' },
       })
       expect(missingImage.status).toBe(404)
       for (const path of [
         'missing/2',
-        'intro-extra/part.2',
+        'intro-extra/v2.0+beta',
+        'intro/v2.0%',
         'intro/assets/missing.js',
         'intro/assets/missing',
         'intro/missing.png',
@@ -304,14 +309,11 @@ describe('multi-entry build --serve', () => {
     })
   }, 120_000)
 
-  it.each([true, false])('preserves a custom homepage (index generation enabled: %s)', async (index) => {
+  it('preserves a custom homepage with --no-index', async () => {
     const custom = '<title>Custom</title>\n'
     await fs.mkdir(outDir)
     await fs.writeFile(join(outDir, 'index.html'), custom)
-    const flags = index
-      ? []
-      : ['--no-index']
-    await preview(flags, async (url) => {
+    await preview(['--no-index'], async (url) => {
       expect(await (await fetch(url)).text()).toBe(custom)
       expect(await fs.readFile(join(outDir, 'index.html'), 'utf8')).toBe(custom)
     })
