@@ -79,11 +79,11 @@ Every slide loaded from `./deep-dive.md` stacks vertically beneath `# Architectu
 
 When a deck contains at least one nested slide, 2D navigation activates automatically:
 
-| Keys                                                                                                                                               | Behavior                                                                                        |
-| -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| <kbd>right</kbd> / <kbd>left</kbd>                                                                                                                 | Move to the top slide of the next / previous column                                             |
-| <kbd>down</kbd> / <kbd>up</kbd>                                                                                                                    | Move to the next / previous nested slide within the current column                              |
-| <kbd>space</kbd> / <kbd>shift</kbd>+<kbd>space</kbd>, <kbd>pageDown</kbd> / <kbd>pageUp</kbd>, <kbd>shift</kbd>+<kbd>right</kbd> / <kbd>left</kbd> | Step linearly through every click and nested slide so single-button clickers never skip content |
+| Keys                                                                                                                                               | Behavior                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| <kbd>right</kbd> / <kbd>left</kbd>                                                                                                                 | Move to the top slide of the next / previous column                                            |
+| <kbd>down</kbd> / <kbd>up</kbd>                                                                                                                    | Move to the next / previous nested slide within the current column                             |
+| <kbd>space</kbd> / <kbd>shift</kbd>+<kbd>space</kbd>, <kbd>pageDown</kbd> / <kbd>pageUp</kbd>, <kbd>shift</kbd>+<kbd>right</kbd> / <kbd>left</kbd> | Step through clicks and slides in order, skipping [optional slides](/guide/ui#optional-slides) |
 
 In the navigation bar, four directional buttons (<carbon-arrow-left class="inline-icon-btn"/> <carbon-arrow-right class="inline-icon-btn"/> <carbon-arrow-up class="inline-icon-btn"/> <carbon-arrow-down class="inline-icon-btn"/>) and a `column.row` position badge (such as `1.2`) replace the standard linear arrows.
 
