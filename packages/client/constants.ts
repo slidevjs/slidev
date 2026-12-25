@@ -41,6 +41,7 @@ export const FRONTMATTER_FIELDS = [
   'preload',
   'routeAlias',
   'src',
+  'timesplit',
   'title',
   'transition',
   'zoom',

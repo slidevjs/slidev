@@ -120,6 +120,11 @@
           "description": "Includes a markdown file\n\nSee https://sli.dev/guide/syntax.html#importing-slides",
           "markdownDescription": "Includes a markdown file\n\nSee https://sli.dev/guide/syntax.html#importing-slides"
         },
+        "timesplit": {
+          "type": "string",
+          "description": "Target time to finish this slide, measured from the start of the talk (e.g. `5m`) or from the previous target (e.g. `+3m`).",
+          "markdownDescription": "Target time to finish this slide, measured from the start of the talk\n(e.g. `5m`) or from the previous target (e.g. `+3m`)."
+        },
         "transition": {
           "anyOf": [
             {
@@ -1341,6 +1346,11 @@
           "type": "string",
           "description": "Includes a markdown file\n\nSee https://sli.dev/guide/syntax.html#importing-slides",
           "markdownDescription": "Includes a markdown file\n\nSee https://sli.dev/guide/syntax.html#importing-slides"
+        },
+        "timesplit": {
+          "type": "string",
+          "description": "Target time to finish this slide, measured from the start of the talk (e.g. `5m`) or from the previous target (e.g. `+3m`).",
+          "markdownDescription": "Target time to finish this slide, measured from the start of the talk\n(e.g. `5m`) or from the previous target (e.g. `+3m`)."
         }
       }
     }

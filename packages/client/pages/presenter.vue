@@ -6,6 +6,8 @@ import { createClicksContextBase } from '../composables/useClicks'
 import { useMousePosInSlide } from '../composables/useMousePosInSlide'
 import { useNav } from '../composables/useNav'
 import { useSwipeControls } from '../composables/useSwipeControls'
+import { useTimer } from '../composables/useTimer'
+import { useTimesplit } from '../composables/useTimesplit'
 import { useWakeLock } from '../composables/useWakeLock'
 import { slidesTitle } from '../env'
 import ClicksSlider from '../internals/ClicksSlider.vue'
@@ -55,6 +57,18 @@ const {
 useHead({ title: `Presenter - ${slidesTitle}` })
 
 const notesEditing = ref(false)
+
+const clock = useTimer()
+const timesplits = computed(() => {
+  const inputs = []
+  for (const { no, meta } of slides.value) {
+    const timesplit = meta.slide?.frontmatter.timesplit
+    if (timesplit !== undefined)
+      inputs.push({ no, timesplit })
+  }
+  return inputs
+})
+const target = useTimesplit(timesplits, currentSlideNo, clock.passed)
 
 const clicksCtxMap = computed(() => slides.value.map((route) => {
   const clicks = ref(0)
@@ -426,7 +440,15 @@ onMounted(() => {
       <div ref="bottomSection" class="grid-section bottom flex items-center gap-x-1 sm:gap-x-2 min-w-0">
         <NavControls :persist="true" class="min-w-0 transition" :class="inFocus ? '' : 'op25'" />
         <div flex-auto />
-        <TimerInlined />
+        <div v-if="target" class="shrink-0 whitespace-nowrap text-right text-sm leading-tight tabular-nums">
+          <div class="text-xs op70">
+            End slide {{ target.slide }}
+          </div>
+          <div :class="{ 'text-red6 dark:text-red3': target.overtime }">
+            {{ target.time }} {{ target.overtime ? 'over' : 'left' }}
+          </div>
+        </div>
+        <TimerInlined :clock="clock" />
       </div>
     </div>
   </div>

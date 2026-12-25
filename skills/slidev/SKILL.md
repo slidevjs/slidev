@@ -168,7 +168,7 @@ Presenter notes go here
 | Feature | Usage | Reference |
 |---------|-------|-----------|
 | Recording | Press `G` for camera | [presenter-recording](references/presenter-recording.md) |
-| Timer | `duration: 30min`, `timer: countdown` | [presenter-timer](references/presenter-timer.md) |
+| Timer | `duration: 30min`, `timer: countdown`, per-slide `timesplit: +3m` | [presenter-timer](references/presenter-timer.md) |
 | Remote control | `slidev --remote` | [presenter-remote](references/presenter-remote.md) |
 | Ruby text | `notesAutoRuby:` | [presenter-notes-ruby](references/presenter-notes-ruby.md) |
 
