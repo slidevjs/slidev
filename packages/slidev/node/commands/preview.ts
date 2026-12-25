@@ -16,8 +16,14 @@ const RE_SRC_ATTR = /\bsrc=["']([^"']+)["']/i
 const RE_LINK_HREF_ATTR = /<link\b[^>]+?\bhref=["']([^"']+)["']/gi
 const RE_ASSETS_BASE = /^(\/(?!\/)(?:[^?#]+?\/)?)assets\//
 
+export interface PreviewDeck {
+  name: string
+  aliases: string[]
+}
+
 export interface PreviewOptions {
   outDir: string
+  decks?: PreviewDeck[]
   base?: string
   port?: number
   open?: boolean
@@ -63,18 +69,37 @@ export function inferBaseFromHtml(html: string): string {
   return '/'
 }
 
+function isDeckPage(req: http.IncomingMessage, route: string, aliases: Set<string>) {
+  if (req.method !== 'GET' && req.method !== 'HEAD')
+    return false
+  const accept = req.headers.accept
+  if (accept && accept !== '*/*' && !accept.includes('text/html'))
+    return false
+  if (route.startsWith('/assets/'))
+    return false
+  return !path.extname(route) || aliases.has(route.replace(/^\/(presenter\/|export\/)?/, ''))
+}
+
 export async function createPreviewServer(options: PreviewOptions): Promise<PreviewServer> {
   const outDir = path.resolve(options.outDir)
   if (!existsSync(outDir) || !statSync(outDir).isDirectory()) {
     throw new Error(`Build output directory "${outDir}" does not exist. Run \`slidev build\` first.`)
   }
 
+  const staticOptions = { etag: true, dev: true }
+  const decks = new Map(options.decks?.map(({ name, aliases }) => [
+    encodeURIComponent(name),
+    {
+      serve: sirv(path.join(outDir, name), staticOptions),
+      aliases: new Set(aliases.map(encodeURIComponent)),
+    },
+  ]))
   const indexHtmlPath = path.join(outDir, 'index.html')
-  if (!existsSync(indexHtmlPath)) {
+  if (!decks.size && !existsSync(indexHtmlPath)) {
     throw new Error(`No "index.html" found in "${outDir}". Run \`slidev build\` first.`)
   }
 
-  const base = options.base !== undefined
+  const base = decks.size || options.base !== undefined
     ? normalizeBase(options.base)
     : inferBaseFromHtml(await readFile(indexHtmlPath, 'utf-8'))
 
@@ -92,22 +117,13 @@ export async function createPreviewServer(options: PreviewOptions): Promise<Prev
         host,
       })
 
-  const serve = sirv(outDir, {
-    etag: true,
-    single: true,
-    dev: true,
-  })
+  const serve = sirv(outDir, { ...staticOptions, single: !decks.size })
 
   const baseNoTrailing = base === '/'
     ? ''
     : base.slice(0, -1)
 
   const server = http.createServer((req, res) => {
-    if (base === '/') {
-      serve(req, res)
-      return
-    }
-
     const rawUrl = req.url || '/'
     const qIndex = rawUrl.indexOf('?')
     const pathname = qIndex === -1
@@ -124,8 +140,24 @@ export async function createPreviewServer(options: PreviewOptions): Promise<Prev
     }
 
     if (pathname.startsWith(base)) {
-      req.url = rawUrl.slice(baseNoTrailing.length)
-      serve(req, res)
+      const [name] = pathname.slice(base.length).split('/', 1)
+      const deck = decks.get(name)
+      if (!deck) {
+        req.url = rawUrl.slice(baseNoTrailing.length)
+        serve(req, res)
+        return
+      }
+
+      const route = pathname.slice(base.length + name.length) || '/'
+      req.url = route + search
+      deck.serve(req, res, () => {
+        if (!isDeckPage(req, route, deck.aliases)) {
+          res.writeHead(404).end()
+          return
+        }
+        req.url = '/index.html'
+        deck.serve(req, res)
+      })
       return
     }
 
