@@ -36,6 +36,8 @@ export const usePreviewWebview = defineService(() => {
     clicks: 0,
     hasNext: true,
     hasPrev: false,
+    hasNextSlide: undefined as boolean | undefined,
+    hasPrevSlide: undefined as boolean | undefined,
   })
   let overviewSlideNoForUrl: number | undefined
 
@@ -64,8 +66,10 @@ export const usePreviewWebview = defineService(() => {
     : generateErrorHtml(message.value),
   )
 
-  useVscodeContext('slidev:preview:has-prev-slide', () => previewMode.value === 'slide' && previewNavState.no > 1)
-  useVscodeContext('slidev:preview:has-next-slide', () => previewMode.value === 'slide' && activeData.value && previewNavState.no < activeData.value.slides.length)
+  useVscodeContext('slidev:preview:has-prev-slide', () => previewMode.value === 'slide'
+    && (previewNavState.hasPrevSlide ?? previewNavState.no > 1))
+  useVscodeContext('slidev:preview:has-next-slide', () => previewMode.value === 'slide'
+    && (previewNavState.hasNextSlide ?? (activeData.value && previewNavState.no < activeData.value.slides.length)))
   useVscodeContext('slidev:preview:has-next-click', () => previewMode.value === 'slide' && previewNavState.hasNext)
   useVscodeContext('slidev:preview:has-prev-click', () => previewMode.value === 'slide' && previewNavState.hasPrev)
 
@@ -101,6 +105,8 @@ export const usePreviewWebview = defineService(() => {
           }
           else {
             initializedClientId.value = data.clientId
+            previewNavState.hasNextSlide = data.navState.hasNextSlide
+            previewNavState.hasPrevSlide = data.navState.hasPrevSlide
             if (previewMode.value === 'slide' && config['preview-sync'] && focusedSlideNo.value != null)
               postSlidevMessage('navigate', { no: focusedSlideNo.value })
           }

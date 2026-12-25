@@ -473,6 +473,11 @@ export interface Frontmatter extends TransitionOptions {
    */
   hideInToc?: boolean
   /**
+   * Skip this slide during linear navigation while keeping it available in the overview and by direct link
+   * @default false
+   */
+  skipInNavigation?: boolean
+  /**
    * Override the title for the `<TitleRenderer>` and `<Toc>` components
    * Only if `title` has also been declared
    */

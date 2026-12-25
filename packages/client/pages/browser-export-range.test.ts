@@ -59,7 +59,7 @@ const renderer = createRenderer<RendererNode, RendererElement>({
 })
 
 interface Frame { slideIndex: number, clickIndex: number, dataUrl: string }
-interface Slide { clicks?: number, clicksStart?: number, export?: unknown, measuredClicks?: number }
+interface Slide { clicks?: number, clicksStart?: number, export?: unknown, measuredClicks?: number, skipInNavigation?: boolean }
 
 afterEach(() => {
   vi.useRealTimers()
@@ -145,6 +145,18 @@ async function exporter(range: number[], withClicks = false, deck: Slide[] = [
 }
 
 describe('browser export capture', () => {
+  it('includes optional slides unless export is disabled', async () => {
+    const { capturePngs } = await exporter([1, 2, 3], false, [
+      {},
+      { skipInNavigation: true },
+      { skipInNavigation: true, export: false },
+    ])
+    expect(await capturePngs()).toEqual([
+      { slideIndex: 0, clickIndex: 0, dataUrl: '1:0' },
+      { slideIndex: 1, clickIndex: 0, dataUrl: '2:0' },
+    ])
+  })
+
   it('captures only the final state of each selected slide', async () => {
     const { capturePngs } = await exporter([2, 3])
     expect(await capturePngs()).toEqual([
