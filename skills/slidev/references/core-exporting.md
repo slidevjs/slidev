@@ -37,6 +37,15 @@ slidev export
 slidev export --output my-slides.pdf
 ```
 
+### Presenter Notes
+
+```bash
+slidev export-notes slides.md --output notes.pdf
+slidev export-notes slides.md --overview --output handout.pdf
+```
+
+The default PDF lists titles, slide numbers and notes for slides with notes. Use `--overview` for an A4 handout with thumbnails, including slides without notes. It skips slides marked `export: false`. Check that each thumbnail matches its notes and that long notes continue across pages.
+
 ### PowerPoint Export
 
 ```bash

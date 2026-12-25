@@ -177,6 +177,7 @@ Presenter notes go here
 | Feature | Usage | Reference |
 |---------|-------|-----------|
 | Export options | `slidev export` | [core-exporting](references/core-exporting.md) |
+| PDF handout with notes | `slidev export-notes slides.md --overview --output handout.pdf` | [core-exporting](references/core-exporting.md#presenter-notes) |
 | Build & deploy | `slidev build` | [core-hosting](references/core-hosting.md) |
 | Build with PDF | `download: true` | [build-pdf](references/build-pdf.md) |
 | Cache images | Automatic for remote URLs | [build-remote-assets](references/build-remote-assets.md) |
