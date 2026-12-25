@@ -1,6 +1,7 @@
 import type { SlideRoute } from '@slidev/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { currentOverviewPage, downOverviewPage, nextOverviewPage, overviewRowCount, prevOverviewPage, upOverviewPage } from './overview'
+import { CLICKS_MAX } from '../constants'
+import { currentOverviewPage, downOverviewPage, getOverviewExportClicks, nextOverviewPage, overviewRowCount, prevOverviewPage, upOverviewPage } from './overview'
 import { slides } from './slides'
 
 vi.mock('./slides', async () => {
@@ -22,6 +23,36 @@ function setSlides(positions: [number, number][]) {
 beforeEach(() => {
   currentOverviewPage.value = 1
   overviewRowCount.value = 2
+})
+
+it('keeps original slide numbers and selects the last exported click for each thumbnail', () => {
+  const options = [
+    undefined,
+    false,
+    { clicks: [] },
+    { clicks: false },
+    {
+      clicks: [0],
+    },
+    { clicks: '1-4,2' },
+    { clicks: '2-' },
+  ]
+  const routes = options.map((option, index) => ({
+    no: index + 1,
+    meta: {
+      slide: {
+        frontmatter: { export: option },
+      },
+    },
+  } as unknown as SlideRoute))
+
+  expect(Array.from(getOverviewExportClicks(routes), ([route, click]) => [route.no, click])).toEqual([
+    [1, CLICKS_MAX],
+    [4, CLICKS_MAX],
+    [5, 0],
+    [6, 4],
+    [7, CLICKS_MAX],
+  ])
 })
 
 describe('overview navigation', () => {

@@ -15,6 +15,7 @@ import SlideContainer from '../internals/SlideContainer.vue'
 import SlideWrapper from '../internals/SlideWrapper.vue'
 import { isColorSchemaConfigured, isDark, toggleDark } from '../logic/dark'
 import { formatGridCoord } from '../logic/grid'
+import { getOverviewExportClicks } from '../logic/overview'
 import { getSlidePath } from '../logic/slides'
 import { windowSize } from '../state'
 import '../styles/overview.css'
@@ -25,7 +26,13 @@ useHead({ title: `Overview - ${slidesTitle}` })
 
 const currentRoute = useRoute()
 const router = useRouter()
-const { openInEditor, slides, isEmbedded, hasGrid } = useNav()
+const { openInEditor, slides: allSlides, isEmbedded, hasGrid, isPrintMode } = useNav()
+const exportClicks = computed(() => isPrintMode.value
+  ? getOverviewExportClicks(allSlides.value)
+  : undefined)
+const slides = computed(() => exportClicks.value
+  ? Array.from(exportClicks.value.keys())
+  : allSlides.value)
 const isPreviewMode = computed(() => currentRoute.query.mode === 'preview')
 const isEmbeddedPreviewMode = computed(() => isPreviewMode.value && isEmbedded.value)
 const showGridIndent = computed(() => hasGrid.value && !isEmbeddedPreviewMode.value)
@@ -73,7 +80,7 @@ const clicksContextMap = new WeakMap<SlideRoute, ClicksContext>()
 function getClicksContext(route: SlideRoute) {
   // We create a local clicks context to calculate the total clicks of the slide
   if (!clicksContextMap.has(route))
-    clicksContextMap.set(route, createFixedClicks(route, CLICKS_MAX))
+    clicksContextMap.set(route, createFixedClicks(route, exportClicks.value?.get(route) ?? CLICKS_MAX))
   return clicksContextMap.get(route)!
 }
 
@@ -471,7 +478,7 @@ onUnmounted(() => {
               :class="showGridIndent && isNestedSlide(route) ? 'text-2xl op25 leading-tight' : 'text-3xl op20'"
               :style="{ width: `${slideNoDigits}ch` }"
             >
-              {{ idx + 1 }}
+              {{ route.no }}
             </div>
             <div
               v-if="showGridIndent"

@@ -1,4 +1,5 @@
 import type { ExportArgs, ResolvedSlidevOptions, SlideInfo, SlidevConfig, TocItem } from '@slidev/types'
+import type { Page } from 'playwright-chromium'
 import { Buffer } from 'node:buffer'
 import fs from 'node:fs/promises'
 import process from 'node:process'
@@ -118,6 +119,8 @@ function makeOutline(tree: TocItem[]): string {
 export interface ExportNotesOptions {
   port?: number
   base?: string
+  routerMode?: SlidevConfig['routerMode']
+  overview?: boolean
   output?: string
   timeout?: number
   wait?: number
@@ -179,9 +182,20 @@ function createSlidevProgress(indeterminate = false) {
   }
 }
 
+async function hideExportHelpers(page: Page) {
+  const elements = page.locator('[data-slidev-export-hide]')
+  const count = await elements.count()
+  for (let index = 0; index < count; index++) {
+    const element = elements.nth(index)
+    await element.evaluate(node => node.style.display = 'none')
+  }
+}
+
 export async function exportNotes({
   port = 18724,
   base = '/',
+  routerMode = 'history',
+  overview = false,
   output = 'notes',
   timeout = 30000,
   wait = 0,
@@ -202,21 +216,54 @@ export async function exportNotes({
     output = `${output}.pdf`
 
   try {
-    await page.goto(`http://localhost:${port}${base}presenter/print`, { waitUntil: 'networkidle', timeout })
+    const route = overview ? 'overview' : 'presenter/print'
+    const prefix = routerMode === 'hash'
+      ? '#/'
+      : ''
+    const url = new URL(`http://localhost:${port}${base}${prefix}${route}`)
+    if (overview)
+      url.searchParams.set('print', 'true')
+    await page.goto(url.href, { waitUntil: 'networkidle', timeout })
     await page.waitForLoadState('networkidle')
-    await page.emulateMedia({ media: 'screen' })
+    await page.emulateMedia({
+      media: overview ? 'print' : 'screen',
+    })
 
     if (wait)
       await page.waitForTimeout(wait)
 
+    if (overview) {
+      const ready = await page.waitForFunction(async () => {
+        if (!document.querySelector('.overview-main') || document.querySelector('[data-slidev-export-pending]'))
+          return false
+        const cards = document.querySelectorAll('.overview-slide-card')
+        if (!Array.from(cards).every(card => card.querySelector('[data-slidev-clicks-total]')))
+          return false
+        const images = Array.from(document.images).filter(image => image.currentSrc || image.getAttribute('src') || image.srcset)
+        const results = await Promise.allSettled(images.map((image) => {
+          image.loading = 'eager'
+          return image.decode()
+        }))
+        await document.fonts.ready
+        return { failedImages: results.filter(result => result.status === 'rejected').length }
+      }, undefined, { timeout })
+      const result = await ready.jsonValue()
+      if (result && result.failedImages)
+        console.warn(yellow(`Could not decode ${result.failedImages} image(s) in the overview handout`))
+      await hideExportHelpers(page)
+    }
+
     await page.pdf({
       path: output,
-      margin: {
-        left: 0,
-        top: 0,
-        right: 0,
-        bottom: 0,
-      },
+      format: overview ? 'A4' : undefined,
+      margin: overview
+        ? {
+            left: '1cm',
+            top: '1cm',
+            right: '1cm',
+            bottom: '1cm',
+          }
+        : { left: 0, top: 0, right: 0, bottom: 0 },
       printBackground: true,
       preferCSSPageSize: true,
       tagged,
@@ -375,15 +422,7 @@ export async function exportSlides({
       if (await pending.count() > 0)
         await pending.first().waitFor({ state: 'detached', timeout })
     }
-    // Hide offscreen helper containers marked with `data-slidev-export-hide`
-    {
-      const elements = page.locator('[data-slidev-export-hide]')
-      const count = await elements.count()
-      for (let index = 0; index < count; index++) {
-        const element = elements.nth(index)
-        await element.evaluate(node => node.style.display = 'none')
-      }
-    }
+    await hideExportHelpers(page)
     // Wait for the given time
     if (wait)
       await page.waitForTimeout(wait)

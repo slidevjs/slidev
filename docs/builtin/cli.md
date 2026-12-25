@@ -105,12 +105,13 @@ Options:
 
 ## `slidev export-notes [...entry]` {#export-notes}
 
-Export presenter notes to PDF. Only slides with notes are included, with their titles and slide numbers, but without slide previews. See [Exporting Presenter Notes](../guide/exporting#presenter-notes) for examples and prerequisites.
+Export presenter notes to PDF. By default, the PDF includes only slides with notes, with their titles and slide numbers. See [Exporting Presenter Notes](../guide/exporting#presenter-notes) for examples and prerequisites.
 
 - `[entry]` (`string`, default: `slides.md`): path to the slides markdown entry.
 
 Options:
 
+- `--overview` (`boolean`, default: `false`): print slide thumbnails beside the notes. Includes slides without notes and skips slides marked `export: false`.
 - `--output` (`string`, default: `[exportFilename]-notes.pdf` if `exportFilename` is configured, otherwise `[entry]-export-notes.pdf`): path to the output. The `.pdf` extension is added if omitted.
 - `--timeout` (`number`, default: `30000`): timeout in milliseconds for rendering the print page.
 - `--wait` (`number`, default: `0`): extra delay in milliseconds before exporting.
