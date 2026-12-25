@@ -8,6 +8,7 @@ import MarkdownItGitHubAlerts from 'markdown-it-github-alerts'
 import { MarkdownItCodeblocks } from './codeblock'
 import MarkdownItVDrag from './drag'
 import MarkdownItEscapeInlineCode from './escape-code'
+import MarkdownItFootnoteVClick from './footnote'
 import MarkdownItLink from './link'
 import MarkdownItStyleScoped from './scoped'
 import MarkdownItShiki from './shiki'
@@ -29,6 +30,7 @@ export async function useMarkdownItPlugins(
   md.use(MarkdownItLink)
   md.use(MarkdownItEscapeInlineCode)
   md.use(MarkdownItFootnote)
+  md.use(MarkdownItFootnoteVClick)
   md.use(MarkdownItTaskList, { enabled: true, lineNumber: true, label: true })
   md.use(MarkdownItVDrag, markdownTransformMap)
   md.use(MarkdownItSlotSugar)
