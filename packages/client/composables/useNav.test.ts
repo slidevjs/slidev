@@ -256,6 +256,47 @@ describe('printRange', () => {
   })
 })
 
+describe('isPrintMode', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    const route = useRoute()
+    route.name = 'export'
+    route.query = {}
+  })
+
+  it('is true on the print route without a ?print query', () => {
+    vi.stubGlobal('location', { search: '' })
+    useRoute().name = 'print'
+
+    expect(useNav().isPrintMode.value).toBe(true)
+  })
+
+  it('is true on the export route without a ?print query', () => {
+    vi.stubGlobal('location', { search: '' })
+    useRoute().name = 'export'
+
+    expect(useNav().isPrintMode.value).toBe(true)
+  })
+
+  it('is true on play route when ?print query is present', () => {
+    vi.stubGlobal('location', { search: '?print=true' })
+    useRoute().name = 'play'
+
+    expect(useNav().isPrintMode.value).toBe(true)
+  })
+
+  it('is false on play and unnamed routes without a ?print query', () => {
+    vi.stubGlobal('location', { search: '' })
+    const route = useRoute()
+    route.name = 'play'
+    expect(useNav().isPrintMode.value).toBe(false)
+
+    // e.g. /presenter/print renders speaker notes with its own A4 @page rules
+    route.name = undefined
+    expect(useNav().isPrintMode.value).toBe(false)
+  })
+})
+
 describe('advanceDebounce', () => {
   let now: number
 
