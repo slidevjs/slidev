@@ -131,8 +131,12 @@ export const useDrawings = createSharedComposable(() => {
     if (next == null)
       return
     const content = next || ''
-    if (content === lastSyncedContent || drauu.dump() === content)
+    if (content === lastSyncedContent)
       return
+    if (drauu.dump() === content) {
+      lastSyncedContent = content
+      return
+    }
     disableDump = true
     try {
       drauu.load(content)
