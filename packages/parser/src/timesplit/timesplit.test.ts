@@ -7,11 +7,16 @@ describe('parseTimesplits', () => {
     '',
     '+',
     'Infinity:00',
-    '4m',
   ])('identifies the slide with an invalid target "%s"', (timesplit) => {
     expect(() => parseTimesplits([
-      { no: 4, timesplit: '5m' },
       { no: 9, timesplit },
+    ])).toThrow(/slide 9/)
+  })
+
+  it('identifies the slide whose target precedes the previous target', () => {
+    expect(() => parseTimesplits([
+      { no: 4, timesplit: '5m' },
+      { no: 9, timesplit: '4m' },
     ])).toThrow(/slide 9/)
   })
 
