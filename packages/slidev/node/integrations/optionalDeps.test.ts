@@ -363,9 +363,12 @@ describe('optional feature plugins', () => {
 
       const devRequest = vi.fn(async () => false)
       const devPlugin = makePlugin('dev', devRequest)
-      await (devPlugin.config as any)({})
+      expect(devPlugin.enforce).toBe('pre')
+      const devConfig = await (devPlugin.config as any)({})
+      expect(devConfig.optimizeDeps.exclude).toContain('pptxgenjs')
       const resolved = (devPlugin.resolveId as any).handler('pptxgenjs')
       expect(resolved).toBe('\0slidev:missing-pptxgenjs')
+      expect((devPlugin.resolveId as any).handler(resolved)).toBe('\0slidev:missing-pptxgenjs')
       const devLoaded = await (devPlugin.load as any).handler(resolved)
       expect(devLoaded).toBe('export default null\n')
       expect(devRequest).toHaveBeenCalledWith('pptxgenjs', 'Browser PPTX export')
@@ -379,6 +382,80 @@ describe('optional feature plugins', () => {
     }
     finally {
       spy.mockRestore()
+    }
+  })
+
+  it('detectPackageManager gives existing lockfiles precedence over pnpm-workspace.yaml', async () => {
+    const { mkdir, mkdtemp, rm, writeFile } = await import('node:fs/promises')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('pathe')
+    const prevGlobal = resolver.isInstalledGlobally.value
+    resolver.isInstalledGlobally.value = false
+    const dir = await mkdtemp(join(tmpdir(), 'slidev-pm-detect-'))
+    try {
+      await writeFile(join(dir, 'package.json'), JSON.stringify({ name: 'npm-proj', private: true }))
+      await writeFile(join(dir, 'package-lock.json'), JSON.stringify({ lockfileVersion: 3 }))
+      await writeFile(join(dir, 'pnpm-workspace.yaml'), 'packages:\n  - "."\n')
+      await mkdir(join(dir, 'decks'), { recursive: true })
+
+      expect(await resolver.detectPackageManager(dir)).toBe('npm')
+      expect(await resolver.detectPackageManager(join(dir, 'decks'))).toBe('npm')
+      expect(await resolver.getOptionalInstallCommand('@slidev/addon-mermaid', dir)).toBe('npm i -D @slidev/addon-mermaid')
+
+      // Adding pnpm-lock.yaml in a sibling project detects pnpm
+      const pnpmDir = await mkdtemp(join(tmpdir(), 'slidev-pm-pnpm-'))
+      try {
+        await writeFile(join(pnpmDir, 'package.json'), JSON.stringify({ name: 'pnpm-proj', private: true }))
+        await writeFile(join(pnpmDir, 'pnpm-lock.yaml'), 'lockfileVersion: 9.0\n')
+        expect(await resolver.detectPackageManager(pnpmDir)).toBe('pnpm')
+        expect(await resolver.getOptionalInstallCommand('@slidev/addon-mermaid', pnpmDir)).toBe('pnpm add -D @slidev/addon-mermaid')
+      }
+      finally {
+        await rm(pnpmDir, { recursive: true, force: true })
+      }
+    }
+    finally {
+      resolver.isInstalledGlobally.value = prevGlobal
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('does not load an optional dependency from an unrelated sibling project for a nested local entry', async () => {
+    const { mkdir, mkdtemp, rm, writeFile } = await import('node:fs/promises')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('pathe')
+    const workspace = await mkdtemp(join(tmpdir(), 'slidev-sibling-isolation-'))
+    const prevArgv1 = process.argv[1]
+    try {
+      // Project A: local CLI + nested entry decks/slides.md, NO @slidev/fake-sibling-export
+      await mkdir(join(workspace, 'project-a/decks'), { recursive: true })
+      await mkdir(join(workspace, 'project-a/node_modules/@slidev/cli/bin'), { recursive: true })
+      await writeFile(join(workspace, 'project-a/package.json'), JSON.stringify({ name: 'project-a', private: true }))
+      await writeFile(join(workspace, 'project-a/decks/slides.md'), '# A\n')
+      await writeFile(join(workspace, 'project-a/node_modules/@slidev/cli/bin/slidev.mjs'), '')
+
+      // Unrelated sibling Project B: has the optional package installed
+      await mkdir(join(workspace, 'project-b/node_modules/@slidev/fake-sibling-export'), { recursive: true })
+      await writeFile(join(workspace, 'project-b/node_modules/@slidev/fake-sibling-export/package.json'), JSON.stringify({
+        name: '@slidev/fake-sibling-export',
+        type: 'module',
+        exports: './index.mjs',
+      }))
+      await writeFile(join(workspace, 'project-b/node_modules/@slidev/fake-sibling-export/index.mjs'), 'export const leaked = true\n')
+
+      // Load a fresh resolver module with argv[1] pointing to project-a's local CLI
+      process.argv[1] = join(workspace, 'project-a/node_modules/@slidev/cli/bin/slidev.mjs')
+      vi.resetModules()
+      const freshResolver = await import('../resolver')
+      await freshResolver.getRoots(join(workspace, 'project-a/decks/slides.md'))
+
+      expect(freshResolver.isInstalledGlobally.value).toBe(false)
+      const loaded = await freshResolver.importOptionalDependency('@slidev/fake-sibling-export')
+      expect(loaded).toBeUndefined()
+    }
+    finally {
+      process.argv[1] = prevArgv1
+      await rm(workspace, { recursive: true, force: true })
     }
   })
 })

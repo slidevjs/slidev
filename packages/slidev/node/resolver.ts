@@ -3,18 +3,38 @@ import { existsSync, lstatSync, readdirSync, readlinkSync, realpathSync } from '
 import { copyFile, readFile } from 'node:fs/promises'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { detect, parseNi, run, serializeCommand } from '@antfu/ni'
+import { detect, getGlobalAgent, parseNi, run, serializeCommand } from '@antfu/ni'
 import { ensurePrefix, slash, toArray, uniq } from '@antfu/utils'
 import { underline, yellow } from 'ansis'
 import globalDirs from 'global-directory'
 import { resolve as resolveModuleUrl, resolvePath } from 'mlly'
-import { dirname, join, relative, resolve, sep } from 'pathe'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'pathe'
 import prompts from 'prompts'
 import { resolveGlobal } from 'resolve-global'
 import { findClosestPkgJsonPath, findDepPkgJsonPath } from 'vitefu'
 
+type Agent = Parameters<typeof parseNi>[0]
+
 const RE_PATH_SEPARATOR = /[/\\]/
 const RE_SAFE_PKG_NAME = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/
+
+const LOCKFILE_AGENTS: ReadonlyArray<readonly [string, Agent]> = [
+  ['pnpm-lock.yaml', 'pnpm'],
+  ['package-lock.json', 'npm'],
+  ['npm-shrinkwrap.json', 'npm'],
+  ['yarn.lock', 'yarn'],
+  ['bun.lock', 'bun'],
+  ['bun.lockb', 'bun'],
+  ['deno.lock', 'deno'],
+]
+
+const KNOWN_PM_NAMES: Record<string, Agent> = {
+  npm: 'npm',
+  pnpm: 'pnpm',
+  yarn: 'yarn',
+  bun: 'bun',
+  deno: 'deno',
+}
 
 /**
  * Resolve a path to its canonical filesystem representation (following symlinks
@@ -244,6 +264,54 @@ function optionalInstallArgs(pkgNames: string | string[], dev: boolean): string[
 }
 
 /**
+ * Detect the package manager for `cwd`, giving explicit lockfiles precedence
+ * over config files such as `pnpm-workspace.yaml` (which starter templates may
+ * include even in npm projects). Falls back to `package.json#packageManager`,
+ * then `@antfu/ni`'s `detect()`, and finally `'npm'`.
+ */
+export async function detectPackageManager(cwd?: string): Promise<Agent> {
+  let current = resolve(cwd ?? process.cwd())
+  let pkgManagerFallback: Agent | undefined
+
+  while (true) {
+    for (const [lockfile, agent] of LOCKFILE_AGENTS) {
+      if (existsSync(join(current, lockfile)))
+        return agent
+    }
+
+    if (!pkgManagerFallback) {
+      const pkgPath = join(current, 'package.json')
+      if (existsSync(pkgPath)) {
+        try {
+          const pkg = JSON.parse(await readFile(pkgPath, 'utf-8')) as { packageManager?: unknown }
+          if (typeof pkg.packageManager === 'string') {
+            const name = pkg.packageManager.split('@')[0]
+            if (name in KNOWN_PM_NAMES)
+              pkgManagerFallback = KNOWN_PM_NAMES[name]
+          }
+        }
+        catch { }
+      }
+    }
+
+    const parent = dirname(current)
+    if (!parent || parent === current)
+      break
+    current = parent
+  }
+
+  if (pkgManagerFallback)
+    return pkgManagerFallback
+
+  try {
+    return (await detect({ cwd, programmatic: true })) || 'npm'
+  }
+  catch {
+    return 'npm'
+  }
+}
+
+/**
  * Build the human-readable CLI command to install one or more optional packages
  * with the detected package manager (e.g. `pnpm add -D vite-plugin-pwa`).
  */
@@ -254,7 +322,9 @@ export async function getOptionalInstallCommand(
 ): Promise<string> {
   const args = optionalInstallArgs(pkgNames, dev)
   try {
-    const agent = (await detect({ cwd, programmatic: true })) || 'npm'
+    const agent = isInstalledGlobally.value
+      ? await getGlobalAgent()
+      : await detectPackageManager(cwd)
     const resolved = await parseNi(agent, args)
     const serialized = serializeCommand(resolved)
     if (serialized)
@@ -273,9 +343,19 @@ export async function installOptionalPackage(
   cwd?: string,
   dev = true,
 ): Promise<void> {
-  await run(parseNi, optionalInstallArgs(pkgNames, dev), cwd
-    ? { cwd }
-    : undefined)
+  const args = optionalInstallArgs(pkgNames, dev)
+  const runOptions = {
+    ...(cwd
+      ? { cwd }
+      : {}),
+    programmatic: true,
+  }
+  if (isInstalledGlobally.value) {
+    await run(parseNi, args, runOptions)
+    return
+  }
+  const agent = await detectPackageManager(cwd)
+  await run((_detected, runArgs, ctx) => parseNi(agent, runArgs, ctx), args, runOptions)
 }
 
 export interface PromptOptionalInstallHooks {
@@ -571,7 +651,7 @@ function hasRootFile(root: string): boolean {
 /**
  * Search up for the nearest workspace root
  */
-async function searchForWorkspaceRoot(
+export async function searchForWorkspaceRoot(
   current: string,
   root = current,
 ): Promise<string> {
@@ -588,6 +668,58 @@ async function searchForWorkspaceRoot(
   return searchForWorkspaceRoot(dir, root)
 }
 
+function isPathInside(base: string, target: string): boolean {
+  const rel = slash(relative(base, target))
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
+}
+
+/**
+ * Determine whether the running `@slidev/cli` binary is installed globally
+ * rather than inside the user's project or workspace. Checking against the
+ * resolved project and workspace roots avoids misclassifying a local install
+ * as global when the entry file lives in a nested directory (e.g. `decks/slides.md`).
+ *
+ * Exported for tests.
+ */
+export function detectIsInstalledGlobally(options: {
+  userRoot: string
+  userProjectRoot: string
+  userWorkspaceRoot: string
+  argv1?: string
+  invocationNodeModules?: string
+  isGlobalPkg?: boolean
+}): boolean {
+  const projectRoots = uniq([
+    options.userRoot,
+    options.userProjectRoot,
+    options.userWorkspaceRoot,
+  ])
+  const canonicalInvNm = options.invocationNodeModules
+    ? canonicalPath(options.invocationNodeModules)
+    : undefined
+  const canonicalArgv1 = options.argv1
+    ? canonicalPath(options.argv1)
+    : undefined
+
+  // Local install: the CLI or its `node_modules` sits inside the user's project or workspace.
+  if (canonicalInvNm && projectRoots.some(root => isPathInside(root, canonicalInvNm)))
+    return false
+  if (canonicalArgv1 && projectRoots.some(root => isPathInside(root, canonicalArgv1)))
+    return false
+
+  if (options.isGlobalPkg)
+    return true
+
+  // Outside the user's project/workspace: treat pnpm global `.pnpm/` paths or
+  // external invocation `node_modules` (e.g. pnpm v11 isolated globals) as global.
+  if (canonicalArgv1 && slash(canonicalArgv1).includes('/.pnpm/'))
+    return true
+  if (canonicalInvNm)
+    return true
+
+  return false
+}
+
 let rootsInfo: RootsInfo | null = null
 
 export async function getRoots(entry?: string): Promise<RootsInfo> {
@@ -596,23 +728,18 @@ export async function getRoots(entry?: string): Promise<RootsInfo> {
   if (!entry)
     throw new Error('[slidev] Cannot find roots without entry')
   const userRoot = dirname(canonicalPath(entry))
-  const canonicalInvocationNodeModules = invocationNodeModules
-    ? canonicalPath(invocationNodeModules)
-    : undefined
-  isInstalledGlobally.value
-    = slash(relative(userRoot, process.argv[1])).includes('/.pnpm/')
-      // pnpm v11 isolated globals don't expose a `.pnpm/` segment in argv[1]
-      // and aren't detected by `is-installed-globally` (which only knows npm
-      // and yarn). The cli's bin is symlinked into an install-group
-      // `node_modules/` that's outside the user's workspace, so use that as
-      // the global-mode signal.
-      || (canonicalInvocationNodeModules != null
-        && slash(relative(userRoot, canonicalInvocationNodeModules)).startsWith('..'))
-      || (await import('is-installed-globally')).default
-  const clientRoot = await findPkgRoot('@slidev/client', cliRoot, true)
   const closestPkgRoot = canonicalPath(dirname(await findClosestPkgJsonPath(userRoot) || userRoot))
-  const userPkgJson = await getUserPkgJson(closestPkgRoot)
   const userWorkspaceRoot = canonicalPath(await searchForWorkspaceRoot(closestPkgRoot))
+  isInstalledGlobally.value = detectIsInstalledGlobally({
+    userRoot,
+    userProjectRoot: closestPkgRoot,
+    userWorkspaceRoot,
+    argv1: process.argv[1],
+    invocationNodeModules,
+    isGlobalPkg: (await import('is-installed-globally')).default,
+  })
+  const clientRoot = await findPkgRoot('@slidev/client', cliRoot, true)
+  const userPkgJson = await getUserPkgJson(closestPkgRoot)
   rootsInfo = {
     cliRoot,
     clientRoot,

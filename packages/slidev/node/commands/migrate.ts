@@ -15,16 +15,21 @@ import {
   getOptionalInstallCommand,
   installOptionalPackage,
   isInstalledGlobally,
+  searchForWorkspaceRoot,
 } from '../resolver'
 
 const RE_PATH_SEPARATOR = /[/\\]/
 const RE_PHOSPHOR_ICON = /\bi-ph[:-]|<(?:ph-|Ph[A-Z])/
 const RE_SLIDEV_EXPORT_NOTES = /\bslidev\s+export-notes\b/
 const RE_SLIDEV_EXPORT = /\bslidev\s+export\b/
-const RE_FORMAT_HTML = /--format(?:=|\s+)html\b/
+const RE_SLIDEV_BUILD = /\bslidev\s+build\b/
+const RE_FORMAT_HTML = /--format(?:=|\s+)['"]?html['"]?(?:\s|$)/
+const RE_DOWNLOAD_FLAG = /(?:^|\s)--download(?:\s|$|=(?!false\b)(?!0\b))/
+const RE_DOWNLOAD_DISABLED = /(?:^|\s)(?:--no-download|--download(?:=|\s+)(?:false|0))(?:\s|$)/
 const RE_SLIDEV_MCP = /\bslidev\s+mcp\b/
 const RE_MCP_FLAG = /--mcp\b/
 const RE_INSPECT_FLAG = /--inspect\b/
+const RE_SHELL_SEGMENT_SPLIT = /&&|\|\||[;|\r\n]+/
 
 const ICON_SCAN_GLOBS = [
   'components/**/*.{vue,ts,tsx,js,jsx,html}',
@@ -115,11 +120,29 @@ export async function scanMigration(
   const entries = (rawEntries.length
     ? rawEntries
     : ['slides.md']).map(resolveExistingEntry)
-  const primaryUserRoot = dirname(entries[0])
-  const closestPkgPath = await findClosestPkgJsonPath(primaryUserRoot)
-  const projectRoot = canonicalPath(closestPkgPath
-    ? dirname(closestPkgPath)
-    : primaryUserRoot)
+
+  // Resolve the closest package.json root for every entry before scanning or installing.
+  // Reject entries belonging to different package roots so we never install one project's
+  // dependencies into another project's package.json.
+  const entryMeta = await Promise.all(entries.map(async (entry) => {
+    const userRoot = dirname(entry)
+    const pkgPath = await findClosestPkgJsonPath(userRoot)
+    const pkgRoot = canonicalPath(pkgPath
+      ? dirname(pkgPath)
+      : userRoot)
+    return { entry, userRoot, pkgPath, pkgRoot }
+  }))
+  const distinctPkgRoots = uniq(entryMeta.map(m => m.pkgRoot))
+  if (distinctPkgRoots.length > 1) {
+    const details = entryMeta.map(m => `  - ${m.entry} (package root: ${m.pkgRoot})`).join('\n')
+    throw new Error(
+      `[slidev] Cannot migrate entries from different package roots in one command:\n${details}\nRun \`slidev migrate\` separately in each project.`,
+    )
+  }
+
+  const closestPkgPath = entryMeta[0].pkgPath
+  const projectRoot = entryMeta[0].pkgRoot
+  const userWorkspaceRoot = canonicalPath(await searchForWorkspaceRoot(projectRoot))
   const userPkgJson: Record<string, any> = closestPkgPath
     ? JSON.parse(await fs.readFile(closestPkgPath, 'utf-8').catch(() => '{}'))
     : {}
@@ -137,9 +160,8 @@ export async function scanMigration(
     set.add(reason)
   }
 
-  // 1. Inspect every entry deck (including imported `src:` slides)
-  for (const entry of entries) {
-    const userRoot = dirname(entry)
+  // 1. Inspect every entry deck (including imported `src:` slides across the workspace)
+  for (const { entry, userRoot } of entryMeta) {
     entryRoots.add(userRoot)
     const entryLabel = relative(projectRoot, entry) || entry
     const setupRoots = uniq([projectRoot, userRoot])
@@ -149,7 +171,7 @@ export async function scanMigration(
         userRoot,
         roots: [userRoot],
         setupRoots,
-        allowedRoots: uniq([projectRoot, userRoot]),
+        allowedRoots: uniq([userWorkspaceRoot, projectRoot, userRoot]),
       },
       entry,
     )
@@ -207,25 +229,33 @@ export async function scanMigration(
       addReason('@iconify-json/ph', `${entryLabel}: Phosphor icon usage (i-ph:* / <ph-*>)`)
   }
 
-  // 2. Inspect package.json scripts
+  // 2. Inspect package.json scripts (evaluating each chained shell invocation separately)
   const scripts = userPkgJson?.scripts as Record<string, unknown> | undefined
   if (scripts && typeof scripts === 'object') {
     for (const [name, rawCmd] of Object.entries(scripts)) {
       if (typeof rawCmd !== 'string')
         continue
-      if (RE_SLIDEV_EXPORT_NOTES.test(rawCmd)) {
-        addReason('@slidev/export', `package.json script "${name}"`)
-      }
-      else if (RE_SLIDEV_EXPORT.test(rawCmd) && !RE_FORMAT_HTML.test(rawCmd)) {
-        addReason('@slidev/export', `package.json script "${name}"`)
-      }
-      if (RE_SLIDEV_MCP.test(rawCmd) || RE_MCP_FLAG.test(rawCmd))
-        addReason('@slidev/mcp', `package.json script "${name}"`)
-      if (RE_INSPECT_FLAG.test(rawCmd)) {
-        advisoriesByPkg.set(
-          '--inspect',
-          `package.json script "${name}" uses \`--inspect\`, which was removed in v54. Configure Vite DevTools (\`@vitejs/devtools\`) or \`vite-plugin-inspect\` directly in \`vite.config.ts\` instead — see https://sli.dev/guide/migration-v54.`,
-        )
+      for (const segment of rawCmd.split(RE_SHELL_SEGMENT_SPLIT)) {
+        const cmd = segment.trim()
+        if (!cmd)
+          continue
+        if (RE_SLIDEV_EXPORT_NOTES.test(cmd)) {
+          addReason('@slidev/export', `package.json script "${name}"`)
+        }
+        else if (RE_SLIDEV_EXPORT.test(cmd) && !RE_FORMAT_HTML.test(cmd)) {
+          addReason('@slidev/export', `package.json script "${name}"`)
+        }
+        else if (RE_SLIDEV_BUILD.test(cmd) && RE_DOWNLOAD_FLAG.test(cmd) && !RE_DOWNLOAD_DISABLED.test(cmd)) {
+          addReason('@slidev/export', `package.json script "${name}"`)
+        }
+        if (RE_SLIDEV_MCP.test(cmd) || RE_MCP_FLAG.test(cmd))
+          addReason('@slidev/mcp', `package.json script "${name}"`)
+        if (RE_INSPECT_FLAG.test(cmd)) {
+          advisoriesByPkg.set(
+            '--inspect',
+            `package.json script "${name}" uses \`--inspect\`, which was removed in v54. Configure Vite DevTools (\`@vitejs/devtools\`) or \`vite-plugin-inspect\` directly in \`vite.config.ts\` instead — see https://sli.dev/guide/migration-v54.`,
+          )
+        }
       }
     }
   }

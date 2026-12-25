@@ -155,6 +155,11 @@ async function pptx() {
   }
   if (!PptxGen) {
     pptxMissing.value = true
+    if (__DEV__ && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('slidev:optional-dep-request', {
+        detail: { packageName: 'pptxgenjs' },
+      }))
+    }
     return
   }
 

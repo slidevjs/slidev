@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   computeInvocationSearchPaths,
   createResolver,
+  detectIsInstalledGlobally,
   findInvocationNodeModulesPath,
   getRoots,
 } from './resolver'
@@ -384,5 +385,62 @@ describe('computeInvocationSearchPaths', () => {
     const result = computeInvocationSearchPaths(resolve('/pnpm-home/v11/abc/node_modules'))
     // Exactly one occurrence of the input path.
     expect(result.filter(p => p === resolve('/pnpm-home/v11/abc/node_modules'))).toHaveLength(1)
+  })
+})
+
+describe('detectIsInstalledGlobally', () => {
+  it('treats a local CLI with a nested entry (decks/slides.md) as local, not global', () => {
+    expect(detectIsInstalledGlobally({
+      userRoot: resolve('/workspace/project-a/decks'),
+      userProjectRoot: resolve('/workspace/project-a'),
+      userWorkspaceRoot: resolve('/workspace/project-a'),
+      argv1: resolve('/workspace/project-a/node_modules/@slidev/cli/bin/slidev.mjs'),
+      invocationNodeModules: resolve('/workspace/project-a/node_modules'),
+      isGlobalPkg: false,
+    })).toBe(false)
+  })
+
+  it('treats a local pnpm .pnpm store install with a nested entry as local', () => {
+    expect(detectIsInstalledGlobally({
+      userRoot: resolve('/workspace/project-a/decks'),
+      userProjectRoot: resolve('/workspace/project-a'),
+      userWorkspaceRoot: resolve('/workspace/project-a'),
+      argv1: resolve('/workspace/project-a/node_modules/.pnpm/@slidev+cli@54.0.0/node_modules/@slidev/cli/bin/slidev.mjs'),
+      invocationNodeModules: resolve('/workspace/project-a/node_modules/.pnpm/@slidev+cli@54.0.0/node_modules'),
+      isGlobalPkg: false,
+    })).toBe(false)
+  })
+
+  it('treats a monorepo workspace root install as local for member packages', () => {
+    expect(detectIsInstalledGlobally({
+      userRoot: resolve('/workspace/mono/packages/deck-a'),
+      userProjectRoot: resolve('/workspace/mono/packages/deck-a'),
+      userWorkspaceRoot: resolve('/workspace/mono'),
+      argv1: resolve('/workspace/mono/node_modules/@slidev/cli/bin/slidev.mjs'),
+      invocationNodeModules: resolve('/workspace/mono/node_modules'),
+      isGlobalPkg: false,
+    })).toBe(false)
+  })
+
+  it('detects pnpm v11 isolated global installs outside the user project/workspace', () => {
+    expect(detectIsInstalledGlobally({
+      userRoot: resolve('/workspace/project-a/decks'),
+      userProjectRoot: resolve('/workspace/project-a'),
+      userWorkspaceRoot: resolve('/workspace/project-a'),
+      argv1: resolve('/pnpm-home/v11/abc123/node_modules/@slidev/cli/bin/slidev.mjs'),
+      invocationNodeModules: resolve('/pnpm-home/v11/abc123/node_modules'),
+      isGlobalPkg: false,
+    })).toBe(true)
+  })
+
+  it('detects npm/yarn global installs reported by is-installed-globally', () => {
+    expect(detectIsInstalledGlobally({
+      userRoot: resolve('/workspace/project-a'),
+      userProjectRoot: resolve('/workspace/project-a'),
+      userWorkspaceRoot: resolve('/workspace/project-a'),
+      argv1: resolve('/usr/local/lib/node_modules/@slidev/cli/bin/slidev.mjs'),
+      invocationNodeModules: resolve('/usr/local/lib/node_modules'),
+      isGlobalPkg: true,
+    })).toBe(true)
   })
 })

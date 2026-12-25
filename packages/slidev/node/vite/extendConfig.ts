@@ -51,8 +51,6 @@ const EXCLUDE_GLOBAL = [
   'vue',
 ]
 
-const EXCLUDE_LOCAL = EXCLUDE_GLOBAL
-
 export async function createAddonDepsConfig(
   options: Pick<ResolvedSlidevOptions, 'mode' | 'userRoot'>,
   { root, packageName, include = [], exclude = [] }: AddonDepsConfigOptions,
@@ -121,6 +119,7 @@ export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
 
   return {
     name: 'slidev:config',
+    enforce: 'pre',
     async config(config) {
       const includeDeps = INCLUDE_GLOBAL
 
@@ -161,6 +160,10 @@ export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
         }
       }
 
+      const excludeDeps = pptxInstalled
+        ? EXCLUDE_GLOBAL
+        : [...EXCLUDE_GLOBAL, 'pptxgenjs']
+
       const injection: UserConfig = {
         define: options.utils.define,
         resolve: {
@@ -194,7 +197,7 @@ export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
         },
         optimizeDeps: isInstalledGlobally.value
           ? {
-              exclude: EXCLUDE_GLOBAL,
+              exclude: excludeDeps,
               include: [
                 ...includeDeps,
                 ...pptxOptimizeEntry,
@@ -202,7 +205,7 @@ export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
             }
           : {
               // We need to specify the full deps path for non-hoisted modules
-              exclude: EXCLUDE_LOCAL,
+              exclude: excludeDeps,
               include: [
                 ...includeDeps.map(i => `@slidev/cli > @slidev/client > ${i}`),
                 ...pptxOptimizeEntry,
@@ -287,9 +290,11 @@ export function createConfigPlugin(options: ResolvedSlidevOptions): Plugin {
       return mergeConfig(injection, config)
     },
     resolveId: {
-      filter: { id: RE_PPTXGENJS },
+      filter: {
+        id: [RE_PPTXGENJS, RE_MISSING_PPTXGENJS],
+      },
       handler(id) {
-        if (!pptxInstalled && id === 'pptxgenjs')
+        if (!pptxInstalled && (id === 'pptxgenjs' || id === MISSING_PPTXGENJS_ID))
           return MISSING_PPTXGENJS_ID
       },
     },
