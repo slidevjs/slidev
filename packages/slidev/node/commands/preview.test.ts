@@ -283,6 +283,9 @@ describe('multi-entry build --serve', () => {
         expect(res.status).toBe(200)
         expect(await res.text()).toBe(html)
       }
+      const redirect = await fetch(new URL('C++%20basics/2?clicks=1', url), { redirect: 'manual' })
+      expect(redirect.status).toBe(302)
+      expect(redirect.headers.get('location')).toBe('/talks/C%2B%2B%20basics/2?clicks=1')
       expect(await (await fetch(new URL('intro/3', url))).text()).toBe('static file')
       const intro = await fs.readFile(join(outDir, 'intro/index.html'), 'utf8')
       for (const path of ['intro/v2.0+beta', 'intro/presenter/v2.0%2Bbeta', 'intro/export/v2.0+beta']) {
@@ -298,6 +301,8 @@ describe('multi-entry build --serve', () => {
       expect(missingImage.status).toBe(404)
       for (const path of [
         'missing/2',
+        'missing+/2',
+        'intro%/2',
         'intro-extra/v2.0+beta',
         'intro/v2.0%',
         'intro/assets/missing.js',
@@ -305,7 +310,7 @@ describe('multi-entry build --serve', () => {
         'intro/missing.png',
         '/intro/2',
       ])
-        expect((await fetch(new URL(path, url))).status).toBe(404)
+        expect((await fetch(new URL(path, url), { redirect: 'manual' })).status).toBe(404)
     })
   }, 120_000)
 

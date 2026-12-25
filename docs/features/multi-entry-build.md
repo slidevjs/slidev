@@ -52,7 +52,7 @@ When `--base` is omitted (or `./`), links in the generated `index.html` are rela
 
 ## Previewing Multiple Decks
 
-Add `--serve` to preview the whole site once all decks have built successfully.
+Add `--serve` to preview decks that share one output directory. The server starts after all decks build successfully.
 
 ```bash
 slidev build intro.md workshop.md --base /talks/ --serve

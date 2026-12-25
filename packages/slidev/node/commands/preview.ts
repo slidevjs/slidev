@@ -69,6 +69,15 @@ export function inferBaseFromHtml(html: string): string {
   return '/'
 }
 
+function decodePathSegment(segment: string) {
+  try {
+    return decodeURIComponent(segment)
+  }
+  catch {
+    return undefined
+  }
+}
+
 function isDeckPage(req: http.IncomingMessage, route: string, aliases: Set<string>) {
   if (req.method !== 'GET' && req.method !== 'HEAD')
     return false
@@ -79,13 +88,8 @@ function isDeckPage(req: http.IncomingMessage, route: string, aliases: Set<strin
     return false
   if (!path.extname(route))
     return true
-  const alias = route.replace(/^\/(presenter\/|export\/)?/, '')
-  try {
-    return aliases.has(decodeURIComponent(alias))
-  }
-  catch {
-    return false
-  }
+  const alias = decodePathSegment(route.replace(/^\/(presenter\/|export\/)?/, ''))
+  return alias !== undefined && aliases.has(alias)
 }
 
 export async function createPreviewServer(options: PreviewOptions): Promise<PreviewServer> {
@@ -96,8 +100,9 @@ export async function createPreviewServer(options: PreviewOptions): Promise<Prev
 
   const staticOptions = { etag: true, dev: true }
   const decks = new Map(options.decks?.map(({ name, aliases }) => [
-    encodeURIComponent(name),
+    name,
     {
+      encodedName: encodeURIComponent(name),
       serve: sirv(path.join(outDir, name), staticOptions),
       aliases: new Set(aliases),
     },
@@ -148,15 +153,22 @@ export async function createPreviewServer(options: PreviewOptions): Promise<Prev
     }
 
     if (pathname.startsWith(base)) {
-      const [name] = pathname.slice(base.length).split('/', 1)
-      const deck = decks.get(name)
+      const [segment] = pathname.slice(base.length).split('/', 1)
+      const name = decodePathSegment(segment)
+      const deck = name && decks.get(name)
       if (!deck) {
         req.url = rawUrl.slice(baseNoTrailing.length)
         serve(req, res)
         return
       }
 
-      const route = pathname.slice(base.length + name.length) || '/'
+      const route = pathname.slice(base.length + segment.length) || '/'
+      if (segment !== deck.encodedName && (req.method === 'GET' || req.method === 'HEAD')) {
+        res.writeHead(302, { Location: `${base}${deck.encodedName}${route}${search}` })
+        res.end()
+        return
+      }
+
       req.url = route + search
       deck.serve(req, res, () => {
         if (!isDeckPage(req, route, deck.aliases)) {
