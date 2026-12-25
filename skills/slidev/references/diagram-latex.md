@@ -5,7 +5,20 @@ description: Render mathematical equations using KaTeX
 
 # LaTeX
 
-Render mathematical equations. Powered by KaTeX.
+Render mathematical equations via the optional `@slidev/addon-katex` addon (`pnpm add -D @slidev/addon-katex`, or let Slidev prompt on first use). For Typst syntax or side-by-side coexistence, see [diagram-typst](diagram-typst.md).
+
+## Fenced `katex` Block
+
+Works even when `math: typst` or `math: false` is configured:
+
+````md
+```katex {1|2|all}
+\begin{aligned}
+a &= 1 \\
+b &= 2
+\end{aligned}
+```
+````
 
 ## Inline Math
 

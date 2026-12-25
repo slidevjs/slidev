@@ -5,7 +5,7 @@ description: Turn code blocks into fully-featured editors
 
 # Monaco Editor
 
-Turn code blocks into fully-featured editors.
+Turn code blocks into fully-featured editors via the optional `@slidev/addon-monaco` addon (`pnpm add -D @slidev/addon-monaco`, or let Slidev prompt on first use).
 
 ## Basic Usage
 

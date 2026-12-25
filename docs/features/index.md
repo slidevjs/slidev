@@ -53,6 +53,8 @@ function removeTag(tag: string) {
 
 This is a list of all the individual features that Slidev provides. Each feature can be used independently and is optional.
 
+Heavyweight integrations are shipped as **optional official addons** (`@slidev/addon-*`) and install automatically on demand when your slides use them — see <LinkInline link="features/builtin-addons" />.
+
 You can also read <LinkInline link="guide/" /> to learn the features by topic.
 
 <ClientOnly>

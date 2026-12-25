@@ -6,7 +6,6 @@ import type Icons from 'unplugin-icons/vite'
 import type Components from 'unplugin-vue-components/vite'
 import type Markdown from 'unplugin-vue-markdown/vite'
 import type { UserConfigExport } from 'vite'
-import type { ViteInspectOptions } from 'vite-plugin-inspect'
 import type RemoteAssets from 'vite-plugin-remote-assets'
 import type { ViteStaticCopyOptions } from 'vite-plugin-static-copy'
 import type ServerRef from 'vite-plugin-vue-server-ref'
@@ -21,7 +20,6 @@ export interface SlidevPluginOptions {
   serverRef?: ArgumentsType<typeof ServerRef>[0]
   unocss?: UnoCSSConfig
   staticCopy?: ViteStaticCopyOptions
-  inspect?: ViteInspectOptions
 }
 
 // extend vite.config.ts

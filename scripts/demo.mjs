@@ -10,6 +10,7 @@ await $`npm run build`
 const demos = [
   'composable-vue',
   'starter',
+  'full-demo',
   'vue-runner',
 ]
 

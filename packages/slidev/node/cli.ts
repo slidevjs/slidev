@@ -97,11 +97,6 @@ cli.command(
       choices: ['error', 'warn', 'info', 'silent'],
       describe: 'log level',
     })
-    .option('inspect', {
-      default: false,
-      type: 'boolean',
-      describe: 'enable the inspect plugin for debugging',
-    })
     .option('force', {
       alias: 'f',
       default: false,
@@ -120,7 +115,7 @@ cli.command(
     })
     .strict()
     .help(),
-  async ({ entry, theme, port: userPort, open, log, remote, tunnel, force, inspect, bind, base }) => {
+  async ({ entry, theme, port: userPort, open, log, remote, tunnel, force, bind, base }) => {
     const [
       ,
       { default: equal },
@@ -158,7 +153,7 @@ cli.command(
     }
 
     async function initServer() {
-      const options = await resolveOptions({ entry, remote, theme, inspect, base }, 'dev')
+      const options = await resolveOptions({ entry, remote, theme, base }, 'dev')
       const host = remote !== undefined
         ? bind
         : 'localhost'
@@ -448,11 +443,6 @@ cli.command(
       choices: ['hash', 'history', 'memory'],
       describe: 'override routerMode in the built output (hash for subdirectory deploys like GitHub Pages; memory keeps the slide number out of the URL, for kiosk/follower decks)',
     })
-    .option('inspect', {
-      default: false,
-      type: 'boolean',
-      describe: 'enable the inspect plugin for debugging',
-    })
     .option('index', {
       default: true,
       type: 'boolean',
@@ -466,7 +456,7 @@ cli.command(
     .strict()
     .help(),
   async (args) => {
-    const { entry, theme, base, download, out, inspect, index, serve, 'without-notes': withoutNotes, 'router-mode': routerMode } = args
+    const { entry, theme, base, download, out, index, serve, 'without-notes': withoutNotes, 'router-mode': routerMode } = args
     if (args.format === 'html')
       throw new Error('[slidev] Use "slidev export --format html" for standalone HTML export')
     const entries = entry as unknown as string[]
@@ -500,7 +490,6 @@ cli.command(
       const options = await resolveOptions({
         entry: entryFile,
         theme,
-        inspect,
         download,
         base: deckBase,
         withoutNotes,
@@ -626,18 +615,73 @@ cli.command(
     .strict()
     .help(),
   async ({ entry }) => {
-    const [{ startMcpStdioServer }, { getRoots, resolveEntry }] = await Promise.all([
-      import('@slidev/mcp'),
-      import('./resolver'),
-    ])
+    const { ensureOptionalDependency, getRoots, resolveEntry } = await import('./resolver')
     const resolvedEntry = await resolveEntry(entry)
     const { userRoot, userProjectRoot } = await getRoots(resolvedEntry)
+    const { startMcpStdioServer } = await ensureOptionalDependency<typeof import('@slidev/mcp')>(
+      '@slidev/mcp',
+      'Slidev MCP server',
+      {
+        cwd: userProjectRoot ?? userRoot,
+        // In stdio mode stdout carries JSON-RPC frames, so only prompt when both stdin and stdout are TTYs.
+        isTTY: Boolean(process.stdin.isTTY && process.stdout.isTTY),
+      },
+    )
     await startMcpStdioServer({
       entry: resolvedEntry,
       userRoot,
       userProjectRoot,
       version,
     })
+  },
+)
+
+cli.command(
+  'migrate [entry..]',
+  'Scan slides and project config to install required v54 optional packages',
+  args => args
+    .positional('entry', {
+      default: 'slides.md',
+      type: 'string',
+      describe: 'path to the slides markdown entry',
+    })
+    .option('dry-run', {
+      default: false,
+      type: 'boolean',
+      describe: 'report missing optional packages without installing',
+    })
+    .option('yes', {
+      alias: 'y',
+      default: false,
+      type: 'boolean',
+      describe: 'install missing packages without interactive confirmation',
+    })
+    .option('dev', {
+      default: true,
+      type: 'boolean',
+      describe: 'install missing packages as devDependencies (use --no-dev for dependencies)',
+    })
+    .strict()
+    .help(),
+  async ({ entry, 'dry-run': dryRun, yes, dev }) => {
+    const [, { runMigrate }] = await Promise.all([
+      ensurePreparser(),
+      import('./commands/migrate'),
+    ])
+    try {
+      await runMigrate({
+        entries: entry as unknown as string[],
+        dryRun,
+        yes,
+        dev,
+      })
+    }
+    catch (err) {
+      console.error(red(`\n  ${err instanceof Error
+        ? err.message
+        : String(err)}\n`))
+      process.exit(1)
+    }
   },
 )
 
@@ -753,11 +797,16 @@ cli.command(
         continue
       }
 
-      const [{ exportSlides, getExportOptions }, { getPort }, { createServer }] = await Promise.all([
-        import('@slidev/export'),
+      const [{ ensureOptionalDependency }, { getPort }, { createServer }] = await Promise.all([
+        import('./resolver'),
         import('get-port-please'),
         import('./commands/serve'),
       ])
+      const { exportSlides, getExportOptions } = await ensureOptionalDependency<typeof import('@slidev/export')>(
+        '@slidev/export',
+        'Slidev export',
+        { cwd: options!.userProjectRoot ?? options!.userRoot },
+      )
       candidatePort ??= await getPort(12445)
 
       if (options!.data.config.browserExporter !== false && !warned) {
@@ -831,13 +880,13 @@ cli.command(
   }) => {
     const [
       ,
-      { exportNotes },
+      { ensureOptionalDependency },
       { getPort },
       { createServer },
       { resolveOptions },
     ] = await Promise.all([
       ensurePreparser(),
-      import('@slidev/export'),
+      import('./resolver'),
       import('get-port-please'),
       import('./commands/serve'),
       import('./options'),
@@ -846,6 +895,11 @@ cli.command(
 
     for (const entryFile of entry as unknown as string[]) {
       const options = await resolveOptions({ entry: entryFile, theme }, 'export')
+      const { exportNotes } = await ensureOptionalDependency<typeof import('@slidev/export')>(
+        '@slidev/export',
+        'Slidev export-notes',
+        { cwd: options.userProjectRoot ?? options.userRoot },
+      )
       let server: ViteDevServer | undefined
       try {
         server = await createServer(
@@ -1043,9 +1097,6 @@ async function printInfo(
       console.log(`${dim('  export slides')}       > ${blue(`${baseUrl}/export/`)}`)
     if (options.mode === 'dev' && options.data.config.mcp !== false)
       console.log(`${dim('  mcp server    ')}     > ${blue(`http://localhost:${bold(port)}/__mcp`)}`)
-    if (options.inspect)
-      console.log(`${dim('  vite inspector')}      > ${yellow(`${baseUrl}/__inspect/`)}`)
-
     let lastRemoteUrl = ''
 
     if (remote !== undefined) {

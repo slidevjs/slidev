@@ -520,8 +520,8 @@ Learn more in the [Anime.js Integration](/features/anime) feature page or the [A
 
 ## Motion (`v-motion`) {#motion}
 
-::: warning Soft-Deprecated Compatibility Addon
-`v-motion` is powered by [`@vueuse/motion`](https://motion.vueuse.org/) via the built-in `@slidev/addon-vueuse-motion` compatibility addon (auto-activated whenever `v-motion` appears in your slides). Because `@vueuse/motion` is no longer actively maintained, we recommend [`@slidev/addon-anime`](#anime) (`v-anime` / `useAnime`) for new presentations.
+::: warning Optional Soft-Deprecated Compatibility Addon
+`v-motion` is powered by [`@vueuse/motion`](https://motion.vueuse.org/) via the **optional** `@slidev/addon-vueuse-motion` compatibility addon (not bundled by default in `@slidev/cli`; install with `pnpm add -D @slidev/addon-vueuse-motion` or let Slidev prompt you when `v-motion` is detected). Because `@vueuse/motion` is no longer actively maintained, we strongly recommend [`@slidev/addon-anime`](#anime) (`v-anime` / `useAnime`, pre-installed in the `starter` template) for new presentations.
 :::
 
 You can apply the `v-motion` directive to any element to animate it across slide and click states. For example:
@@ -587,7 +587,7 @@ The variants will be combined according to the priority defined above.
 Due to a Vue internal [bug](https://github.com/vuejs/core/issues/10295), currently **only** `v-click` applied to the same element as `v-motion` can control the motion animation. As a workaround, you can use something like `v-if="3 < $clicks"` to achieve the same effect.
 :::
 
-Learn more: [Demo](https://sli.dev/demo/starter/10) | [@vueuse/motion](https://motion.vueuse.org/) | [v-motion](https://motion.vueuse.org/features/directive-usage) | [Presets](https://motion.vueuse.org/features/presets)
+Learn more: [Demo](https://sli.dev/demo/full-demo/11) | [@vueuse/motion](https://motion.vueuse.org/) | [v-motion](https://motion.vueuse.org/features/directive-usage) | [Presets](https://motion.vueuse.org/features/presets)
 
 ## Slide Transitions {#slide-transitions}
 

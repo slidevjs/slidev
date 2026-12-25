@@ -5,7 +5,7 @@ description: Show TypeScript type information inline or on hover in code blocks
 
 # TwoSlash Integration
 
-Show TypeScript type information inline or on hover.
+Show TypeScript type information inline or on hover. Powered by the optional `@slidev/addon-twoslash` addon (`pnpm add -D @slidev/addon-twoslash`, or let Slidev prompt on first use).
 
 ## Usage
 

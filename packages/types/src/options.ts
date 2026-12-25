@@ -79,11 +79,6 @@ export interface SlidevEntryOptions {
   remote?: string
 
   /**
-   * Enable inspect plugin
-   */
-  inspect?: boolean
-
-  /**
    * Build with --download option
    */
   download?: boolean

@@ -273,6 +273,9 @@ catalogs:
     typeit:
       specifier: 8.1.0
       version: 8.1.0
+    vite-plugin-inspect:
+      specifier: ^12.1.0
+      version: 12.1.0
     vitepress:
       specifier: ^2.0.0-alpha.21
       version: 2.0.0-alpha.21
@@ -374,9 +377,6 @@ catalogs:
     '@iconify-json/mdi':
       specifier: ^1.2.3
       version: 1.2.3
-    '@iconify-json/ph':
-      specifier: ^1.2.2
-      version: 1.2.2
     '@iconify-json/ri':
       specifier: ^1.2.10
       version: 1.2.10
@@ -556,9 +556,6 @@ catalogs:
     vite:
       specifier: ^8.4.2
       version: 8.4.2
-    vite-plugin-inspect:
-      specifier: ^12.1.0
-      version: 12.1.0
     vite-plugin-pwa:
       specifier: ^2.0.0
       version: 2.0.0
@@ -698,6 +695,9 @@ importers:
       '@slidev/cli':
         specifier: workspace:*
         version: link:packages/slidev
+      '@slidev/mcp':
+        specifier: workspace:*
+        version: link:packages/mcp
       '@slidev/parser':
         specifier: workspace:*
         version: link:packages/parser
@@ -827,9 +827,15 @@ importers:
       '@iconify-json/ri':
         specifier: catalog:icons
         version: 1.2.10
+      '@slidev/addon-monaco':
+        specifier: workspace:*
+        version: link:../../packages/addon-monaco
       '@slidev/cli':
         specifier: workspace:*
         version: link:../../packages/slidev
+      '@slidev/export':
+        specifier: workspace:*
+        version: link:../../packages/export
       '@slidev/theme-default':
         specifier: catalog:themes
         version: 0.25.0
@@ -843,8 +849,56 @@ importers:
         specifier: catalog:dev
         version: 3.1.14
 
+  demo/full-demo:
+    devDependencies:
+      '@slidev/addon-anime':
+        specifier: workspace:*
+        version: link:../../packages/addon-anime
+      '@slidev/addon-katex':
+        specifier: workspace:*
+        version: link:../../packages/addon-katex
+      '@slidev/addon-mermaid':
+        specifier: workspace:*
+        version: link:../../packages/addon-mermaid
+      '@slidev/addon-monaco':
+        specifier: workspace:*
+        version: link:../../packages/addon-monaco
+      '@slidev/addon-twoslash':
+        specifier: workspace:*
+        version: link:../../packages/addon-twoslash
+      '@slidev/addon-typst':
+        specifier: workspace:*
+        version: link:../../packages/addon-typst
+      '@slidev/addon-vueuse-motion':
+        specifier: workspace:*
+        version: link:../../packages/addon-vueuse-motion
+      '@slidev/cli':
+        specifier: workspace:*
+        version: link:../../packages/slidev
+      '@slidev/export':
+        specifier: workspace:*
+        version: link:../../packages/export
+      '@slidev/theme-default':
+        specifier: catalog:themes
+        version: 0.25.0
+      '@slidev/theme-seriph':
+        specifier: catalog:themes
+        version: 0.25.0
+      nodemon:
+        specifier: catalog:dev
+        version: 3.1.14
+      vue:
+        specifier: catalog:frontend
+        version: 3.5.47(typescript@6.0.3)
+
   demo/starter:
     devDependencies:
+      '@slidev/addon-anime':
+        specifier: workspace:*
+        version: link:../../packages/addon-anime
+      '@slidev/addon-mermaid':
+        specifier: workspace:*
+        version: link:../../packages/addon-mermaid
       '@slidev/cli':
         specifier: workspace:*
         version: link:../../packages/slidev
@@ -863,9 +917,15 @@ importers:
 
   demo/vue-runner:
     devDependencies:
+      '@slidev/addon-monaco':
+        specifier: workspace:*
+        version: link:../../packages/addon-monaco
       '@slidev/cli':
         specifier: workspace:*
         version: link:../../packages/slidev
+      '@slidev/export':
+        specifier: workspace:*
+        version: link:../../packages/export
       '@slidev/theme-default':
         specifier: catalog:themes
         version: 0.25.0
@@ -939,7 +999,7 @@ importers:
         specifier: catalog:prod
         version: 32.1.0(@nuxt/kit@3.21.11)(esbuild@0.28.2)(rolldown@1.5.0)(rollup@4.71.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
       vite-plugin-inspect:
-        specifier: catalog:prod
+        specifier: catalog:docs
         version: 12.1.0(@nuxt/kit@3.21.11)(cac@7.1.1)(crossws@0.4.12(srvx@1.0.6))(srvx@1.0.6)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
       vitepress:
         specifier: catalog:docs
@@ -956,9 +1016,18 @@ importers:
 
   e2e/fixtures/basic:
     devDependencies:
+      '@slidev/addon-katex':
+        specifier: workspace:*
+        version: link:../../../packages/addon-katex
+      '@slidev/addon-mermaid':
+        specifier: workspace:*
+        version: link:../../../packages/addon-mermaid
       '@slidev/cli':
         specifier: workspace:*
         version: link:../../../packages/slidev
+      '@slidev/export':
+        specifier: workspace:*
+        version: link:../../../packages/export
       '@slidev/theme-default':
         specifier: catalog:themes
         version: 0.25.0
@@ -1299,9 +1368,6 @@ importers:
       '@iconify-json/carbon':
         specifier: catalog:icons
         version: 1.2.30
-      '@iconify-json/ph':
-        specifier: catalog:icons
-        version: 1.2.2
       '@iconify-json/svg-spinners':
         specifier: catalog:icons
         version: 1.2.4
@@ -1362,9 +1428,6 @@ importers:
       nanotar:
         specifier: catalog:frontend
         version: 0.3.0
-      pptxgenjs:
-        specifier: catalog:prod
-        version: 4.0.1
       shiki:
         specifier: catalog:frontend
         version: 4.6.1
@@ -1381,6 +1444,9 @@ importers:
         specifier: catalog:prod
         version: 2.9.1
     devDependencies:
+      pptxgenjs:
+        specifier: catalog:prod
+        version: 4.0.1
       vite:
         specifier: catalog:prod
         version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1)
@@ -1525,33 +1591,18 @@ importers:
       '@iconify-json/carbon':
         specifier: catalog:icons
         version: 1.2.30
-      '@iconify-json/ph':
-        specifier: catalog:icons
-        version: 1.2.2
       '@iconify-json/svg-spinners':
         specifier: catalog:icons
         version: 1.2.4
       '@shikijs/magic-move':
         specifier: catalog:frontend
         version: 4.6.1(shiki@4.6.1)(vue@3.5.47(typescript@6.0.3))
-      '@slidev/addon-anime':
-        specifier: workspace:^
-        version: link:../addon-anime
       '@slidev/addon-comark':
         specifier: workspace:^
         version: link:../addon-comark
       '@slidev/addon-drawing':
         specifier: workspace:*
         version: link:../addon-drawing
-      '@slidev/addon-katex':
-        specifier: workspace:*
-        version: link:../addon-katex
-      '@slidev/addon-mermaid':
-        specifier: workspace:*
-        version: link:../addon-mermaid
-      '@slidev/addon-monaco':
-        specifier: workspace:*
-        version: link:../addon-monaco
       '@slidev/addon-plantuml':
         specifier: workspace:*
         version: link:../addon-plantuml
@@ -1561,27 +1612,12 @@ importers:
       '@slidev/addon-recording':
         specifier: workspace:*
         version: link:../addon-recording
-      '@slidev/addon-twoslash':
-        specifier: workspace:*
-        version: link:../addon-twoslash
       '@slidev/addon-typst':
         specifier: workspace:^
         version: link:../addon-typst
-      '@slidev/addon-vue-jsx':
-        specifier: workspace:^
-        version: link:../addon-vue-jsx
-      '@slidev/addon-vueuse-motion':
-        specifier: workspace:*
-        version: link:../addon-vueuse-motion
       '@slidev/client':
         specifier: workspace:*
         version: link:../client
-      '@slidev/export':
-        specifier: workspace:*
-        version: link:../export
-      '@slidev/mcp':
-        specifier: workspace:*
-        version: link:../mcp
       '@slidev/parser':
         specifier: workspace:*
         version: link:../parser
@@ -1705,9 +1741,6 @@ importers:
       vite:
         specifier: catalog:prod
         version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1)
-      vite-plugin-inspect:
-        specifier: catalog:prod
-        version: 12.1.0(@nuxt/kit@3.21.11)(cac@7.1.1)(crossws@0.4.12(srvx@1.0.6))(srvx@1.0.6)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
       vite-plugin-pwa:
         specifier: ^1.0.0 || ^2.0.0
         version: 2.0.0(supports-color@5.5.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))(workbox-build@7.3.0(supports-color@5.5.0))(workbox-window@7.4.1)
@@ -1736,6 +1769,33 @@ importers:
       '@hedgedoc/markdown-it-plugins':
         specifier: catalog:prod
         version: 2.1.4(patch_hash=0568dff22759e1127abde55fa611033ca766a76e7bd8937c148f89a04ae79d1f)(markdown-it@15.0.3)
+      '@slidev/addon-anime':
+        specifier: workspace:*
+        version: link:../addon-anime
+      '@slidev/addon-katex':
+        specifier: workspace:*
+        version: link:../addon-katex
+      '@slidev/addon-mermaid':
+        specifier: workspace:*
+        version: link:../addon-mermaid
+      '@slidev/addon-monaco':
+        specifier: workspace:*
+        version: link:../addon-monaco
+      '@slidev/addon-twoslash':
+        specifier: workspace:*
+        version: link:../addon-twoslash
+      '@slidev/addon-vue-jsx':
+        specifier: workspace:*
+        version: link:../addon-vue-jsx
+      '@slidev/addon-vueuse-motion':
+        specifier: workspace:*
+        version: link:../addon-vueuse-motion
+      '@slidev/export':
+        specifier: workspace:*
+        version: link:../export
+      '@slidev/mcp':
+        specifier: workspace:*
+        version: link:../mcp
 
   packages/types:
     dependencies:
@@ -1757,9 +1817,6 @@ importers:
       unplugin-vue-markdown:
         specifier: catalog:prod
         version: 32.1.1(esbuild@0.28.2)(rolldown@1.5.0)(rollup@4.71.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
-      vite-plugin-inspect:
-        specifier: catalog:prod
-        version: 12.1.0(@nuxt/kit@3.21.11)(cac@7.1.1)(crossws@0.4.12(srvx@1.0.6))(srvx@1.0.6)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
       vite-plugin-remote-assets:
         specifier: catalog:prod
         version: 2.1.0(supports-color@5.5.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
@@ -2932,9 +2989,6 @@ packages:
 
   '@iconify-json/mdi@1.2.3':
     resolution: {integrity: sha512-O3cLwbDOK7NNDf2ihaQOH5F9JglnulNDFV7WprU2dSoZu3h3cWH//h74uQAB87brHmvFVxIOkuBX2sZSzYhScg==}
-
-  '@iconify-json/ph@1.2.2':
-    resolution: {integrity: sha512-PgkEZNtqa8hBGjHXQa4pMwZa93hmfu8FUSjs/nv4oUU6yLsgv+gh9nu28Kqi8Fz9CCVu4hj1MZs9/60J57IzFw==}
 
   '@iconify-json/ri@1.2.10':
     resolution: {integrity: sha512-WWMhoncVVM+Xmu9T5fgu2lhYRrKTEWhKk3Com0KiM111EeEsRLiASjpsFKnC/SrB6covhUp95r2mH8tGxhgd5Q==}
@@ -10675,10 +10729,6 @@ snapshots:
       '@iconify/types': 2.0.0
 
   '@iconify-json/mdi@1.2.3':
-    dependencies:
-      '@iconify/types': 2.0.0
-
-  '@iconify-json/ph@1.2.2':
     dependencies:
       '@iconify/types': 2.0.0
 

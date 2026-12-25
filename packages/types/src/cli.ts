@@ -24,6 +24,5 @@ export interface BuildArgs extends ExportArgs {
   'out': string
   'base'?: string
   'download'?: boolean
-  'inspect': boolean
   'without-notes'?: boolean
 }

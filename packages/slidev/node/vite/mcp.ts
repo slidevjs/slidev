@@ -2,6 +2,7 @@ import type { SlidevMcpContext } from '@slidev/mcp'
 import type { ResolvedSlidevOptions } from '@slidev/types'
 import type { Plugin, ViteDevServer } from 'vite'
 import { version } from '../../package.json'
+import { getOptionalInstallCommand, importOptionalDependency } from '../resolver'
 import { getServerRefState } from './serverRef'
 
 export const MCP_ENDPOINT = '/__mcp'
@@ -57,8 +58,30 @@ export function createMcpPlugin(
         }
 
         try {
-          const { handleMcpHttpRequest } = await import('@slidev/mcp')
-          await handleMcpHttpRequest(ctx, req, res)
+          const load = options.utils?.importOptionalDependency
+          const mcpMod = load
+            ? await load<typeof import('@slidev/mcp')>('@slidev/mcp')
+            : await import('@slidev/mcp').catch(() => importOptionalDependency<typeof import('@slidev/mcp')>('@slidev/mcp'))
+          if (!mcpMod) {
+            await options.utils?.requestOptionalDependency?.('@slidev/mcp', 'Slidev MCP server')
+            const command = await getOptionalInstallCommand(
+              '@slidev/mcp',
+              options.userProjectRoot ?? options.userRoot,
+            )
+            res.statusCode = 503
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({
+              jsonrpc: '2.0',
+              error: {
+                code: -32000,
+                message: `Slidev MCP server requires "@slidev/mcp", which is not installed. Install with \`${command}\` and restart Slidev.`,
+              },
+              id: null,
+            }))
+            return
+          }
+
+          await mcpMod.handleMcpHttpRequest(ctx, req, res)
         }
         catch (e) {
           console.error('[slidev] Error handling MCP request:', e)

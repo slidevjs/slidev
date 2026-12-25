@@ -3,15 +3,28 @@ import type { OptionalDepRequest } from '@slidev/types'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 const OPTIONAL_DEPS_WS_EVENT = 'slidev:optional-deps'
+const OPTIONAL_DEP_REQUEST_EVENT = 'slidev:optional-dep-request'
 
 const items = ref<OptionalDepRequest[]>([])
 const dismissed = ref<Set<string>>(new Set())
+const focusedPackage = ref<string | null>(null)
 
 const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '')
 
-const visibleItems = computed(() =>
-  items.value.filter(item => !dismissed.value.has(item.packageName)),
-)
+const visibleItems = computed(() => {
+  const visible = items.value.filter(item => !dismissed.value.has(item.packageName))
+  if (focusedPackage.value) {
+    const idx = visible.findIndex(item => item.packageName === focusedPackage.value)
+    if (idx > 0) {
+      return [
+        visible[idx],
+        ...visible.slice(0, idx),
+        ...visible.slice(idx + 1),
+      ]
+    }
+  }
+  return visible
+})
 
 const activeItem = computed(() => visibleItems.value[0])
 
@@ -96,13 +109,26 @@ function onHotUpdate(payload: OptionalDepRequest[]) {
     applyItems(payload)
 }
 
+function onOptionalDepRequest(event: Event) {
+  const pkgName = (event as CustomEvent<{ packageName?: string }>).detail?.packageName
+  if (pkgName) {
+    const next = new Set(dismissed.value)
+    next.delete(pkgName)
+    dismissed.value = next
+    focusedPackage.value = pkgName
+  }
+  fetchItems()
+}
+
 onMounted(() => {
   fetchItems()
   import.meta.hot?.on(OPTIONAL_DEPS_WS_EVENT, onHotUpdate)
+  window.addEventListener(OPTIONAL_DEP_REQUEST_EVENT, onOptionalDepRequest)
 })
 
 onUnmounted(() => {
   import.meta.hot?.off(OPTIONAL_DEPS_WS_EVENT, onHotUpdate)
+  window.removeEventListener(OPTIONAL_DEP_REQUEST_EVENT, onOptionalDepRequest)
 })
 </script>
 
