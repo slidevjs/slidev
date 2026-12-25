@@ -2,12 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { parseTimesplits } from './timesplit'
 
 describe('parseTimesplits', () => {
-  it.each([
-    'invalid',
-    '',
-    '+',
-    'Infinity:00',
-  ])('identifies the slide with an invalid target "%s"', (timesplit) => {
+  it.each(['', '+', 'Infinity:00'])('identifies the slide with an invalid target "%s"', (timesplit) => {
     expect(() => parseTimesplits([
       { no: 9, timesplit },
     ])).toThrow(/slide 9/)

@@ -6,7 +6,7 @@ import { computed } from 'vue'
 export function useTimesplit(inputs: Ref<TimesplitInput[]>, currentSlideNo: Ref<number>, passed: Ref<number>) {
   const targets = computed(() => {
     try {
-      return parseTimesplits(inputs.value).slice(0, -1)
+      return parseTimesplits(inputs.value)
     }
     catch (error) {
       console.warn('[Slidev]', error)
