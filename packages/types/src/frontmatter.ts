@@ -519,21 +519,11 @@ export interface Frontmatter extends TransitionOptions {
    * See https://sli.dev/guide/syntax.html#importing-slides
    */
   src?: string
-  // /**
-  //  * Set time split for the end of the slide
-  //  *
-  //  * Accepts:
-  //  * - 10:05
-  //  * - 10m5s
-  //  * - +10s (relative to the previous point)
-  //  */
-  // timesplit?: string
-  // /**
-  //  * Set title for the time split
-  //  *
-  //  * Default to slide title
-  //  */
-  // timesplitTitle?: string
+  /**
+   * Target time to finish this slide, measured from the start of the talk
+   * (e.g. `5m`) or from the previous target (e.g. `+3m`).
+   */
+  timesplit?: string
 }
 
 export interface DrawingsOptions {
