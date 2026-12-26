@@ -1,5 +1,7 @@
 .slidev-layout {
-  @apply px-14 py-10 text-[1.1rem] h-full;
+  @apply text-[1.1rem] h-full;
+  padding: calc(2.5rem / max(1, var(--slidev-slide-zoom-scale, 1)))
+    calc(3.5rem / max(1, var(--slidev-slide-zoom-scale, 1)));
 
   pre,
   code {
