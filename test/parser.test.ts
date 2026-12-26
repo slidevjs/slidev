@@ -151,6 +151,18 @@ f
       .toEqual({ })
   })
 
+  it.each([
+    ['## Getting started ##', 'Getting started'],
+    ['## C#\t###  \n\nText', 'C#'],
+    ['## ###', ''],
+    ['## Chapter ## continued', 'Chapter ## continued'],
+    ['## A \\#', 'A \\#'],
+    ['## A # <!-- hidden -->\n\nText', 'A #'],
+  ])('only strips closing hashes from the heading in %s', (markdown, title) => {
+    const slide = parseSync(markdown, 'file.md').slides[0]
+    expect(slide).toMatchObject({ title, level: 2 })
+  })
+
   it('does not take the slide title from a heading inside a code block', async () => {
     const data = await parse([
       '```bash',
