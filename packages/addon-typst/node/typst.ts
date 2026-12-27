@@ -449,7 +449,7 @@ export default function MarkdownItTypstMath(
     const [, rangeStr, optionsProp] = RE_TYPST_BLOCK_INFO.exec(token.info ?? '') || []
     const ranges = normalizeRangeStr(rangeStr)
     const optionsAttr = optionsProp
-      ? `v-bind="${optionsProp}"`
+      ? `v-bind="${optionsProp.replaceAll('"', '&quot;')}"`
       : ''
     const mathHtml = renderTypstMath(compiler, token.content, true, options)
     if (ranges.length > 0 || optionsAttr)

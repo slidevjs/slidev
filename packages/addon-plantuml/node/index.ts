@@ -9,7 +9,7 @@ export const plantUmlTransformer = defineCodeblockTransformer(async ({ info, cod
     return
   const [, options] = match
   const optionsProp = options
-    ? `v-bind="${options}"`
+    ? `v-bind="${options.replaceAll('"', '&quot;')}"`
     : ''
   const encoded = encodePlantUml(code.trim())
   const serverProp = plantUmlServer === undefined

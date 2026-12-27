@@ -87,5 +87,5 @@ export default defineCodeblockTransformer(async ({ info, fence, code, slide, opt
     }
   }))
   const compressed = lz.compressToBase64(JSON.stringify(steps))
-  return `<ShikiMagicMove v-bind="${options}" steps-lz="${compressed}" :title='${JSON.stringify(title)}' :step-ranges='${JSON.stringify(ranges)}' />`
+  return `<ShikiMagicMove v-bind="${options.replaceAll('"', '&quot;')}" steps-lz="${compressed}" :title='${JSON.stringify(title)}' :step-ranges='${JSON.stringify(ranges)}' />`
 })
