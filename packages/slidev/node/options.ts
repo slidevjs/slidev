@@ -19,6 +19,13 @@ const RE_FILE_EXTENSION = /\.\w+$/
 
 const debug = createDebug('slidev:options')
 
+export function resolveThemeRaw(theme: string | undefined, headmatter: Record<string, unknown>) {
+  const themeRaw = theme || headmatter.theme as string | null | undefined
+  return themeRaw === null
+    ? 'none'
+    : (themeRaw || 'default')
+}
+
 export async function resolveOptions(
   entryOptions: SlidevEntryOptions,
   mode: ResolvedSlidevOptions['mode'],
@@ -39,10 +46,7 @@ export async function resolveOptions(
   )
 
   // Load theme data first, because it may affect the config
-  let themeRaw = entryOptions.theme || initialLoaded.headmatter.theme as string | null | undefined
-  themeRaw = themeRaw === null
-    ? 'none'
-    : (themeRaw || 'default')
+  const themeRaw = resolveThemeRaw(entryOptions.theme, initialLoaded.headmatter)
   const [theme, themeRoot] = await resolveTheme(themeRaw, entry)
   const themeRoots = themeRoot
     ? [themeRoot]

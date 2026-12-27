@@ -128,7 +128,7 @@ cli.command(
       { createServer },
       { BUILTIN_ADDONS, detectBuiltinAddons },
       { getThemeMeta },
-      { resolveOptions },
+      { resolveOptions, resolveThemeRaw },
       { parser },
     ] = await Promise.all([
       ensurePreparser(),
@@ -197,7 +197,7 @@ cli.command(
             const { data: oldData, entry } = options
             const loaded = await parser.load(options, entry, loadedSource, 'dev')
 
-            const themeRaw = theme || loaded.headmatter.theme as string || 'default'
+            const themeRaw = resolveThemeRaw(theme, loaded.headmatter)
             if (options.themeRaw !== themeRaw) {
               console.log(yellow('\n  restarting on theme change\n'))
               restartServer()
@@ -207,10 +207,13 @@ cli.command(
             const themeMeta = options.themeRoots[0]
               ? await getThemeMeta(themeRaw, options.themeRoots[0])
               : undefined
+            const config = parser.resolveConfig(loaded.headmatter, themeMeta, entry)
+            // Same as `resolveOptions`, otherwise `--theme` reads as a config change on every save
+            config.theme = themeRaw
             const newData: SlidevData = {
               ...loaded,
               themeMeta,
-              config: parser.resolveConfig(loaded.headmatter, themeMeta, entry),
+              config,
             }
 
             if (CONFIG_RESTART_FIELDS.some(i => !equal(newData.config[i], oldData.config[i]))) {
