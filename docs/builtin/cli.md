@@ -63,7 +63,7 @@ Options:
 - `--without-notes` (`boolean`, default: `false`): exclude speaker notes from the SPA
 - `--router-mode` (`'hash' | 'history' | 'memory'`): override `routerMode` in the built output
 - `--index` / `--no-index` (`boolean`, default: `true`): generate a root `index.html` listing all decks when building multiple entries (existing `index.html` files are never overwritten; see <LinkInline link="features/multi-entry-build" />)
-- `--serve` (`boolean`, default `false`) starts one local preview after all decks build successfully. For multiple decks, pass an explicit base such as `slidev build intro.md workshop.md --base /talks/ --serve`.
+- `--serve` (`boolean`, default: `false`): preview the built site after all decks build successfully. For [multiple decks](../features/multi-entry-build#previewing-multiple-decks), pass an explicit `--base`.
 
 ## `slidev preview [entry]` {#preview}
 
