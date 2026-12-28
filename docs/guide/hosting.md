@@ -335,6 +335,19 @@ curl -T slides.tar.gz -H "X-Spa: 1" "https://deed.page/v1/sites?slug=my-slides"
 
 The `X-Spa: 1` header serves `index.html` for unknown paths, so links to individual slides such as `/2` or `/presenter/1` keep working. The response contains the live `https://my-slides.deed.page/` URL and a token; send the token as `Authorization: Bearer <token>` to publish updates to the same slug. See the [deed.page docs](https://deed.page/docs) for limits and larger uploads.
 
+### Statpio {#statpio}
+
+[Statpio](https://statpio.com) reads the `_redirects` file that `slidev build` writes, so links to individual slides such as `/2` or `/presenter/1` work without extra setup. Build your slides, then drop the `dist` folder on [statpio.com/drop](https://statpio.com/drop). It is online for 30 days without an account.
+
+To publish from the terminal or CI, create an API key for your website and run:
+
+```bash
+npm run build
+npx statpio deploy dist --key <your-api-key>
+```
+
+On the free plan, a small Statpio tag sits in the corner of the slides.
+
 ### Host on Docker {#docker}
 
 If you need a rapid way to run a presentation with containers, you can use the prebuilt [docker image](https://hub.docker.com/r/tangramor/slidev) maintained by [tangramor](https://github.com/tangramor), or build your own.
