@@ -44,7 +44,10 @@ slidev export-notes slides.md --output notes.pdf
 slidev export-notes slides.md --overview --output handout.pdf
 ```
 
-The default PDF lists titles, slide numbers and notes for slides with notes. Use `--overview` for an A4 handout with thumbnails, including slides without notes. It skips slides marked `export: false`. Both modes accept `--wait`, `--timeout` and `--no-tagged`.
+The default PDF includes only slides with notes.
+Use `--overview` for an A4 handout with thumbnails, including slides without notes.
+Each thumbnail shows the last step selected by `export.clicks`.
+The handout skips slides with `export: false` or an empty click selection.
 
 ### PowerPoint Export
 
