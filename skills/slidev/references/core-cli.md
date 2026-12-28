@@ -43,7 +43,7 @@ Options:
 | Option | Default | Description |
 |--------|---------|-------------|
 | `--out` | dist | Output directory |
-| `--base` | / | Base URL for deployment |
+| `--base` | `/` (single deck) | Base URL for deployment |
 | `--download` | false | Include PDF download |
 | `--theme` | - | Override theme |
 | `--without-notes` | false | Exclude presenter notes |

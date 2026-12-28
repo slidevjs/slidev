@@ -57,7 +57,7 @@ Build a hostable SPA. See <LinkInline link="guide/hosting" /> for more details.
 Options:
 
 - `--out`, `-o` (`string`, default: `dist`): output directory
-- `--base` (`string`, default: `/`): base URL (see https://vitejs.dev/config/shared-options.html#base)
+- `--base` (`string`, default: `/` for a single deck): base URL (see https://vitejs.dev/config/shared-options.html#base)
 - `--download` (`boolean`, default: `false`): allow the download of the slides as a PDF inside the SPA
 - `--theme`, `-t` (`string`): override theme
 - `--without-notes` (`boolean`, default: `false`): exclude speaker notes from the SPA
