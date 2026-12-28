@@ -1,12 +1,13 @@
 import type { SlidevMarkdown, SourceSlideInfo } from '@slidev/types'
 import type { TreeViewNode } from 'reactive-vscode'
 import { isDeepEqual } from '@antfu/utils'
-import { stringify } from '@slidev/parser/core'
+import { parse, stringify } from '@slidev/parser/core'
 import { computed, defineService, shallowRef, useTreeView, watch, watchEffect } from 'reactive-vscode'
-import { DataTransferItem, ThemeIcon, TreeItemCollapsibleState, Uri, window, workspace } from 'vscode'
+import { DataTransferItem, Position, Range, ThemeIcon, TreeItemCollapsibleState, Uri, window, workspace, WorkspaceEdit } from 'vscode'
 import { useFocusedSlide } from '../composables/useFocusedSlide'
 import { activeData } from '../projects'
 import { getSlidesTitle } from '../utils/getSlidesTitle'
+import { canDeleteSlide, getSlideDeletionLines } from '../utils/slideDeletion'
 import { toRelativePath } from '../utils/toRelativePath'
 
 export const slideMineType = 'application/slidev.slide'
@@ -73,6 +74,9 @@ export const useSlidesTree = defineService(() => {
         treeItem: {
           label,
           description,
+          contextValue: canDeleteSlide(data.entry, slide)
+            ? '<slide><deletable>'
+            : '<slide>',
           iconPath: new ThemeIcon(icon),
           collapsibleState,
           command: {
@@ -214,3 +218,47 @@ export const useSlidesTree = defineService(() => {
     treeView,
   }
 })
+
+export async function deleteSlide(node: SlidesTreeNode) {
+  const data = activeData.value
+  const slide = data?.markdownFiles[node.markdownPath]?.slides[node.slideIndex]
+  if (!data || !slide || !canDeleteSlide(data.entry, slide)) {
+    window.showErrorMessage('Cannot delete slide: Only ordinary slides of the entry Markdown, except the first one, can be deleted.')
+    return
+  }
+
+  const title = slide.title || '(Untitled)'
+  const confirmed = await window.showWarningMessage(
+    `Delete slide "${title}"?`,
+    {
+      modal: true,
+      detail: toRelativePath(slide.filepath),
+    },
+    'Delete',
+  )
+  if (confirmed !== 'Delete')
+    return
+
+  // The document may have changed while the dialog was open.
+  const document = await workspace.openTextDocument(Uri.file(slide.filepath))
+  const current = await parse(document.getText(), slide.filepath)
+  const lines = getSlideDeletionLines(current.slides, slide.index)
+  if (!lines || current.slides[slide.index].raw !== slide.raw) {
+    window.showErrorMessage('Cannot delete slide: The Markdown file has changed. Please try again.')
+    return
+  }
+
+  const end = lines.endLine < document.lineCount
+    ? new Position(lines.endLine, 0)
+    : document.lineAt(document.lineCount - 1).range.end
+  const edit = new WorkspaceEdit()
+  edit.delete(document.uri, new Range(new Position(lines.startLine, 0), end))
+
+  const wasDirty = document.isDirty
+  if (!await workspace.applyEdit(edit)) {
+    window.showErrorMessage('Cannot delete slide: Failed to edit the Markdown file.')
+    return
+  }
+  if (!wasDirty)
+    await document.save()
+}
