@@ -99,6 +99,26 @@ describe('resolveConfig fonts', () => {
     expect(fromArrays.local).toEqual(['Inter'])
     expect(fromArrays.weights).toEqual(['400', '600'])
   })
+
+  it.each([
+    [
+      'Inter',
+      ['Inter'],
+    ],
+    [
+      'Inter, Fira Code,',
+      ['Inter', 'Fira Code'],
+    ],
+    [
+      ['Inter', ''],
+      ['Inter'],
+    ],
+  ])('parses %j as webfonts', (webfonts, expected) => {
+    const { fonts } = resolveConfig({
+      fonts: { sans: 'Roboto', webfonts },
+    })
+    expect(fonts.webfonts).toEqual(expected)
+  })
 })
 
 describe('verifyConfig colorSchema', () => {
