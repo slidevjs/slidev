@@ -57,10 +57,9 @@ slidev build --base /my-repo/
 slidev build --download --out public
 slidev build --serve
 slidev build intro.md workshop.md --base /talks/ --serve
-slidev build intro.md workshop.md --base / --no-index --serve
 ```
 
-Pass an explicit `--base` for multi-deck asset URLs. With `/talks/`, open `/talks/` to choose a deck or `/talks/workshop/2` for slide 2 in history mode. `--no-index` preserves a custom homepage. Without one, open the decks directly.
+For multiple decks, set `--base` explicitly (`--base /` at the site root). Use `build --serve` for history routes like `/talks/workshop/2`. With `--no-index` and no custom homepage, open each deck directly.
 
 ## Preview
 
