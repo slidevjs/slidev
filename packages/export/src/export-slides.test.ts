@@ -13,8 +13,17 @@ const TINY_PNG = Buffer.from(
 )
 
 const state = {
-  visitedUrls: [] as string[],
+  goto: vi.fn<(url: string, options: unknown) => void>(),
+  get visitedUrls() {
+    return this.goto.mock.calls.map(([url]) => url)
+  },
+  emulateMedia: vi.fn(),
+  waitForTimeout: vi.fn(),
+  waitForFunction: vi.fn().mockResolvedValue({
+    jsonValue: async () => ({ failedImages: 0 }),
+  }),
   printContainerIds: [] as string[],
+  exportHelpers: [] as { style: { display: string } }[],
   clicksTotalBySlide: {} as Record<number, number>,
   pptxAddedSlides: 0,
   pptxAddedNotes: [] as string[],
@@ -74,6 +83,8 @@ vi.mock('playwright-chromium', () => {
       count: async () => {
         if (selector === '.print-slide-container')
           return state.printContainerIds.length
+        if (selector === '[data-slidev-export-hide]')
+          return state.exportHelpers.length
         return 0
       },
       nth: (index: number) => ({
@@ -84,7 +95,10 @@ vi.mock('playwright-chromium', () => {
           return null
         },
         screenshot: async () => TINY_PNG,
-        evaluate: async () => {},
+        evaluate: async (fn: (node: typeof state.exportHelpers[number]) => void) => {
+          if (selector === '[data-slidev-export-hide]')
+            fn(state.exportHelpers[index])
+        },
       }),
       evaluateAll: async (fn: (els: { id: string }[]) => any) => {
         if (selector === '.print-slide-container')
@@ -106,12 +120,11 @@ vi.mock('playwright-chromium', () => {
       launch: async () => ({
         newContext: async () => ({
           newPage: async () => ({
-            goto: async (url: string) => {
-              state.visitedUrls.push(url)
-            },
+            goto: state.goto,
             waitForLoadState: async () => {},
-            emulateMedia: async () => {},
-            waitForTimeout: async () => {},
+            emulateMedia: state.emulateMedia,
+            waitForTimeout: state.waitForTimeout,
+            waitForFunction: state.waitForFunction,
             frames: () => [],
             locator: (selector: string) => makeLocator(selector),
             pdf: async (opts?: { path?: string, tagged?: boolean }) => {
@@ -135,8 +148,9 @@ const { exportNotes, exportSlides, getExportOptions } = await import('./index')
 const tempRoots: string[] = []
 
 afterEach(async () => {
-  state.visitedUrls = []
+  vi.clearAllMocks()
   state.printContainerIds = []
+  state.exportHelpers = []
   state.clicksTotalBySlide = {}
   state.pptxAddedSlides = 0
   state.pptxAddedNotes = []
@@ -396,12 +410,14 @@ describe('tagged PDF export option', () => {
     expect(state.pdfCalls[0].tagged).toBe(false)
   })
 
-  it('passes tagged: true by default and tagged: false when opted out for exportNotes', async () => {
+  it('keeps screen media and honors PDF tagging on the default notes page', async () => {
     const dir = await makeTempDir()
 
     await exportNotes({
       output: join(dir, 'notes-default.pdf'),
     })
+    expect(state.visitedUrls).toEqual(['http://localhost:18724/presenter/print'])
+    expect(state.emulateMedia).toHaveBeenCalledWith({ media: 'screen' })
     expect(state.pdfCalls).toHaveLength(1)
     expect(state.pdfCalls[0].tagged).toBe(true)
 
@@ -412,6 +428,82 @@ describe('tagged PDF export option', () => {
     })
     expect(state.pdfCalls).toHaveLength(1)
     expect(state.pdfCalls[0].tagged).toBe(false)
+  })
+
+  it.each([
+    ['history', '/talk/overview?print=true'],
+    ['hash', '/talk/?print=true#/overview'],
+    ['memory', '/talk/overview?print=true'],
+  ] as const)('prints overview handouts under the Vite base with %s routing', async (routerMode, route) => {
+    const output = join(await makeTempDir(), 'handout')
+    const result = await exportNotes({
+      overview: true,
+      routerMode,
+      base: '/talk/',
+      port: 3030,
+      output,
+      wait: 120,
+      timeout: 4500,
+      tagged: false,
+    })
+
+    expect(state.goto).toHaveBeenCalledWith(`http://localhost:3030${route}`, expect.objectContaining({ timeout: 4500 }))
+    expect(state.emulateMedia).toHaveBeenCalledWith({ media: 'print' })
+    expect(state.waitForTimeout).toHaveBeenCalledWith(120)
+    expect(state.waitForFunction).toHaveBeenCalledWith(expect.any(Function), undefined, { timeout: 4500 })
+    expect(result).toBe(`${output}.pdf`)
+    expect(state.pdfCalls).toEqual([
+      expect.objectContaining({
+        path: result,
+        tagged: false,
+        printBackground: true,
+        format: 'A4',
+      }),
+    ])
+  })
+
+  it('hides all addon helpers in overview handouts', async () => {
+    state.exportHelpers = ['block', 'flex'].map(display => ({
+      style: { display },
+    }))
+    const output = join(await makeTempDir(), 'handout')
+    await exportNotes({ overview: true, output })
+    expect(state.exportHelpers.map(node => node.style.display)).toEqual(['none', 'none'])
+  })
+
+  it('skips sourceless images and still prints when a handout image fails to decode', async () => {
+    const placeholder = {
+      getAttribute: () => null,
+      decode: vi.fn(),
+    }
+    const broken = {
+      currentSrc: '/missing.png',
+      decode: vi.fn().mockRejectedValue(new Error('decode failed')),
+    }
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.stubGlobal('document', {
+      querySelector: (selector: string) => selector === '.overview-main',
+      querySelectorAll: () => [],
+      images: [placeholder, broken],
+      fonts: {
+        ready: Promise.resolve(),
+      },
+    })
+    state.waitForFunction.mockImplementationOnce(async check => ({ jsonValue: check }))
+    try {
+      await exportNotes({
+        overview: true,
+        output: join(await makeTempDir(), 'handout'),
+      })
+      expect(placeholder.decode).not.toHaveBeenCalled()
+      expect(broken.decode).toHaveBeenCalledOnce()
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('Could not decode 1 image'))
+      expect(state.pdfCalls).toHaveLength(1)
+    }
+    finally {
+      vi.unstubAllGlobals()
+      warn.mockRestore()
+    }
   })
 
   it('resolves tagged default and CLI/headmatter precedence in getExportOptions', () => {

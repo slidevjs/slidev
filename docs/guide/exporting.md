@@ -141,6 +141,18 @@ To use a different entry file or output filename:
 $ slidev export-notes talk.md --output speaker-notes.pdf
 ```
 
+### Handouts with Slide Thumbnails
+
+Use `--overview` to generate an A4 handout from the command line or in CI.
+
+```bash
+$ slidev export-notes slides.md --overview --output handout.pdf
+```
+
+The handout uses the print styles of `/overview` to place each thumbnail beside its notes. Slides without notes keep their thumbnails. Slides marked `export: false` are omitted from the handout and remain visible in the browser overview.
+
+Each thumbnail shows the last click step selected by [`export.clicks`](../features/slide-export). An empty selection omits the slide.
+
 ### Hide Click Badges
 
 To hide the numbered badges for [click markers](../features/click-marker) in the notes PDF while keeping the note text, add this CSS rule to `style.css` next to `slides.md`:
@@ -153,7 +165,7 @@ To hide the numbered badges for [click markers](../features/click-marker) in the
 
 The rule applies wherever notes render without click tracking, including the `export-notes` print view. Presenter and Notes (`/notes`) keep their live click cues. In development, [Source mode](../features/notes-rendered-source) shows the original markers, such as `[click]` and `[click:7]`.
 
-Keep the rule outside `@media print` because `export-notes` uses screen styles to generate the PDF.
+Keep the rule outside `@media print` because the default `export-notes` command uses screen styles. The `--overview` option uses print styles.
 
 ## Options
 

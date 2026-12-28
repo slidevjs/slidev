@@ -103,6 +103,12 @@ slidev export --with-clicks --dark
 slidev export --timeout 60000 --wait 2000
 ```
 
+## Export Notes
+
+Use `slidev export-notes` to export speaker notes to PDF.
+Add `--overview` for slide thumbnails.
+See [Presenter Notes](./core-exporting.md#presenter-notes) for examples.
+
 ## Format
 
 ```bash

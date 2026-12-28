@@ -29,6 +29,7 @@ describe('setupRoutes', () => {
     expect(clickerRoute).toBeDefined()
     expect(clickerRoute?.path).toBe('/clicker')
     expect(typeof clickerRoute?.beforeEnter).toBe('function')
+    expect(routes.find(route => route.name === 'overview')?.path).toBe('/overview')
   })
 
   it('omits the /clicker route when presenter feature is disabled', async () => {
@@ -37,6 +38,19 @@ describe('setupRoutes', () => {
     const routes = setupRoutes()
 
     expect(routes.find(r => r.name === 'clicker')).toBeUndefined()
+  })
+
+  it('allows the export server to load overview without enabling presenter in a build', async () => {
+    vi.stubGlobal('__SLIDEV_FEATURE_PRESENTER__', false)
+    vi.stubGlobal('__SLIDEV_FEATURE_PRINT__', true)
+    vi.stubGlobal('__SLIDEV_HAS_SERVER__', true)
+    const { default: setupRoutes } = await import('./routes')
+    const routes = setupRoutes()
+    expect(routes.find(route => route.path === '/overview')?.beforeEnter).toBeTypeOf('function')
+    expect(routes.some(route => route.name === 'presenter')).toBe(false)
+
+    vi.stubGlobal('__SLIDEV_HAS_SERVER__', false)
+    expect(setupRoutes().some(route => route.path === '/overview')).toBe(false)
   })
 
   it('protects /clicker with passwordGuard when remote password is configured', async () => {

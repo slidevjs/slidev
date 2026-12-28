@@ -34,12 +34,6 @@ export default function setupRoutes() {
         beforeEnter: passwordGuard,
       },
       {
-        name: 'overview',
-        path: '/overview',
-        component: () => import('../pages/overview.vue'),
-        beforeEnter: passwordGuard,
-      },
-      {
         name: 'notes',
         path: '/notes',
         component: () => import('../pages/notes.vue'),
@@ -62,6 +56,16 @@ export default function setupRoutes() {
         redirect: { path: '/presenter/1' },
       },
     )
+  }
+
+  const exporting = __SLIDEV_FEATURE_PRINT__ && __SLIDEV_HAS_SERVER__
+  if (__SLIDEV_FEATURE_PRESENTER__ || exporting) {
+    routes.push({
+      name: 'overview',
+      path: '/overview',
+      component: () => import('../pages/overview.vue'),
+      beforeEnter: passwordGuard,
+    })
   }
 
   if (__SLIDEV_FEATURE_PRINT__) {

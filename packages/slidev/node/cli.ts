@@ -800,6 +800,11 @@ cli.command(
   'export-notes [entry..]',
   'Export slide notes to PDF',
   args => commonOptions(args)
+    .option('overview', {
+      type: 'boolean',
+      default: false,
+      describe: 'print slide thumbnails alongside presenter notes',
+    })
     .option('output', {
       type: 'string',
       describe: 'path to the output',
@@ -824,6 +829,7 @@ cli.command(
   async ({
     entry,
     theme,
+    overview,
     output,
     timeout,
     wait,
@@ -862,6 +868,11 @@ cli.command(
 
         const result = await exportNotes({
           port,
+          overview,
+          ...(overview && {
+            base: server.config.base,
+            routerMode: options.data.config.routerMode,
+          }),
           output: output || (options.data.config.exportFilename
             ? `${options.data.config.exportFilename}-notes`
             : `${path.basename(entryFile, '.md')}-export-notes`),

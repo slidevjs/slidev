@@ -1,4 +1,7 @@
+import type { SlideRoute } from '@slidev/types'
+import { resolveSlideExport } from '@slidev/parser/utils'
 import { computed, ref } from 'vue'
+import { CLICKS_MAX } from '../constants'
 import { getGridTarget, hasSlideGrid } from './grid'
 import { slides } from './slides'
 
@@ -8,6 +11,26 @@ const max = computed(() => slides.value.length)
 
 export const currentOverviewPage = ref(0)
 export const overviewRowCount = ref(0)
+
+export function getOverviewExportClicks(routes: SlideRoute[]) {
+  const selected = new Map<SlideRoute, number>()
+  for (const route of routes) {
+    const { enabled, clicks } = resolveSlideExport(route.meta.slide.frontmatter.export, false)
+    if (!enabled || (Array.isArray(clicks) && !clicks.length))
+      continue
+    let last = CLICKS_MAX
+    if (Array.isArray(clicks)) {
+      last = 0
+      for (const step of clicks) {
+        last = Math.max(last, typeof step === 'number'
+          ? step
+          : step[1])
+      }
+    }
+    selected.set(route, Math.min(last, CLICKS_MAX))
+  }
+  return selected
+}
 
 function moveInGrid(colDelta: number, rowDelta: number) {
   if (!hasSlideGrid(slides.value))
