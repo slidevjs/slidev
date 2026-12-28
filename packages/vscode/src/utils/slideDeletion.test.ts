@@ -1,6 +1,6 @@
 import { parse } from '@slidev/parser/core'
 import { describe, expect, it } from 'vitest'
-import { canDeleteSlide, getSlideDeletionLines } from './slideDeletion'
+import { canDeleteSlide, getSlideDeletionLines, hasSameSlides } from './slideDeletion'
 
 async function deleteSlide(markdown: string, index: number) {
   const data = await parse(markdown, '/slides.md')
@@ -214,5 +214,18 @@ describe('canDeleteSlide', () => {
     const entry = await parse(deck, '/slides.md')
     const other = await parse(deck, '/other.md')
     expect(canDeleteSlide(entry, other.slides[1])).toBe(false)
+  })
+})
+
+describe('hasSameSlides', () => {
+  it('detects a removed slide even when an identical slide takes its index', async () => {
+    const before = await parse('# Cover\n\n---\n\n# X\n\n---\n\n# B\n\n---\n\n# X\n\n---\n\n# End\n', '/slides.md')
+    const after = await parse('# Cover\n\n---\n\n# X\n\n---\n\n# End\n', '/slides.md')
+    expect(after.slides[1].raw).toBe(before.slides[1].raw)
+    expect(hasSameSlides(before, after)).toBe(false)
+  })
+
+  it('accepts the same deck', async () => {
+    expect(hasSameSlides(await parse(deck, '/slides.md'), await parse(deck, '/slides.md'))).toBe(true)
   })
 })

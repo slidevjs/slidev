@@ -7,7 +7,7 @@ import { DataTransferItem, Position, Range, ThemeIcon, TreeItemCollapsibleState,
 import { useFocusedSlide } from '../composables/useFocusedSlide'
 import { activeData } from '../projects'
 import { getSlidesTitle } from '../utils/getSlidesTitle'
-import { canDeleteSlide, getSlideDeletionLines } from '../utils/slideDeletion'
+import { canDeleteSlide, getSlideDeletionLines, hasSameSlides } from '../utils/slideDeletion'
 import { toRelativePath } from '../utils/toRelativePath'
 
 export const slideMineType = 'application/slidev.slide'
@@ -221,9 +221,20 @@ export const useSlidesTree = defineService(() => {
 
 export async function deleteSlide(node: SlidesTreeNode) {
   const data = activeData.value
-  const slide = data?.markdownFiles[node.markdownPath]?.slides[node.slideIndex]
-  if (!data || !slide || !canDeleteSlide(data.entry, slide)) {
+  const markdown = data?.markdownFiles[node.markdownPath]
+  const slide = markdown?.slides[node.slideIndex]
+  if (!data || !markdown || !slide || !canDeleteSlide(data.entry, slide)) {
     window.showErrorMessage('Cannot delete slide: Only ordinary slides of the entry Markdown, except the first one, can be deleted.')
+    return
+  }
+
+  const showChangedError = () => window.showErrorMessage('Cannot delete slide: The Markdown file has changed. Please try again.')
+  const document = await workspace.openTextDocument(Uri.file(slide.filepath))
+  const version = document.version
+  const current = await parse(document.getText(), slide.filepath)
+  const lines = getSlideDeletionLines(current.slides, slide.index)
+  if (!lines || !hasSameSlides(current, markdown)) {
+    showChangedError()
     return
   }
 
@@ -239,12 +250,9 @@ export async function deleteSlide(node: SlidesTreeNode) {
   if (confirmed !== 'Delete')
     return
 
-  // The document may have changed while the dialog was open.
-  const document = await workspace.openTextDocument(Uri.file(slide.filepath))
-  const current = await parse(document.getText(), slide.filepath)
-  const lines = getSlideDeletionLines(current.slides, slide.index)
-  if (!lines || current.slides[slide.index].raw !== slide.raw) {
-    window.showErrorMessage('Cannot delete slide: The Markdown file has changed. Please try again.')
+  // Any change while the dialog was open may have moved the slide, even to an identical one.
+  if (document.isClosed || document.version !== version) {
+    showChangedError()
     return
   }
 

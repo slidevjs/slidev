@@ -28,3 +28,8 @@ export function canDeleteSlide(entry: SlidevMarkdown, slide: SourceSlideInfo) {
     && !slide.frontmatter.nested
     && !entry.slides[slide.index + 1]?.frontmatter.nested
 }
+
+export function hasSameSlides(a: SlidevMarkdown, b: SlidevMarkdown) {
+  return a.slides.length === b.slides.length
+    && a.slides.every((slide, index) => slide.raw === b.slides[index].raw)
+}
