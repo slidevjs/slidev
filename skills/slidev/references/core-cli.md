@@ -105,12 +105,9 @@ slidev export --timeout 60000 --wait 2000
 
 ## Export Notes
 
-```bash
-slidev export-notes slides.md --output notes.pdf
-slidev export-notes slides.md --overview --output handout.pdf
-```
-
-Use `--overview` for thumbnails alongside notes. Both modes accept `--wait`, `--timeout` and `--no-tagged`.
+Use `slidev export-notes` to export speaker notes to PDF.
+Add `--overview` for slide thumbnails.
+See [Presenter Notes](./core-exporting.md#presenter-notes) for examples.
 
 ## Format
 
