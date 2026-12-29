@@ -62,6 +62,7 @@ export declare function resolveSlideExport(_: unknown, _: boolean): ResolvedSlid
 export declare function save(_: SlidevMarkdown): Promise<string>;
 export declare function stringify(_: SlidevMarkdown): string;
 export declare function stringifySlide(_: SourceSlideInfo, _?: number): string;
+export declare function updateFrontmatterPatch(_: SourceSlideInfo, _: Record<string, any>): void;
 export declare function validateSlideExport(_: unknown): string | undefined;
 export declare function verifyConfig(_: SlidevConfig, _?: SlidevThemeMeta, _?: (_: string) => void): void;
 // #endregion

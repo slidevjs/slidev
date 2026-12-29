@@ -155,6 +155,34 @@ test.describe('Drawing mode', () => {
     await expect.poll(() => page.locator('html').evaluate(el => el.classList.contains('dark'))).toBe(!wasDark)
   })
 
+  test('restores navigation when switching to Presenter mid-stroke', async ({ page }) => {
+    await page.goto('/presenter/1')
+    await page.getByTitle('Play Mode').click()
+    await expect(page).toHaveURL('/1')
+    await waitForSlideReady(page)
+
+    const nav = await revealNavControls(page)
+    await nav.getByTitle('Show drawing toolbar').click()
+    const svg = page.locator('#slide-content > svg.touch-none')
+    await svg.hover({
+      position: { x: 200, y: 200 },
+    })
+    await page.mouse.down()
+    await page.mouse.move(350, 300, { steps: 5 })
+    await expect(nav.locator('..')).toHaveClass(/!pointer-events-none/)
+
+    // Unmount the drawing layer before the stroke can finish.
+    await page.goBack()
+    await expect(page.locator('.grid-container')).toBeVisible()
+    await page.mouse.up()
+    await page.goForward()
+    await expect(page).toHaveURL('/1')
+    await waitForSlideReady(page)
+
+    await (await revealNavControls(page)).getByTitle('Presenter Mode').click()
+    await expect(page).toHaveURL('/presenter/1')
+  })
+
   test('cleans up window keydown listeners across Play and Presenter route switches', async ({ page }) => {
     await page.addInitScript(() => {
       const bubbleListeners = new Set<EventListenerOrEventListenerObject>()

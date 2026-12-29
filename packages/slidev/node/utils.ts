@@ -1,4 +1,4 @@
-import type { ResolvedFontOptions, SourceSlideInfo } from '@slidev/types'
+import type { ResolvedFontOptions } from '@slidev/types'
 import type MarkdownExit from 'markdown-exit'
 import type { Connect, GeneralImportGlobOptions } from 'vite'
 import { createHash } from 'node:crypto'
@@ -7,7 +7,6 @@ import { fileURLToPath } from 'node:url'
 import { slash } from '@antfu/utils'
 import { createJiti } from 'jiti'
 import { dirname, join, relative, win32 } from 'pathe'
-import YAML from 'yaml'
 import { toAtFS } from './resolver'
 import { isAllowedFile } from './vite/importGuard'
 
@@ -134,42 +133,7 @@ export function generateCoollabsFontsUrl(options: ResolvedFontOptions) {
   return `https://api.fonts.coollabs.io/fonts?${generateFontParams(options)}&display=swap`
 }
 
-/**
- * Update frontmatter patch and preserve the comments
- */
-export function updateFrontmatterPatch(source: SourceSlideInfo, frontmatter: Record<string, any>) {
-  let doc = source.frontmatterDoc
-  if (!doc) {
-    source.frontmatterStyle = 'frontmatter'
-    source.frontmatterDoc = doc = new YAML.Document({})
-  }
-  for (const [key, value] of Object.entries(frontmatter)) {
-    source.frontmatter[key] = value
-    if (value == null) {
-      doc.delete(key)
-    }
-    else {
-      const valueNode = doc.createNode(value)
-      let found = false
-      YAML.visit(doc.contents, {
-        Pair(_key, node, path) {
-          if (path.length === 1 && YAML.isScalar(node.key) && node.key.value === key) {
-            node.value = valueNode
-            found = true
-            return YAML.visit.BREAK
-          }
-        },
-      })
-      if (!found) {
-        if (!YAML.isMap(doc.contents))
-          doc.contents = doc.createNode({})
-        doc.contents.add(
-          doc.createPair(key, valueNode),
-        )
-      }
-    }
-  }
-}
+export { updateFrontmatterPatch } from '@slidev/parser/core'
 
 export function getBodyJson(req: Connect.IncomingMessage) {
   return new Promise<any>((resolve, reject) => {

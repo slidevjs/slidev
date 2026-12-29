@@ -5,7 +5,7 @@ import { getSlidePath } from '../logic/slides'
 
 function addToTree(tree: TocItem[], route: SlideRoute, level = 1) {
   const titleLevel = route.meta.slide.level ?? level
-  if (titleLevel && titleLevel > level && tree.length > 0) {
+  if (titleLevel && titleLevel > level && tree.length > 0 && tree[tree.length - 1].titleLevel < titleLevel) {
     addToTree(tree[tree.length - 1].children, route, level + 1)
   }
   else {
