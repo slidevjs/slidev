@@ -152,6 +152,76 @@ f
   })
 
   it.each([
+    '--- | ---',
+    '---|---:',
+    '---: | :---:  ',
+    '--- | --- |',
+  ])('does not split slides at the table delimiter row %s', async (row) => {
+    const table = `Name | Price\n${row}\nFree | $0\nPro | $10`
+    const markdown = `# Plans\n\n${table}\n\nPer month.\n\n---\nlayout: end\n---\n\n# Next\n`
+    const data = await parse(markdown, 'file.md')
+
+    expect(data.slides.map(i => i.content)).toEqual([`# Plans\n\n${table}\n\nPer month.`, '# Next'])
+    expect(data.slides[1].frontmatter).toEqual({ layout: 'end' })
+    expect(data.errors).toBeUndefined()
+    expect(parseSync(markdown, 'file.md').slides.map(i => i.content)).toEqual(data.slides.map(i => i.content))
+  })
+
+  it.each([
+    ['Input --> Output | Notes', '--- | ---'],
+    ['| Name | Price', '--- | ---'],
+    ['a \\| b | c', '--- | ---'],
+    ['Name |', '--- |'],
+    ['a | b |\\|', '--- | --- | ---'],
+  ])('does not split slides at the table with the header row %s', async (header, row) => {
+    const markdown = `${header}\n${row}\nx | y\n`
+
+    expect((await parse(markdown, 'file.md')).slides).toHaveLength(1)
+    expect(parseSync(markdown, 'file.md').slides).toHaveLength(1)
+  })
+
+  it.each([
+    ['with a pipe in its text', '--- | intro'],
+    ['like a table delimiter row without a header row', '--- | ---'],
+  ])('still splits slides at a separator %s', async (_, separator) => {
+    const markdown = `a\n\n${separator}\n\nb\n`
+
+    expect((await parse(markdown, 'file.md')).slides.map(i => i.content)).toEqual(['a', 'b'])
+    expect(parseSync(markdown, 'file.md').slides.map(i => i.content)).toEqual(['a', 'b'])
+  })
+
+  it.each([
+    '# Plans | Pricing',
+    '    a | b',
+    '> a | b',
+    '- a | b',
+    '1. a | b',
+    '<!-- a | b -->',
+    'a \\| b',
+    'a | b | c',
+  ])('still splits slides at a separator like a table delimiter row below %j', async (above) => {
+    const markdown = `${above}\n--- | ---\n\nb\n`
+    const data = await parse(markdown, 'file.md')
+
+    expect(data.slides.map(i => i.raw)).toEqual([above, '\nb\n'])
+    expect(parseSync(markdown, 'file.md').slides.map(i => i.raw)).toEqual([above, '\nb\n'])
+  })
+
+  it('does not take a separator with a pipe for a table header', async () => {
+    const markdown = 'a\n\n---- | section\n--- | ---\nlayout: end\n---\n\nb\n'
+    const expected = [
+      { content: 'a' },
+      {
+        content: 'b',
+        frontmatter: { layout: 'end' },
+      },
+    ]
+
+    expect((await parse(markdown, 'file.md')).slides).toMatchObject(expected)
+    expect(parseSync(markdown, 'file.md').slides).toMatchObject(expected)
+  })
+
+  it.each([
     ['## Getting started ##', 'Getting started'],
     ['## C#\t###  \n\nText', 'C#'],
     ['## ###', ''],

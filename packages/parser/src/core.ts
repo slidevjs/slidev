@@ -31,6 +31,12 @@ const RE_PREFORMATTED_END = /<\/pre\s*>/i
 const RE_LEADING_FENCE = /^\s*(?:`+|~+)/
 const RE_TILDE_FENCE = /^ {0,3}~~~/
 const RE_SHALLOW_FENCE_INDENT = /^ {0,3}(?=[`~])/
+// GFM table delimiter row without a leading pipe, such as `--- | ---`
+const RE_TABLE_DELIMITER_ROW = /^-+:?[ \t]*\|(?:[ \t]*:?-+:?[ \t]*\|)*(?:[ \t]*:?-+:?)?$/
+// Indented code, headings, quotes, lists and comments can't be a table header row
+const RE_NOT_TABLE_HEADER = /^(?: {4}| {0,3}(?:\t|#{1,6}[ \t]|>|<!--|[-*+][ \t]|\d{1,9}[.)][ \t]))/
+const RE_ESCAPED_PIPE = /\\\|/g
+const RE_OUTER_PIPE = /^\||\|$/g
 const RE_CRLF = /\r?\n/g
 const RE_BOM = /^\uFEFF/
 
@@ -62,6 +68,21 @@ function advanceHtmlCommentState(line: string, inHtmlComment: boolean) {
   }
 
   return inHtmlComment
+}
+
+function countTableCells(row: string) {
+  return row.trim().replace(RE_ESCAPED_PIPE, '-').replace(RE_OUTER_PIPE, '').split('|').length
+}
+
+function isTableDelimiterRow(lines: string[], index: number) {
+  if (!RE_TABLE_DELIMITER_ROW.test(lines[index].trimEnd()))
+    return false
+  // The header row is right above with as many cells, and a separator is not a header row
+  const header = lines[index - 1]
+  return !!header?.includes('|')
+    && !header.startsWith('---')
+    && !RE_NOT_TABLE_HEADER.test(header)
+    && countTableCells(header) === countTableCells(lines[index])
 }
 
 function isClosingFence(line: string, opening: string) {
@@ -598,7 +619,7 @@ export async function parse(
       continue
     }
 
-    if (line.startsWith('---')) {
+    if (line.startsWith('---') && !isTableDelimiterRow(lines, i)) {
       await slice(i)
 
       const next = lines[i + 1]
@@ -680,7 +701,7 @@ export function parseSync(
       continue
     }
 
-    if (line.startsWith('---')) {
+    if (line.startsWith('---') && !isTableDelimiterRow(lines, i)) {
       slice(i)
 
       const next = lines[i + 1]
