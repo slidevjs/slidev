@@ -194,6 +194,32 @@ describe('utils', () => {
 
     expect(() => parseAspectRatio('hello')).toThrow()
     expect(() => parseAspectRatio('1/0')).toThrow()
+    // A zero, negative or non-finite ratio used to flow into the canvas size
+    // maths instead of failing config parsing.
+    for (const invalid of [
+      '',
+      ' ',
+      '0',
+      '-16/9',
+      '16/-9',
+      '-16/-9',
+      '0/9',
+      '16/9/2',
+      '16/9abc',
+      'Infinity',
+      '16/Infinity',
+      '1e308/1e-308',
+    ]) {
+      expect(() => parseAspectRatio(invalid), invalid).toThrow(/Invalid aspect ratio/)
+    }
+    for (const invalid of [
+      0,
+      -1,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+    ]) {
+      expect(() => parseAspectRatio(invalid)).toThrow(/Invalid aspect ratio/)
+    }
   })
 
   it('stringify-markdown-tokens', () => {
@@ -205,6 +231,13 @@ describe('utils', () => {
     expect(stringify('Talk about `<details/>`')).toBe('Talk about <details/>')
     expect(stringify('What is Readonly\\<T\\> in TypeScript')).toBe('What is Readonly<T> in TypeScript')
     expect(stringify('Welcome to<br />*Slidev*')).toBe('Welcome to Slidev')
+    expect(stringify('**Vue**: the good parts')).toBe('Vue: the good parts')
+    expect(stringify('Type-safe APIs (with `tRPC`)')).toBe('Type-safe APIs (with tRPC)')
+    expect(stringify('Intro to [Vite](https://vite.dev)!')).toBe('Intro to Vite!')
+    expect(stringify('用<b>Vue</b>做演示')).toBe('用Vue做演示')
+    expect(stringify('Hello ![logo](/logo.png) **Vue**!')).toBe('Hello Vue!')
+    expect(stringify('**Slides**:\nfor  \ndevelopers')).toBe('Slides: for developers')
+    expect(stringify('**Slides**!<div>For developers</div>')).toBe('Slides! For developers')
   })
 
   it('google-fonts', () => {
@@ -273,6 +306,20 @@ describe('utils', () => {
     expectRelative(clientRoot).toMatchInlineSnapshot(`"../packages/client"`)
     expectRelative(userRoot).toMatchInlineSnapshot(`".."`)
     expectRelative(userWorkspaceRoot).toMatchInlineSnapshot(`".."`)
+  })
+
+  it('uses the latest entry for root and package lookups', async () => {
+    async function project(entry?: string) {
+      const { userRoot, userProjectRoot, userPkgJson } = await getRoots(entry)
+      return [userRoot, userProjectRoot, userPkgJson.name]
+    }
+
+    const cli = slash(resolve('packages/slidev'))
+    const client = slash(resolve('packages/client'))
+    expect(await project(`${cli}/template.md`)).toEqual([cli, cli, '@slidev/cli'])
+    expect(await project(`${client}/README.md`)).toEqual([client, client, '@slidev/client'])
+    expect(await project()).toEqual([client, client, '@slidev/client'])
+    expect(await project(`${cli}/template.md`)).toEqual([cli, cli, '@slidev/cli'])
   })
 
   it('proxies slidev import globs through a real filesystem module', () => {

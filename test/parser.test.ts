@@ -151,6 +151,18 @@ f
       .toEqual({ })
   })
 
+  it.each([
+    ['## Getting started ##', 'Getting started'],
+    ['## C#\t###  \n\nText', 'C#'],
+    ['## ###', ''],
+    ['## Chapter ## continued', 'Chapter ## continued'],
+    ['## A \\#', 'A \\#'],
+    ['## A # <!-- hidden -->\n\nText', 'A #'],
+  ])('only strips closing hashes from the heading in %s', (markdown, title) => {
+    const slide = parseSync(markdown, 'file.md').slides[0]
+    expect(slide).toMatchObject({ title, level: 2 })
+  })
+
   it('does not take the slide title from a heading inside a code block', async () => {
     const data = await parse([
       '```bash',
@@ -367,6 +379,15 @@ f
     expect(slide.title).toBe('Actual heading')
   })
 
+  it('turns an unquoted numeric title into a string', async () => {
+    const markdown = '# One\n\n---\ntitle: 404\n---\n\nNot found\n\n---\ntitle: 0\n---\n\nZero\n'
+
+    expect((await parse(markdown, 'slides.md')).slides[1].title).toBe('404')
+    expect(parseSync(markdown, 'slides.md').slides[1].title).toBe('404')
+    expect((await parse(markdown, 'slides.md')).slides[2].title).toBe('0')
+    expect(parseSync(markdown, 'slides.md').slides[2].title).toBe('0')
+  })
+
   it('preserves explicit metadata and visible images around comments', () => {
     const markdown = '---\ntitle: Explicit\nlevel: 3\nimage: cover.png\n---\n# Other\n<!-- ![a](ghost.png) -->\n![b](visible.png)'
     expect(parseSync(markdown, 'file.md').slides[0]).toMatchObject({
@@ -579,6 +600,14 @@ src: ./pages/three.md
       expect(data.slides[2].frontmatter).toEqual({})
       expect(data.errors).toBeUndefined()
     })
+  })
+
+  it.each([
+    ['frontmatter', '# Slide 1\n\n---\n# layout: center\n\n# class: text-center\n---\n\n# Slide 2\n'],
+    ['headmatter', '---\n# theme: seriph\n---\n\n# Slide 1\n'],
+    ['a yaml code block', '```yaml\n# layout: center\n```\n\n# Slide 1\n'],
+  ])('keeps comment-only %s when prettifying', async (_, markdown) => {
+    expect(stringify(prettify(await parse(markdown, 'slides.md')))).toBe(markdown)
   })
 
   it('ignores an HTML comment inside frontmatter and records an error', async () => {

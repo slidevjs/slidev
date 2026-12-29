@@ -25,6 +25,7 @@ export function resolveSlideExport(_, _) {}
 export async function save(_) {}
 export function stringify(_) {}
 export function stringifySlide(_, _) {}
+export function updateFrontmatterPatch(_, _) {}
 export function validateSlideExport(_) {}
 export function verifyConfig(_, _, _) {}
 // #endregion

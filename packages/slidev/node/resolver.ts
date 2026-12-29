@@ -723,11 +723,14 @@ export function detectIsInstalledGlobally(options: {
 let rootsInfo: RootsInfo | null = null
 
 export async function getRoots(entry?: string): Promise<RootsInfo> {
-  if (rootsInfo)
-    return rootsInfo
-  if (!entry)
+  const userRoot = entry
+    ? dirname(canonicalPath(entry))
+    : rootsInfo?.userRoot
+  if (!userRoot)
     throw new Error('[slidev] Cannot find roots without entry')
-  const userRoot = dirname(canonicalPath(entry))
+  if (rootsInfo?.userRoot === userRoot)
+    return rootsInfo
+
   const closestPkgRoot = canonicalPath(dirname(await findClosestPkgJsonPath(userRoot) || userRoot))
   const userWorkspaceRoot = canonicalPath(await searchForWorkspaceRoot(closestPkgRoot))
   isInstalledGlobally.value = detectIsInstalledGlobally({

@@ -26,13 +26,22 @@ export function parseTimesplits(inputs: TimesplitInput[]): TimesplitOutput[] {
   }
   outputs.push(current)
   for (const input of inputs) {
-    const time = parseTimeString(input.timesplit)
+    let time
+    try {
+      if (typeof input.timesplit !== 'string' || !input.timesplit.replace(/^\+/, '').trim())
+        throw new TypeError('Expected a time string')
+      time = parseTimeString(input.timesplit)
+    }
+    catch (error) {
+      throw new TypeError(`Invalid timesplit on slide ${input.no}: ${error}`)
+    }
     const end = time.relative
       ? ts + time.seconds
       : time.seconds
-    if (end < ts) {
-      throw new Error(`Timesplit end ${end} is before start ${ts}`)
-    }
+    if (!Number.isFinite(end))
+      throw new TypeError(`Invalid timesplit on slide ${input.no}: ${input.timesplit}`)
+    if (end < ts)
+      throw new Error(`Timesplit on slide ${input.no} ends at ${end}s before the previous target at ${ts}s`)
     current.timestampEnd = end
     current.noEnd = input.no
     if (input.title) {

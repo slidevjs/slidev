@@ -34,12 +34,17 @@ export interface ExportOptions {
   executablePath?: string
   withToc?: boolean
   /**
-   * Render slides slide by slide. Works better with global components, but will break cross slide links, TOC, and PDF tags in PDF.
+   * Render slides slide by slide. Works better with global components, but PDF exports lose cross-slide links and accessibility tags.
    * @default false
    */
   perSlide?: boolean
   scale?: number
   omitBackground?: boolean
+  /**
+   * Called for each exported PNG frame with its filename, 1-based slide number, and rendered click step.
+   * Only applies to the `png` format.
+   */
+  onPngFrame?: (frame: ExportPngFrame) => unknown
   /**
    * Generate tagged (accessible) PDF.
    * PDF tags are not preserved when merging multiple pages with `perSlide: true`.
@@ -79,8 +84,20 @@ export function resolveExportPages(
 
 interface ExportPngResult {
   slideIndex: number
+  /** The click step shown in the image. In per-slide mode, only resolved when `onPngFrame` is provided. */
+  click?: number
   buffer: Buffer
   filename: string
+}
+
+/** Metadata for a single PNG image exported by `exportSlides` */
+export interface ExportPngFrame {
+  /** File name of the image, relative to the output directory */
+  file: string
+  /** Slide number, starting from 1 */
+  slideNo: number
+  /** The click step shown in the image */
+  click: number
 }
 
 function addToTree(tree: TocItem[], info: SlideInfo, slideIndexes: Record<number, number>, level = 1) {
@@ -103,8 +120,10 @@ function addToTree(tree: TocItem[], info: SlideInfo, slideIndexes: Record<number
 
 function makeOutline(tree: TocItem[]): string {
   return tree.map(({ title, path, level, children }) => {
-    const rootOutline = title
-      ? `${path}|${'-'.repeat(level - 1)}|${title}`
+    // outline-pdf expects exactly one line per bookmark, even for YAML block titles.
+    const label = String(title ?? '').replace(/[\r\n\u2028\u2029]+/g, ' ').trim()
+    const rootOutline = label
+      ? `${path}|${'-'.repeat(level - 1)}|${label}`
       : null
 
     const childrenOutline = makeOutline(children)
@@ -118,6 +137,7 @@ function makeOutline(tree: TocItem[]): string {
 export interface ExportNotesOptions {
   port?: number
   base?: string
+  routerMode?: SlidevConfig['routerMode']
   output?: string
   timeout?: number
   wait?: number
@@ -182,6 +202,7 @@ function createSlidevProgress(indeterminate = false) {
 export async function exportNotes({
   port = 18724,
   base = '/',
+  routerMode = 'history',
   output = 'notes',
   timeout = 30000,
   wait = 0,
@@ -202,7 +223,10 @@ export async function exportNotes({
     output = `${output}.pdf`
 
   try {
-    await page.goto(`http://localhost:${port}${base}presenter/print`, { waitUntil: 'networkidle', timeout })
+    const route = routerMode === 'hash'
+      ? '#/presenter/print'
+      : 'presenter/print'
+    await page.goto(`http://localhost:${port}${base}${route}`, { waitUntil: 'networkidle', timeout })
     await page.waitForLoadState('networkidle')
     await page.emulateMedia({ media: 'screen' })
 
@@ -252,6 +276,7 @@ export async function exportSlides({
   scale = 1,
   waitUntil,
   omitBackground = false,
+  onPngFrame,
   tagged = true,
   userRoot,
   userWorkspaceRoot,
@@ -287,7 +312,16 @@ export async function exportSlides({
       await genPagePdf()
     }
     else if (format === 'png') {
-      await genPagePng(output)
+      const pngs = await genPagePng(output)
+      if (onPngFrame) {
+        for (const { filename, slideIndex, click } of pngs) {
+          await onPngFrame({
+            file: filename,
+            slideNo: slideIndex + 1,
+            click: click!,
+          })
+        }
+      }
     }
     else if (format === 'md') {
       await genPageMd()
@@ -415,6 +449,13 @@ export async function exportSlides({
     return +(total || 0)
   }
 
+  async function getClicksCurrent(no: number) {
+    const current = await page
+      .locator(`[data-slidev-no="${no}"][data-slidev-clicks-total]`)
+      .getAttribute('data-slidev-clicks', { timeout })
+    return +(current || 0)
+  }
+
   // Navigate to every click step the slide exports and capture each of them
   async function genPageWithClicks(
     capture: (no: number, clicks?: string) => Promise<any>,
@@ -449,7 +490,8 @@ export async function exportSlides({
 
   async function genPagePdfPerSlide() {
     const buffers: Buffer[] = []
-    const genPdfBuffer = async () => {
+    const slideIndexes: Record<number, number> = {}
+    const genPdfBuffer = async (no: number) => {
       const pdf = await page.pdf({
         width,
         height,
@@ -465,6 +507,8 @@ export async function exportSlides({
         tagged,
       })
       buffers.push(pdf)
+      // Each capture contributes one page. Match the print route by targeting the last step of each slide.
+      slideIndexes[no] = buffers.length
     }
     let idx = 0
     for (const i of pages) {
@@ -486,7 +530,7 @@ export async function exportSlides({
     addPdfMetadata(mergedPdf)
 
     if (withToc)
-      mergedPdf = await addTocToPdf(mergedPdf)
+      mergedPdf = await addTocToPdf(mergedPdf, slideIndexes)
 
     const buffer = await mergedPdf.save()
     await fs.writeFile(output, buffer)
@@ -516,7 +560,7 @@ export async function exportSlides({
     addPdfMetadata(pdf)
 
     if (withToc)
-      pdf = await addTocToPdf(pdf)
+      pdf = await addTocToPdf(pdf, await getSlidesIndex())
 
     pdfData = Buffer.from(await pdf.save())
     await fs.writeFile(output, pdfData)
@@ -538,7 +582,8 @@ export async function exportSlides({
 
     for (let i = 0; i < count; i++) {
       const id = ids[i]
-      const slideNo = +id.split('-')[0]
+      // `<slide no>-<click step + 1>`, see PrintSlideClick.vue
+      const [slideNo, clickNo] = id.split('-').map(Number)
 
       // Only process slides that are in the specified range
       if (!pages.includes(slideNo))
@@ -552,7 +597,12 @@ export async function exportSlides({
       const filename = `${withClicks || pagesPerSlide[slideNo] > 1
         ? id
         : slideNo}.png`
-      result.push({ slideIndex: slideNo - 1, buffer, filename })
+      result.push({
+        slideIndex: slideNo - 1,
+        click: clickNo - 1,
+        buffer,
+        filename,
+      })
       if (writeToDisk)
         await fs.writeFile(path.join(writeToDisk, filename), buffer)
     }
@@ -568,7 +618,16 @@ export async function exportSlides({
       const filename = `${no.toString().padStart(2, '0')}${clicks
         ? `-${clicks}`
         : ''}.png`
-      result.push({ slideIndex: no - 1, buffer, filename })
+      // Markdown and PPTX exports also use these PNGs, but do not expose PNG frame callbacks
+      const click = format === 'png' && onPngFrame
+        ? await getClicksCurrent(no)
+        : undefined
+      result.push({
+        slideIndex: no - 1,
+        click,
+        buffer,
+        filename,
+      })
       if (writeToDisk) {
         await fs.writeFile(
           path.join(writeToDisk, filename),
@@ -700,12 +759,12 @@ export async function exportSlides({
     }
   }
 
-  async function addTocToPdf(pdf: PDFDocument): Promise<PDFDocument> {
+  async function addTocToPdf(pdf: PDFDocument, slideIndexes: Record<number, number>): Promise<PDFDocument> {
     const outlinePdf = outlinePdfFactory(pdfLib)
-    const slideIndexes = await getSlidesIndex()
 
     // slides excluded with `export: false` or `export: { clicks: [] }` have no page to point to
-    const tocTree = slides.filter(slide => slide.title && pages.includes(slide.index + 1) && slideIndexes[slide.index + 1] != null)
+    const tocTree = slides
+      .filter(slide => String(slide.title || '').trim() && pages.includes(slide.index + 1) && slideIndexes[slide.index + 1] != null)
       .reduce((acc: TocItem[], slide) => {
         addToTree(acc, slide, slideIndexes)
         return acc

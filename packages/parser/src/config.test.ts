@@ -24,6 +24,18 @@ describe('resolveFonts preload', () => {
   })
 })
 
+describe('resolveConfig title', () => {
+  it('turns an unquoted numeric title into a string', () => {
+    expect(resolveConfig({ title: 2024 }).title).toBe('2024')
+    expect(resolveConfig({ title: 0 }).title).toBe('0')
+  })
+
+  it('falls back to the default for an empty title', () => {
+    expect(resolveConfig({ title: null }).title).toBe('Slidev')
+    expect(resolveConfig({ title: '' }).title).toBe('')
+  })
+})
+
 describe('resolveConfig colorSchema', () => {
   it.each(['light dark', 'dark light'] as const)('accepts "%s"', (colorSchema) => {
     expect(resolveConfig({ colorSchema }).colorSchema).toBe(colorSchema)
@@ -98,6 +110,26 @@ describe('resolveConfig fonts', () => {
     expect(fromArrays.mono).toEqual(['Fira Code', 'JetBrains Mono'])
     expect(fromArrays.local).toEqual(['Inter'])
     expect(fromArrays.weights).toEqual(['400', '600'])
+  })
+
+  it.each([
+    [
+      'Inter',
+      ['Inter'],
+    ],
+    [
+      'Inter, Fira Code,',
+      ['Inter', 'Fira Code'],
+    ],
+    [
+      ['Inter', ''],
+      ['Inter'],
+    ],
+  ])('parses %j as webfonts', (webfonts, expected) => {
+    const { fonts } = resolveConfig({
+      fonts: { sans: 'Roboto', webfonts },
+    })
+    expect(fonts.webfonts).toEqual(expected)
   })
 })
 

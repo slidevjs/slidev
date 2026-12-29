@@ -1,4 +1,5 @@
 import type { ResolvedSlidevOptions, SlideInfo } from '@slidev/types'
+import type { ExportPngFrame } from './index'
 import { Buffer } from 'node:buffer'
 import fs from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -16,6 +17,7 @@ const state = {
   visitedUrls: [] as string[],
   printContainerIds: [] as string[],
   clicksTotalBySlide: {} as Record<number, number>,
+  readAttributes: [] as string[],
   pptxAddedSlides: 0,
   pptxAddedNotes: [] as string[],
   outlineReceived: '' as string,
@@ -92,9 +94,18 @@ vi.mock('playwright-chromium', () => {
         return []
       },
       getAttribute: async (attr: string) => {
+        state.readAttributes.push(attr)
         const match = selector.match(/data-slidev-no="(\d+)"/)
+        const total = state.clicksTotalBySlide[Number(match?.[1])] ?? 0
         if (match && attr === 'data-slidev-clicks-total')
-          return String(state.clicksTotalBySlide[Number(match[1])] ?? 0)
+          return String(total)
+        if (match && attr === 'data-slidev-clicks') {
+          // `print=true` shows the final state, otherwise the slide is at the `clicks` query
+          const query = new URL(state.visitedUrls.at(-1)!).searchParams
+          return String(query.get('print') === 'true'
+            ? total
+            : Math.min(Number(query.get('clicks') ?? 0), total))
+        }
         return null
       },
       locator: (sub: string) => makeLocator(sub),
@@ -138,6 +149,7 @@ afterEach(async () => {
   state.visitedUrls = []
   state.printContainerIds = []
   state.clicksTotalBySlide = {}
+  state.readAttributes = []
   state.pptxAddedSlides = 0
   state.pptxAddedNotes = []
   state.outlineReceived = ''
@@ -207,10 +219,27 @@ describe('exportSlides with export frontmatter option', () => {
       waitUntil: undefined,
     })
 
-    expect(state.outlineReceived).toContain('Intro')
-    expect(state.outlineReceived).not.toContain('Hidden from Export')
-    expect(state.outlineReceived).toContain('Click Steps')
-    expect(state.outlineReceived).toContain('Final Only')
+    expect(state.outlineReceived).toBe('1||Intro\n3||Click Steps\n4||Final Only')
+  })
+
+  it('keeps multiline slide titles on one PDF outline line', async () => {
+    const dir = await makeTempDir()
+    const slides = makeSlides()
+    slides[0].title = 'First line\r\nsecond line\n'
+    slides[2].title = '  \n'
+    slides[3].level = 2
+    state.printContainerIds = ['1', '3', '4']
+
+    await exportSlides({
+      output: join(dir, 'titles.pdf'),
+      format: 'pdf',
+      slides,
+      total: slides.length,
+      withToc: true,
+      waitUntil: undefined,
+    })
+
+    expect(state.outlineReceived).toBe('1||First line second line\n3|-|Final Only')
   })
 
   it('skips export: false and respects export.clicks in per-slide PDF export', async () => {
@@ -226,6 +255,7 @@ describe('exportSlides with export frontmatter option', () => {
       slides,
       total: slides.length,
       withClicks: true,
+      withToc: true,
       waitUntil: undefined,
     })
 
@@ -240,6 +270,8 @@ describe('exportSlides with export frontmatter option', () => {
     const pdf = await PDFDocument.load(await fs.readFile(out))
     // Slide 1 (clicks 0,1 = 2 pages) + Slide 2 (0) + Slide 3 (clicks 0,2 = 2 pages) + Slide 4 (final = 1 page) = 5 pages
     expect(pdf.getPageCount()).toBe(5)
+    // Like one-piece export, each entry targets the last captured step of the slide.
+    expect(state.outlineReceived).toBe('2||Intro\n4||Click Steps\n5||Final Only')
   })
 
   it('excludes export: false slides from one-piece PNG and PPTX exports', async () => {
@@ -336,6 +368,176 @@ describe('exportSlides with export frontmatter option', () => {
 
     expect(await fs.readdir(pngDir)).toEqual(['3.png'])
   })
+})
+
+describe('onPngFrame export option', () => {
+  function makeClickSlides(): SlideInfo[] {
+    return [
+      {},
+      {
+        export: {
+          clicks: [3],
+        },
+      },
+      { export: false },
+      {
+        export: {
+          clicks: [0, 2, 'last'],
+        },
+      },
+    ].map((frontmatter, index) => ({
+      index,
+      title: `Slide ${index + 1}`,
+      level: 1,
+      frontmatter,
+    })) as unknown as SlideInfo[]
+  }
+
+  const printContainerIds = [
+    '001-02',
+    '002-04',
+    '004-01',
+    '004-03',
+    '004-05',
+  ]
+  const clicksTotalBySlide = { 1: 1, 2: 3, 3: 0, 4: 4 }
+
+  it('reports one-piece PNGs with their slide number and click step', async () => {
+    const dir = await makeTempDir()
+    const slides = makeClickSlides()
+    state.printContainerIds = printContainerIds
+
+    const frames: ExportPngFrame[] = []
+    const pngDir = join(dir, 'pngs')
+    await exportSlides({
+      output: pngDir,
+      format: 'png',
+      onPngFrame: frame => frames.push(frame),
+      slides,
+      total: slides.length,
+      waitUntil: undefined,
+    })
+
+    expect(frames).toEqual([
+      { file: '1.png', slideNo: 1, click: 1 },
+      { file: '2.png', slideNo: 2, click: 3 },
+      { file: '004-01.png', slideNo: 4, click: 0 },
+      { file: '004-03.png', slideNo: 4, click: 2 },
+      { file: '004-05.png', slideNo: 4, click: 4 },
+    ])
+    expect((await fs.readdir(pngDir)).sort())
+      .toEqual(frames.map(frame => frame.file).sort())
+  })
+
+  it('respects range and withClicks when reporting PNG frames', async () => {
+    const dir = await makeTempDir()
+    const slides = makeClickSlides()
+    state.printContainerIds = printContainerIds
+
+    const frames: ExportPngFrame[] = []
+    const pngDir = join(dir, 'pngs')
+    await exportSlides({
+      output: pngDir,
+      format: 'png',
+      range: '2-4',
+      withClicks: true,
+      onPngFrame: frame => frames.push(frame),
+      slides,
+      total: slides.length,
+      waitUntil: undefined,
+    })
+
+    expect(frames).toEqual([
+      { file: '002-04.png', slideNo: 2, click: 3 },
+      { file: '004-01.png', slideNo: 4, click: 0 },
+      { file: '004-03.png', slideNo: 4, click: 2 },
+      { file: '004-05.png', slideNo: 4, click: 4 },
+    ])
+  })
+
+  it('reports per-slide PNGs with their slide number and click step', async () => {
+    const dir = await makeTempDir()
+    const slides = makeClickSlides()
+    state.clicksTotalBySlide = clicksTotalBySlide
+
+    const frames: ExportPngFrame[] = []
+    await exportSlides({
+      output: dir,
+      format: 'png',
+      perSlide: true,
+      onPngFrame: frame => frames.push(frame),
+      slides,
+      total: slides.length,
+      waitUntil: undefined,
+    })
+
+    expect(frames).toEqual([
+      // Final state, which the file name does not tell
+      { file: '01.png', slideNo: 1, click: 1 },
+      { file: '02-3.png', slideNo: 2, click: 3 },
+      { file: '04.png', slideNo: 4, click: 0 },
+      { file: '04-2.png', slideNo: 4, click: 2 },
+      { file: '04-4.png', slideNo: 4, click: 4 },
+    ])
+    expect(await fs.readdir(dir)).not.toContain('manifest.json')
+  })
+
+  it('does not look up click steps when onPngFrame is omitted', async () => {
+    const dir = await makeTempDir()
+    const slides = makeClickSlides()
+    state.clicksTotalBySlide = clicksTotalBySlide
+
+    await exportSlides({
+      output: join(dir, 'pngs'),
+      format: 'png',
+      perSlide: true,
+      slides,
+      total: slides.length,
+      waitUntil: undefined,
+    })
+
+    expect(state.readAttributes).not.toContain('data-slidev-clicks')
+  })
+
+  it.each([
+    ['md', 'slides.md'],
+    ['pptx', 'slides.pptx'],
+  ] as const)('does not invoke onPngFrame or look up click steps for per-slide %s exports', async (format, output) => {
+    const dir = await makeTempDir()
+    const slides = makeClickSlides()
+    state.clicksTotalBySlide = clicksTotalBySlide
+
+    const onPngFrame = vi.fn()
+    await exportSlides({
+      output: join(dir, output),
+      format,
+      perSlide: true,
+      withClicks: true,
+      onPngFrame,
+      slides,
+      total: slides.length,
+      waitUntil: undefined,
+    })
+
+    expect(onPngFrame).not.toHaveBeenCalled()
+    expect(state.readAttributes).toContain('data-slidev-clicks-total')
+    expect(state.readAttributes).not.toContain('data-slidev-clicks')
+  })
+})
+
+it.each([
+  ['hash', '/talk/#/presenter/print'],
+  ['history', '/talk/presenter/print'],
+  ['memory', '/talk/presenter/print'],
+] as const)('exportNotes opens the presenter print route under the base in %s mode', async (routerMode, path) => {
+  const dir = await makeTempDir()
+  await exportNotes({
+    base: '/talk/',
+    routerMode,
+    output: join(dir, 'notes.pdf'),
+  })
+
+  expect(state.visitedUrls).toEqual([`http://localhost:18724${path}`])
 })
 
 describe('tagged PDF export option', () => {

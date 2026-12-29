@@ -17,6 +17,13 @@ const officialThemes: Record<string, string> = {
 
 export const resolveTheme = createResolver('theme', officialThemes)
 
+export function resolveThemeRaw(theme: string | undefined, headmatter: Record<string, unknown>) {
+  const themeRaw = theme || headmatter.theme as string | null | undefined
+  return themeRaw === null
+    ? 'none'
+    : (themeRaw || 'default')
+}
+
 export async function getThemeMeta(name: string, root: string) {
   const path = join(root, 'package.json')
   if (!existsSync(path))

@@ -4,43 +4,6 @@ import * as parser from '@slidev/parser/fs'
 import YAML from 'yaml'
 
 /**
- * Update frontmatter patch and preserve YAML comments.
- */
-function updateFrontmatterPatch(source: SourceSlideInfo, frontmatter: Record<string, any>) {
-  let doc = source.frontmatterDoc
-  if (!doc) {
-    source.frontmatterStyle = 'frontmatter'
-    source.frontmatterDoc = doc = new YAML.Document({})
-  }
-  for (const [key, value] of Object.entries(frontmatter)) {
-    source.frontmatter[key] = value
-    if (value == null) {
-      doc.delete(key)
-    }
-    else {
-      const valueNode = doc.createNode(value)
-      let found = false
-      YAML.visit(doc.contents, {
-        Pair(_key, node, path) {
-          if (path.length === 1 && YAML.isScalar(node.key) && node.key.value === key) {
-            node.value = valueNode
-            found = true
-            return YAML.visit.BREAK
-          }
-        },
-      })
-      if (!found) {
-        if (!YAML.isMap(doc.contents))
-          doc.contents = doc.createNode({})
-        doc.contents.add(
-          doc.createPair(key, valueNode),
-        )
-      }
-    }
-  }
-}
-
-/**
  * Resolve a rendered slide (1-based, as displayed in the presentation) or
  * throw a descriptive error.
  */
@@ -88,7 +51,7 @@ export async function applySlidePatch(
   const source = slide.source
 
   if (patch.content != null)
-    source.content = patch.content
+    source.content = source.contentRaw = patch.content
   if (patch.frontmatterRaw != null) {
     if (patch.frontmatterRaw.trim() === '') {
       source.frontmatterDoc = source.frontmatterStyle = undefined
@@ -103,9 +66,9 @@ export async function applySlidePatch(
   if (patch.note != null)
     source.note = patch.note
   if (patch.frontmatter)
-    updateFrontmatterPatch(source, patch.frontmatter)
+    parser.updateFrontmatterPatch(source, patch.frontmatter)
 
-  parser.prettifySlide(source)
+  source.raw = parser.prettifySlide({ ...source, content: source.contentRaw }).raw
   const fileContent = await parser.save(getMarkdown(data, source))
   return { slide, fileContent }
 }
@@ -210,11 +173,12 @@ export async function moveSlide(data: LoadedSlidevData, options: MoveSlideOption
     throw new Error('Specify exactly one of `before` or `after`.')
 
   const anchorNo = (before ?? after)!
-  if (anchorNo === from)
-    throw new Error('The `before`/`after` anchor must be a different slide than `from`.')
-
   const slide = resolveSlide(data, from)
   const anchor = resolveSlide(data, anchorNo)
+
+  // Repeated src: imports can give the same source slide different slide numbers.
+  if (slide.source === anchor.source)
+    throw new Error('The `before`/`after` anchor must be a different slide than `from`.')
 
   if (slide.source.filepath !== anchor.source.filepath) {
     throw new Error(
@@ -232,10 +196,13 @@ export async function moveSlide(data: LoadedSlidevData, options: MoveSlideOption
   const fromIdx = md.slides.indexOf(slide.source)
   if (fromIdx < 0)
     throw new Error(`Slide ${from} is out of sync with its source file. Try again.`)
-  md.slides.splice(fromIdx, 1)
-  const anchorIdx = md.slides.indexOf(anchor.source)
+  let anchorIdx = md.slides.indexOf(anchor.source)
   if (anchorIdx < 0)
     throw new Error(`Slide ${anchorNo} is out of sync with its source file. Try again.`)
+
+  md.slides.splice(fromIdx, 1)
+  if (fromIdx < anchorIdx)
+    anchorIdx--
   md.slides.splice(before != null
     ? anchorIdx
     : anchorIdx + 1, 0, slide.source)

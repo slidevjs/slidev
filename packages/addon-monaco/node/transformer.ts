@@ -57,7 +57,7 @@ export const monacoTransformer = defineCodeblockTransformer(async ({ info, code,
     return
 
   const optionsProp = options
-    ? `v-bind="${options}"`
+    ? `v-bind="${options.replaceAll('"', '&quot;')}"`
     : ''
 
   if (monaco === 'monaco-write') {

@@ -4,7 +4,7 @@
   "displayName": "Slidev",
   "type": "module",
   "preview": true,
-  "version": "53.5.2",
+  "version": "53.7.0",
   "private": true,
   "description": "Slidev support for VS Code",
   "license": "MIT",
@@ -161,6 +161,11 @@
         "icon": "$(eye)"
       },
       {
+        "command": "slidev.delete-slide",
+        "category": "Slidev",
+        "title": "Delete Slide"
+      },
+      {
         "command": "slidev.prev",
         "category": "Slidev",
         "title": "Go to previous slide in this Markdown",
@@ -262,6 +267,10 @@
         {
           "command": "slidev.set-as-active",
           "when": "false"
+        },
+        {
+          "command": "slidev.delete-slide",
+          "when": "false"
         }
       ],
       "editor/title": [
@@ -353,6 +362,11 @@
           "command": "slidev.remove-entry",
           "when": "view == slidev-projects-tree && viewItem =~ /<project>/",
           "group": "inline@2"
+        },
+        {
+          "command": "slidev.delete-slide",
+          "when": "view == slidev-slides-tree && viewItem =~ /<deletable>/",
+          "group": "modification@1"
         }
       ]
     },
