@@ -202,11 +202,13 @@ describe('utils', () => {
       '0',
       '-16/9',
       '16/-9',
+      '-16/-9',
       '0/9',
       '16/9/2',
       '16/9abc',
       'Infinity',
       '16/Infinity',
+      '1e308/1e-308',
     ]) {
       expect(() => parseAspectRatio(invalid), invalid).toThrow(/Invalid aspect ratio/)
     }

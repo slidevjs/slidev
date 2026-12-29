@@ -196,25 +196,28 @@ export function getExportClickSteps(clicks: boolean | ExportClickStep[], clicksS
  * Accepts `16/9` `1:1` `3x4`
  */
 export function parseAspectRatio(str: string | number) {
+  let ratio = Number.NaN
   if (isNumber(str)) {
-    if (!Number.isFinite(str) || str <= 0)
-      throw new Error(`Invalid aspect ratio "${str}"`)
-    return str
+    ratio = str
   }
-  const trimmed = str.trim()
-  if (trimmed && !Number.isNaN(+trimmed)) {
-    const ratio = +trimmed
-    if (!Number.isFinite(ratio) || ratio <= 0)
-      throw new Error(`Invalid aspect ratio "${str}"`)
-    return ratio
+  else if (typeof str === 'string') {
+    const trimmed = str.trim()
+    if (trimmed && !Number.isNaN(+trimmed)) {
+      ratio = +trimmed
+    }
+    else {
+      const parts = trimmed.split(RE_ASPECT_RATIO_SEPARATOR)
+      if (parts.length === 2) {
+        const w = Number(parts[0].trim())
+        const h = Number(parts[1].trim())
+        if (Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0)
+          ratio = w / h
+      }
+    }
   }
-  const parts = trimmed.split(RE_ASPECT_RATIO_SEPARATOR)
-  const [wStr = '', hStr = ''] = parts
-  const w = Number(wStr.trim())
-  const h = Number(hStr.trim())
 
-  if (parts.length !== 2 || !Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0)
+  if (!Number.isFinite(ratio) || ratio <= 0)
     throw new Error(`Invalid aspect ratio "${str}"`)
 
-  return w / h
+  return ratio
 }
