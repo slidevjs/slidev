@@ -14,7 +14,7 @@ export default defineCodeblockTransformer(async ({ info, renderHighlighted }) =>
     rest = rest.slice(options.length)
   const ranges = normalizeRangeStr(rangeStr)
   const optionsProp = options
-    ? `v-bind="${options}"`
+    ? `v-bind="${options.replaceAll('"', '&quot;')}"`
     : ''
   const code = await renderHighlighted({ info: `${lang} ${meta}${rest}` })
   return `<CodeBlockWrapper ${optionsProp} title=${quoteAttribute(title)} :ranges='${JSON.stringify(ranges)}'>${escapeVueInCode(code)}</CodeBlockWrapper>`

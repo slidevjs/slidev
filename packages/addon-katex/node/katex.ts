@@ -61,7 +61,7 @@ export function renderKatexBlock(
   const [, rangeStr, options] = RE_KATEX_BLOCK_INFO.exec(info.trim()) || []
   const ranges = normalizeRangeStr(rangeStr)
   const optionsProp = options
-    ? `v-bind="${options}"`
+    ? `v-bind="${options.replaceAll('"', '&quot;')}"`
     : ''
   return `<KaTexBlockWrapper ${optionsProp} :ranges='${JSON.stringify(ranges)}'><p>${renderKatexString(latex, true, katexOptions, escapeHtml)}</p></KaTexBlockWrapper>\n`
 }
