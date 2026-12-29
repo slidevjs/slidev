@@ -207,10 +207,27 @@ describe('exportSlides with export frontmatter option', () => {
       waitUntil: undefined,
     })
 
-    expect(state.outlineReceived).toContain('Intro')
-    expect(state.outlineReceived).not.toContain('Hidden from Export')
-    expect(state.outlineReceived).toContain('Click Steps')
-    expect(state.outlineReceived).toContain('Final Only')
+    expect(state.outlineReceived).toBe('1||Intro\n3||Click Steps\n4||Final Only')
+  })
+
+  it('keeps multiline slide titles on one PDF outline line', async () => {
+    const dir = await makeTempDir()
+    const slides = makeSlides()
+    slides[0].title = 'First line\r\nsecond line\n'
+    slides[2].title = '  \n'
+    slides[3].level = 2
+    state.printContainerIds = ['1', '3', '4']
+
+    await exportSlides({
+      output: join(dir, 'titles.pdf'),
+      format: 'pdf',
+      slides,
+      total: slides.length,
+      withToc: true,
+      waitUntil: undefined,
+    })
+
+    expect(state.outlineReceived).toBe('1||First line second line\n3|-|Final Only')
   })
 
   it('skips export: false and respects export.clicks in per-slide PDF export', async () => {
@@ -226,6 +243,7 @@ describe('exportSlides with export frontmatter option', () => {
       slides,
       total: slides.length,
       withClicks: true,
+      withToc: true,
       waitUntil: undefined,
     })
 
@@ -240,6 +258,8 @@ describe('exportSlides with export frontmatter option', () => {
     const pdf = await PDFDocument.load(await fs.readFile(out))
     // Slide 1 (clicks 0,1 = 2 pages) + Slide 2 (0) + Slide 3 (clicks 0,2 = 2 pages) + Slide 4 (final = 1 page) = 5 pages
     expect(pdf.getPageCount()).toBe(5)
+    // Like one-piece export, each entry targets the last captured step of the slide.
+    expect(state.outlineReceived).toBe('2||Intro\n4||Click Steps\n5||Final Only')
   })
 
   it('excludes export: false slides from one-piece PNG and PPTX exports', async () => {
