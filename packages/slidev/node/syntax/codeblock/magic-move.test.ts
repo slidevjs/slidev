@@ -52,6 +52,48 @@ it('resolves snippet imports before magic move validation', async () => {
   expect(watched[0]).toEqual(new Set([0]))
 })
 
+it('resolves snippet imports from the workspace root', async () => {
+  const md = MarkdownExit({ html: true })
+  const userWorkspaceRoot = path.join(__dirname, '../../../../../test/fixtures/')
+  const userRoot = path.join(userWorkspaceRoot, 'markdown')
+
+  md.use(MarkdownItCodeblocks, {
+    userRoot,
+    userWorkspaceRoot,
+    roots: [userRoot],
+    data: {
+      watchFiles: {},
+      slides: [
+        {
+          index: 0,
+          source: {
+            filepath: path.join(userRoot, 'minimal.md'),
+          },
+        },
+      ],
+      config: { lineNumbers: false },
+    },
+    utils: {
+      shiki,
+      shikiOptions: { theme: 'nord' },
+    },
+  } as any, [])
+
+  const result = await md.renderAsync([
+    '````md magic-move',
+    '<<< ../snippets/snippet.ts',
+    '````',
+  ].join('\n'), { id: 'slides.md__slidev_1.md' })
+
+  expect(result).toContain('<ShikiMagicMove ')
+
+  await expect(md.renderAsync([
+    '````md magic-move',
+    '<<< ../../../outside.ts',
+    '````',
+  ].join('\n'), { id: 'slides.md__slidev_1.md' })).rejects.toThrow('Code snippet path escapes the project root')
+})
+
 it('keeps step languages containing `#` or `+`', async () => {
   const md = MarkdownExit({ html: true })
 
