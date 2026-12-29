@@ -1,5 +1,15 @@
+import type { BrowserContext } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { goPage, revealNavControls, waitForSlideReady } from './helpers/nav'
+
+async function allowClipboardSoCopyingKeepsFocus(context: BrowserContext, browserName: string) {
+  if (browserName === 'chromium')
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+}
+
+function swallowButtonBlurAsFirefoxDoesOnRemoval() {
+  addEventListener('blur', e => e.target instanceof HTMLButtonElement && e.stopImmediatePropagation(), true)
+}
 
 test.describe('Navigation, shortcuts, and theme', () => {
   test.beforeEach(async ({ page }) => {
@@ -49,6 +59,104 @@ test.describe('Navigation, shortcuts, and theme', () => {
     await prevButton.click()
     await expect(page).toHaveURL('/1')
     await expect(prevButton).toHaveClass(/\bdisabled\b/)
+  })
+
+  for (const view of ['', '/presenter']) {
+    test(`keeps shortcuts working after a mouse click on a slide button or link (${view || 'play'})`, async ({ page, context, browserName }) => {
+      await allowClipboardSoCopyingKeepsFocus(context, browserName)
+
+      for (const key of ['ArrowRight', 'Space', 'PageDown']) {
+        await page.goto(`${view}/2`)
+        await page.locator('#slideshow .slidev-page-2 .slidev-code-copy').click()
+        await page.keyboard.press(key)
+        await expect(page).toHaveURL(`${view}/3`)
+      }
+
+      await page.goto(`${view}/nav-controls-links`)
+      await page.locator('#slideshow .e2e-corner-link').click()
+      await expect(page).toHaveURL(/#corner-clicked$/)
+      await page.keyboard.press('PageUp')
+      await expect(page).not.toHaveURL(/nav-controls-links/)
+
+      await page.goto(`${view}/nav-controls-links`)
+      const button = page.locator('#slideshow .e2e-bottom-left-button')
+      await button.click()
+      await button.evaluate(el => delete el.dataset.clicked)
+      await page.keyboard.press('Shift+Space')
+      await expect(page).not.toHaveURL(/nav-controls-links/)
+      await expect(button).not.toHaveAttribute('data-clicked')
+    })
+  }
+
+  test('leaves a slide button reached with Tab to Space and Enter', async ({ page }) => {
+    for (const view of ['', '/presenter']) {
+      await page.goto(`${view}/nav-controls-links`)
+      const button = page.locator('#slideshow .e2e-bottom-left-button')
+      await expect(button).toBeVisible()
+      for (let i = 0; i < 40 && !await button.evaluate(el => el === document.activeElement); i++)
+        await page.keyboard.press('Tab')
+
+      for (const key of ['Space', 'Enter']) {
+        await button.evaluate(el => delete el.dataset.clicked)
+        await page.keyboard.press(key)
+        await expect(button).toHaveAttribute('data-clicked', 'true')
+      }
+      await page.keyboard.press('ArrowLeft')
+      await expect(button).toBeFocused()
+      await expect(page).toHaveURL(`${view}/nav-controls-links`)
+    }
+  })
+
+  test('leaves focus and Enter to a clicked slide button', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', 'a click does not focus a button in WebKit')
+    await page.goto('/nav-controls-links')
+    const button = page.locator('#slideshow .e2e-bottom-left-button')
+    await button.click()
+    await page.keyboard.press('x')
+    await expect(button).toBeFocused()
+    for (let i = 0; i < 2; i++) {
+      await button.evaluate(el => delete el.dataset.clicked)
+      await page.keyboard.press('Enter')
+      await expect(button).toHaveAttribute('data-clicked', 'true')
+    }
+    await expect(page).toHaveURL('/nav-controls-links')
+  })
+
+  test('leaves a key to the clicked slide button that handles it', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', 'a click does not focus a button in WebKit')
+    await page.goto('/nav-controls-links')
+    const button = page.locator('#slideshow .e2e-bottom-left-button')
+    await button.evaluate(el => el.addEventListener('keydown', e => (e as KeyboardEvent).key === 'ArrowLeft' && e.preventDefault()))
+    await button.click()
+    await page.keyboard.press('ArrowLeft')
+    await expect(button).toBeFocused()
+    await expect(page).toHaveURL('/nav-controls-links')
+    await page.keyboard.press('PageUp')
+    await expect(page).not.toHaveURL(/nav-controls-links/)
+  })
+
+  test('Enter in the overview does not click the slide button clicked before', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', 'a click does not focus a button in WebKit')
+    await page.goto('/nav-controls-links')
+    const button = page.locator('#slideshow .e2e-bottom-left-button')
+    await button.click()
+    await button.evaluate(el => delete el.dataset.clicked)
+    await page.keyboard.press('o')
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('Enter')
+    await expect(page).not.toHaveURL(/nav-controls-links/)
+    await expect(button).not.toHaveAttribute('data-clicked')
+  })
+
+  test('keeps shortcuts working after a slide button removes itself', async ({ page }) => {
+    await page.addInitScript(swallowButtonBlurAsFirefoxDoesOnRemoval)
+    await page.goto('/nav-controls-links')
+    const button = page.locator('#slideshow .e2e-bottom-left-button')
+    await button.evaluate(el => el.addEventListener('click', () => el.remove()))
+    await button.click()
+    await expect(button).toHaveCount(0)
+    await page.keyboard.press('PageUp')
+    await expect(page).not.toHaveURL(/nav-controls-links/)
   })
 
   test('supports Goto dialog fuzzy search by title and Escape dismissal', async ({ page }) => {
