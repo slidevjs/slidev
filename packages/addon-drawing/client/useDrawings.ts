@@ -154,8 +154,14 @@ export const useDrawings = createSharedComposable(() => {
     loadCanvas()
   }, { immediate: true })
 
+  function resetDrawing() {
+    isDrawing.value = false
+  }
+
   drauu.on('start', () => isDrawing.value = true)
-  drauu.on('end', () => isDrawing.value = false)
+  drauu.on('end', resetDrawing)
+  drauu.on('canceled', resetDrawing)
+  drauu.on('unmounted', resetDrawing)
 
   // Overview shortcuts can close the overview synchronously before this listener runs.
   const modalKeydowns = new WeakSet<KeyboardEvent>()
@@ -227,6 +233,7 @@ export const useDrawings = createSharedComposable(() => {
   window.addEventListener('keydown', onKeydown, false)
 
   onScopeDispose(() => {
+    resetDrawing()
     stopPatch?.()
     window.removeEventListener('keydown', onKeydownCapture, true)
     window.removeEventListener('keydown', onKeydown, false)
