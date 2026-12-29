@@ -7,7 +7,7 @@ import { createDebug } from 'obug'
 import path from 'pathe'
 import { resolveAddons, resolveBuiltinAddons } from './integrations/addons'
 import { createOptionalDepsManager } from './integrations/optionalDeps'
-import { getThemeMeta, resolveTheme } from './integrations/themes'
+import { getThemeMeta, resolveTheme, resolveThemeRaw } from './integrations/themes'
 import { parser } from './parser'
 import { getRoots, importOptionalDependency, promptForOptionalInstallation, resolveEntry, toAtFS } from './resolver'
 import setupIndexHtml from './setups/indexHtml'
@@ -18,13 +18,6 @@ import { createAddonDepsConfig } from './vite/extendConfig'
 const RE_FILE_EXTENSION = /\.\w+$/
 
 const debug = createDebug('slidev:options')
-
-export function resolveThemeRaw(theme: string | undefined, headmatter: Record<string, unknown>) {
-  const themeRaw = theme || headmatter.theme as string | null | undefined
-  return themeRaw === null
-    ? 'none'
-    : (themeRaw || 'default')
-}
 
 export async function resolveOptions(
   entryOptions: SlidevEntryOptions,

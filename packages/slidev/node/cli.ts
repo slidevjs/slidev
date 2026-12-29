@@ -127,8 +127,8 @@ cli.command(
       { getPort },
       { createServer },
       { BUILTIN_ADDONS, detectBuiltinAddons },
-      { getThemeMeta },
-      { resolveOptions, resolveThemeRaw },
+      { getThemeMeta, resolveThemeRaw },
+      { resolveOptions },
       { parser },
     ] = await Promise.all([
       ensurePreparser(),
@@ -660,7 +660,7 @@ cli.command(
         async ({ entry: entryRaw, dir, theme: themeInput }) => {
           const [
             ,
-            { resolveTheme },
+            { resolveTheme, resolveThemeRaw },
             { resolveOptions },
             { parser },
             { resolveEntry },
@@ -676,10 +676,7 @@ cli.command(
           const entry = await resolveEntry(entryRaw)
           const options = await resolveOptions({ entry }, 'dev')
           const data = await parser.load(options, entry)
-          let themeRaw = themeInput || data.headmatter.theme as string | null | undefined
-          themeRaw = themeRaw === null
-            ? 'none'
-            : (themeRaw || 'default')
+          const themeRaw = resolveThemeRaw(themeInput, data.headmatter)
           if (themeRaw === 'none') {
             console.error('Cannot eject theme "none"')
             process.exit(1)
