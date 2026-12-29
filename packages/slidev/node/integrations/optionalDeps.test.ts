@@ -345,7 +345,12 @@ describe('optional feature plugins', () => {
         this.body = chunk
       },
     }
-    await middlewares[0]({ url: MCP_ENDPOINT }, res, vi.fn())
+    await middlewares[0]({
+      url: MCP_ENDPOINT,
+      method: 'GET',
+      headers: { host: 'localhost:3030' },
+      socket: { remoteAddress: '127.0.0.1' },
+    }, res, vi.fn())
 
     expect(requestOptionalDependency).toHaveBeenCalledWith('@slidev/mcp', 'Slidev MCP server')
     expect(res.statusCode).toBe(503)
