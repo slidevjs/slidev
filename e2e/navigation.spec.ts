@@ -210,3 +210,48 @@ test.describe('Navigation, shortcuts, and theme', () => {
     expect(Math.abs(navBox.width - containerBox.width)).toBeLessThanOrEqual(1)
   })
 })
+
+test.describe('Touch on the black area around the slide', () => {
+  // A portrait screen has black bars above and below the slide
+  test.use({
+    viewport: { width: 400, height: 800 },
+    hasTouch: true,
+  })
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/4')
+    await waitForSlideReady(page)
+  })
+
+  test('a tap or a mouse click navigates to the side it lands on', async ({ page }) => {
+    await page.touchscreen.tap(300, 700)
+    await expect(page).toHaveURL('/5')
+    await page.touchscreen.tap(100, 700)
+    await expect(page).toHaveURL('/4')
+    await page.mouse.click(300, 700)
+    await expect(page).toHaveURL('/5')
+  })
+
+  test('a swipe navigates once, in the swipe direction', async ({ page }) => {
+    const cdp = await page.context().newCDPSession(page)
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...xs: number[]) => cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: xs.map(x => ({ x, y: 700 })),
+    })
+    const swipe = async (from: number, to: number) => {
+      await touch('touchStart', from)
+      await touch('touchMove', to)
+      await touch('touchEnd')
+    }
+
+    // Each swipe starts on the side where a tap would go the other way
+    await swipe(250, 390)
+    await expect(page).toHaveURL('/3')
+    await swipe(150, 10)
+    await expect(page).toHaveURL('/4')
+
+    // A finger that slips during a tap still counts as a tap
+    await swipe(300, 280)
+    await expect(page).toHaveURL('/5')
+  })
+})

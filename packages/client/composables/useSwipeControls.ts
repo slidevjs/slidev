@@ -39,4 +39,6 @@ export function useSwipeControls(root: Ref<HTMLElement | undefined>) {
       }
     },
   })
+
+  return { direction }
 }
