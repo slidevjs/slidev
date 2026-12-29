@@ -726,6 +726,50 @@ describe('useDrawings permissions', () => {
     scope.stop()
   })
 
+  it('updates lastSyncedContent when skipping an identical canvas so remote redo is not dropped', async () => {
+    const { drawings, loadSpy, patchDrawingState, setDump, emitPatch, scope } = await setup({
+      featureDrawings: true,
+      syncAll: false,
+      isPresenter: false,
+      initialMounted: true,
+    })
+
+    await Promise.resolve()
+    loadSpy.mockClear()
+    patchDrawingState.mockClear()
+
+    // Presenter draws stroke S1 -> viewer loads it
+    emitPatch({ 1: '<path id="s1"/>' })
+    setDump('<path id="s1"/>')
+    expect(loadSpy).toHaveBeenCalledTimes(1)
+    expect(loadSpy).toHaveBeenCalledWith('<path id="s1"/>')
+    loadSpy.mockClear()
+
+    // Viewer clears locally (syncAll: false -> does not patch remote state)
+    drawings.clear()
+    setDump('')
+    expect(patchDrawingState).not.toHaveBeenCalled()
+
+    // Unrelated slide 2 edit while slide 1 is still S1 remotely -> must not overwrite local clear
+    emitPatch({
+      1: '<path id="s1"/>',
+      2: '<path id="s2"/>',
+    })
+    expect(loadSpy).not.toHaveBeenCalled()
+
+    // Presenter undoes S1 -> remote sends '' matching viewer's empty canvas:
+    // skip redundant drauu.load('') but advance lastSyncedContent to ''
+    emitPatch({ 1: '' })
+    expect(loadSpy).not.toHaveBeenCalled()
+
+    // Presenter redoes S1 -> remote sends S1 again: must reload instead of dropping
+    emitPatch({ 1: '<path id="s1"/>' })
+    expect(loadSpy).toHaveBeenCalledTimes(1)
+    expect(loadSpy).toHaveBeenCalledWith('<path id="s1"/>')
+
+    scope.stop()
+  })
+
   it('ignores out-of-range digit color shortcuts like Digit0 and selects valid colors for Digit1-Digit7', async () => {
     const { drawings, dispatchKeydown, scope } = await setup({
       featureDrawings: true,
