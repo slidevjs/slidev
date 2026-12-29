@@ -18,7 +18,8 @@
   },
   "files": [
     "index.mjs",
-    "template"
+    "template-starter",
+    "template-full-demo"
   ],
   "engines": {
     "node": ">=22.12.0"

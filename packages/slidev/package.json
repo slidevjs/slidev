@@ -43,8 +43,15 @@
   "peerDependencies": {
     "@slidev/addon-anime": "workspace:^",
     "@slidev/addon-comark": "workspace:^",
+    "@slidev/addon-katex": "workspace:^",
+    "@slidev/addon-mermaid": "workspace:^",
+    "@slidev/addon-monaco": "workspace:^",
+    "@slidev/addon-twoslash": "workspace:^",
     "@slidev/addon-typst": "workspace:^",
     "@slidev/addon-vue-jsx": "workspace:^",
+    "@slidev/addon-vueuse-motion": "workspace:^",
+    "@slidev/export": "workspace:^",
+    "@slidev/mcp": "workspace:^",
     "playwright-chromium": "^1.10.0",
     "vite-plugin-pwa": "^1.0.0 || ^2.0.0"
   },
@@ -55,10 +62,31 @@
     "@slidev/addon-comark": {
       "optional": true
     },
+    "@slidev/addon-katex": {
+      "optional": true
+    },
+    "@slidev/addon-mermaid": {
+      "optional": true
+    },
+    "@slidev/addon-monaco": {
+      "optional": true
+    },
+    "@slidev/addon-twoslash": {
+      "optional": true
+    },
     "@slidev/addon-typst": {
       "optional": true
     },
     "@slidev/addon-vue-jsx": {
+      "optional": true
+    },
+    "@slidev/addon-vueuse-motion": {
+      "optional": true
+    },
+    "@slidev/export": {
+      "optional": true
+    },
+    "@slidev/mcp": {
       "optional": true
     },
     "playwright-chromium": {
@@ -72,21 +100,13 @@
     "@antfu/ni": "catalog:prod",
     "@antfu/utils": "catalog:frontend",
     "@iconify-json/carbon": "catalog:icons",
-    "@iconify-json/ph": "catalog:icons",
     "@iconify-json/svg-spinners": "catalog:icons",
     "@shikijs/magic-move": "catalog:frontend",
     "@slidev/addon-drawing": "workspace:*",
-    "@slidev/addon-katex": "workspace:*",
-    "@slidev/addon-mermaid": "workspace:*",
-    "@slidev/addon-monaco": "workspace:*",
     "@slidev/addon-plantuml": "workspace:*",
     "@slidev/addon-pwa": "workspace:*",
     "@slidev/addon-recording": "workspace:*",
-    "@slidev/addon-twoslash": "workspace:*",
-    "@slidev/addon-vueuse-motion": "workspace:*",
     "@slidev/client": "workspace:*",
-    "@slidev/export": "workspace:*",
-    "@slidev/mcp": "workspace:*",
     "@slidev/parser": "workspace:*",
     "@slidev/types": "workspace:*",
     "@unocss/extractor-mdc": "catalog:prod",
@@ -127,7 +147,6 @@
     "uqr": "catalog:prod",
     "verkit": "catalog:prod",
     "vite": "catalog:prod",
-    "vite-plugin-inspect": "catalog:prod",
     "vite-plugin-remote-assets": "catalog:prod",
     "vite-plugin-static-copy": "catalog:prod",
     "vite-plugin-vue-server-ref": "catalog:prod",
@@ -137,6 +156,15 @@
     "yargs": "catalog:prod"
   },
   "devDependencies": {
-    "@hedgedoc/markdown-it-plugins": "catalog:prod"
+    "@hedgedoc/markdown-it-plugins": "catalog:prod",
+    "@slidev/addon-anime": "workspace:*",
+    "@slidev/addon-katex": "workspace:*",
+    "@slidev/addon-mermaid": "workspace:*",
+    "@slidev/addon-monaco": "workspace:*",
+    "@slidev/addon-twoslash": "workspace:*",
+    "@slidev/addon-vue-jsx": "workspace:*",
+    "@slidev/addon-vueuse-motion": "workspace:*",
+    "@slidev/export": "workspace:*",
+    "@slidev/mcp": "workspace:*"
   }
 }

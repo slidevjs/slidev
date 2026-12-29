@@ -12,9 +12,9 @@ Web-based slides maker built on Vite, Vue, and Markdown.
 - Technical presentations or slidedecks with live code examples
 - Syntax-highlighted code snippets with animations
 - Interactive demos (Monaco editor, runnable code)
-- Mathematical equations (LaTeX) or diagrams (Mermaid, PlantUML)
+- Mathematical equations (LaTeX / Typst) or diagrams (Mermaid, PlantUML)
 - Record presentations with presenter notes
-- Export to PDF, PPTX, or host as SPA
+- Export to PDF, PPTX, PNG, standalone HTML, or host as SPA
 - Code walkthroughs for developer talks or workshops
 
 ## Prerequisites
@@ -29,10 +29,12 @@ Do not assume a development setup exists. If either check fails, walk the user t
 ## Quick Start
 
 ```bash
-pnpm create slidev    # Create project
-pnpm run dev          # Start dev server (opens http://localhost:3030)
-pnpm run build        # Build static SPA
-pnpm run export       # Export to PDF (requires playwright-chromium)
+pnpm create slidev                       # Create project (default: starter with anime + mermaid)
+pnpm create slidev --template full-demo  # Create full showcase with all optional addons
+pnpm run dev                             # Start dev server (opens http://localhost:3030)
+pnpm run build                           # Build static SPA
+pnpm run export                          # Export to PDF (requires @slidev/export + playwright-chromium)
+pnpm slidev migrate                      # Detect & install optional v54 packages for existing decks
 ```
 
 Use the existing project's scripts and package manager. Read the dev server's reported URL; port 3030 is the default, but another port may be selected.
@@ -126,9 +128,10 @@ Presenter notes go here
 
 | Feature | Usage | Reference |
 |---------|-------|-----------|
-| Mermaid diagrams | `` ```mermaid `` | [diagram-mermaid](references/diagram-mermaid.md) |
+| Mermaid diagrams | `` ```mermaid `` _(optional `@slidev/addon-mermaid`)_ | [diagram-mermaid](references/diagram-mermaid.md) |
 | PlantUML diagrams | `` ```plantuml `` | [diagram-plantuml](references/diagram-plantuml.md) |
-| LaTeX math | `$inline$` or `$$block$$` | [diagram-latex](references/diagram-latex.md) |
+| LaTeX math (KaTeX) | `$inline$`, `$$block$$`, `` ```katex `` _(optional `@slidev/addon-katex`)_ | [diagram-latex](references/diagram-latex.md) |
+| Typst math & diagrams | `math: typst` or `` ```typst `` _(optional `@slidev/addon-typst`)_ | [diagram-typst](references/diagram-typst.md) |
 
 ### Layout & Styling
 
@@ -149,6 +152,7 @@ Presenter notes go here
 | Feature | Usage | Reference |
 |---------|-------|-----------|
 | Click animations | `v-click`, `<v-clicks>` | [core-animations](references/core-animations.md) |
+| Anime.js animations | `v-anime`, `useAnime()` _(recommended; optional `@slidev/addon-anime`)_ | [animation-anime](references/animation-anime.md) |
 | Rough markers | `v-mark.underline`, `v-mark.circle` | [animation-rough-marker](references/animation-rough-marker.md) |
 | Drawing mode | Press `C` or config `drawings:` | [animation-drawing](references/animation-drawing.md) |
 | Direction styles | `forward:delay-300` | [style-direction](references/style-direction.md) |
@@ -183,17 +187,18 @@ Presenter notes go here
 | OG image | `seoMeta.ogImage` or `og-image.png` | [build-og-image](references/build-og-image.md) |
 | SEO tags | `seoMeta:` | [build-seo-meta](references/build-seo-meta.md) |
 
-**Export prerequisite**: CLI export uses `playwright-chromium`. If it is missing, add it using the project's package manager. For browser launch, timeout, or rendering errors, diagnose the reported cause; see [export troubleshooting](references/core-exporting.md#troubleshooting).
+**Export prerequisite**: CLI static export (`pdf`/`pptx`/`png`/`md`) uses optional `@slidev/export` and `playwright-chromium` (`slidev export --format html` needs neither). For browser launch, timeout, or rendering errors, diagnose the reported cause; see [export troubleshooting](references/core-exporting.md#troubleshooting).
 
 ### Editor & Tools
 
 | Feature | Usage | Reference |
 |---------|-------|-----------|
+| Built-in & optional addons | Auto-detected addons & `slidev migrate` | [tool-builtin-addons](references/tool-builtin-addons.md) |
 | Side editor | Click edit icon | [editor-side](references/editor-side.md) |
 | VS Code extension | Install `antfu.slidev` | [editor-vscode](references/editor-vscode.md) |
 | Prettier | `prettier-plugin-slidev` | [editor-prettier](references/editor-prettier.md) |
 | Eject theme | `slidev theme eject` | [tool-eject-theme](references/tool-eject-theme.md) |
-| MCP server (AI agents) | `http://localhost:<port>/__mcp` or `slidev mcp` | [tool-mcp](references/tool-mcp.md) |
+| MCP server (AI agents) | `http://localhost:<port>/__mcp` or `slidev mcp` _(optional deps)_ | [tool-mcp](references/tool-mcp.md) |
 
 ### Lifecycle & API
 

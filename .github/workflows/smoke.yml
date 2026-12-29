@@ -100,6 +100,32 @@ jobs:
           name: slidev-packages
           path: /tmp/slidev-pkgs
 
+      - name: Scaffold minimal @slidev/cli project
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            fs.mkdirSync('../temp/minimal-project', { recursive: true });
+            fs.writeFileSync('../temp/minimal-project/package.json', JSON.stringify({
+              name: 'minimal',
+              type: 'module',
+              private: true,
+              scripts: {
+                build: 'slidev build',
+                'export:html': 'slidev export --format html',
+              },
+            }, null, 2));
+            fs.writeFileSync('../temp/minimal-project/slides.md', '---\ntheme: none\n---\n\n# Minimal Slidev\n\nLean core install without optional addons.\n');
+            if ('${{ matrix.hoist }}' === 'true' && '${{ matrix.pm }}' === 'pnpm')
+              fs.writeFileSync('../temp/minimal-project/.npmrc', 'shamefully-hoist=true\n');
+          "
+
+      - name: Test minimal @slidev/cli install (no optional addons)
+        working-directory: ../temp/minimal-project
+        run: |
+          ${{ matrix.pm }} i /tmp/slidev-pkgs/cli.tgz
+          ${{ matrix.pm }} run build
+          ${{ matrix.pm }} run export:html
+
       - name: Create new project
         run: |
           npm i -g /tmp/slidev-pkgs/create-app.tgz
@@ -115,7 +141,7 @@ jobs:
         working-directory: ../temp/slidev-project
 
       - name: Install project (npm, pnpm)
-        run: ${{ matrix.pm }} i /tmp/slidev-pkgs/cli.tgz playwright-chromium
+        run: ${{ matrix.pm }} i /tmp/slidev-pkgs/cli.tgz /tmp/slidev-pkgs/addon-anime.tgz /tmp/slidev-pkgs/addon-mermaid.tgz /tmp/slidev-pkgs/export.tgz playwright-chromium
         working-directory: ../temp/slidev-project
         if: ${{ matrix.pm != 'yarn' }}
 
@@ -124,7 +150,7 @@ jobs:
         working-directory: ../temp/slidev-project
 
       - name: Install project (yarn)
-        run: yarn add /tmp/slidev-pkgs/cli.tgz playwright-chromium
+        run: yarn add /tmp/slidev-pkgs/cli.tgz /tmp/slidev-pkgs/addon-anime.tgz /tmp/slidev-pkgs/addon-mermaid.tgz /tmp/slidev-pkgs/export.tgz playwright-chromium
         working-directory: ../temp/slidev-project
         if: ${{ matrix.pm == 'yarn' }}
 
@@ -152,7 +178,7 @@ jobs:
       # gap needs an upstream fix in pnpm or in the plugins that import
       # `@vue/compiler-sfc` lazily. Re-enable once that lands.
       - name: Install globally
-        run: npm i -g /tmp/slidev-pkgs/cli.tgz playwright-chromium @slidev/theme-seriph
+        run: npm i -g /tmp/slidev-pkgs/cli.tgz /tmp/slidev-pkgs/addon-anime.tgz /tmp/slidev-pkgs/addon-mermaid.tgz /tmp/slidev-pkgs/export.tgz playwright-chromium @slidev/theme-seriph
         if: ${{ matrix.pm == 'npm' }}
 
       - name: Create slide file

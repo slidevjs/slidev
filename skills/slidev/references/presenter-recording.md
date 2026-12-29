@@ -35,4 +35,4 @@ Options:
 
 ## Technology
 
-Powered by RecordRTC and WebRTC API.
+Powered by the bundled `@slidev/addon-recording` addon (`RecordRTC`, WebRTC API, and `@sapphi-red/web-noise-suppressor`). Disable in headmatter with `record: false`.

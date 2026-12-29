@@ -5,7 +5,7 @@ description: Comark Syntax support
 
 # Comark Syntax
 
-Enhanced Markdown with component and style syntax.
+Enhanced Markdown with component and style syntax via the optional `@slidev/addon-comark` addon (`pnpm add -D @slidev/addon-comark`, or let Slidev prompt when `comark: true` / `mdc: true` is set).
 
 ## Enable
 

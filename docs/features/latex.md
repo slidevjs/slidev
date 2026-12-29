@@ -2,19 +2,23 @@
 relates:
   - features/builtin-addons
   - features/typst
-  - Demo: /demo/starter/11
+  - Demo: /demo/full-demo/12
   - KaTeX: https://katex.org/
-tags: [codeblock, syntax]
+tags: [codeblock, syntax, addon]
 description: |
-  Slidev comes with LaTeX support out-of-box, powered by KaTeX.
+  Opt-in LaTeX math rendering powered by KaTeX (`@slidev/addon-katex`).
 ---
 
 # LaTeX
 
-Slidev comes with LaTeX support out-of-box, powered by [KaTeX](https://katex.org/).
+Slidev supports LaTeX math equations powered by [KaTeX](https://katex.org/) through the opt-in `@slidev/addon-katex` addon.
+
+::: info Optional Addon
+`@slidev/addon-katex` is an optional peer dependency of `@slidev/cli` (pre-installed in the `full-demo` template). Install it with `pnpm add -D @slidev/addon-katex`, or write `$...$` / `$$...$$` / ` ```katex ` in your slides and let Slidev prompt you automatically. See <LinkInline link="features/builtin-addons#optional-dependencies" />.
+:::
 
 ::: tip
-Prefer [Typst](https://typst.app/) syntax for math or diagrams? Set `math: typst` in your headmatter to use the opt-in `@slidev/addon-typst` addon — see <LinkInline link="features/typst" />.
+Prefer [Typst](https://typst.app/) syntax for math or diagrams? Set `math: typst` in your headmatter to use the opt-in `@slidev/addon-typst` addon — see <LinkInline link="features/typst" />. Both ` ```katex ` and ` ```typst ` fenced blocks can also coexist in the same deck.
 :::
 
 ## Inline

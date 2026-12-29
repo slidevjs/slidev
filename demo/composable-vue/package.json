@@ -9,7 +9,9 @@
   "devDependencies": {
     "@iconify-json/mdi": "catalog:icons",
     "@iconify-json/ri": "catalog:icons",
+    "@slidev/addon-monaco": "workspace:*",
     "@slidev/cli": "workspace:*",
+    "@slidev/export": "workspace:*",
     "@slidev/theme-default": "catalog:themes",
     "@slidev/theme-seriph": "catalog:themes",
     "@slidev/types": "workspace:*",

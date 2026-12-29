@@ -39,7 +39,7 @@
     "unocss": "catalog:prod",
     "unplugin-icons": "catalog:prod",
     "unplugin-vue-components": "catalog:prod",
-    "vite-plugin-inspect": "catalog:prod",
+    "vite-plugin-inspect": "catalog:docs",
     "vitepress": "catalog:docs",
     "vitepress-plugin-group-icons": "catalog:docs",
     "vitepress-plugin-llms": "catalog:docs",

@@ -61,8 +61,13 @@ addons:
 
 You can find the list of official addons and community addons in the [Addons Gallery](../resources/addon-gallery).
 
-### Built-in Addons {#builtin-addons}
+### Built-in & Official Optional Addons {#builtin-addons}
 
-Slidev ships six official built-in addons (`monaco`, `mermaid`, `plantuml`, `katex`, `twoslash`, and `pwa`) alongside `@slidev/cli`. They activate automatically when your slides use their syntax, headmatter, or `setup/*` files, so you do not need to install or list them manually.
+Slidev provides official addons that activate automatically whenever your slides use their syntax, headmatter, or `setup/*` files:
+
+- **Bundled with `@slidev/cli`**: `drawing`, `plantuml`, `pwa` (thin wrapper around optional `vite-plugin-pwa`), and `recording`.
+- **Optional (opt-in) peer dependencies**: `anime`, `mermaid`, `katex`, `typst`, `monaco`, `twoslash`, `vueuse-motion`, and `comark`. When a deck uses one that isn't installed yet, Slidev prompts to install it automatically in the browser (dev) or terminal (build/export).
+
+New projects scaffolded with `create-slidev` pre-install `anime` and `mermaid` in the default `starter` template, or all official addons in `--template full-demo`.
 
 <LinkCard link="features/builtin-addons" />

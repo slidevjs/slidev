@@ -79,7 +79,14 @@ vlt create slidev
 
 :::
 
-Follow the prompts to start your slides project. The slides content is in `slides.md`, which initially includes demos of most the Slidev features. For more information about the Markdown syntax, please check <LinkInline link="guide/syntax" />.
+Follow the prompts to choose a project name and template:
+
+- **`starter` (default)**: a lean starter deck pre-configured with `@slidev/addon-anime` and `@slidev/addon-mermaid`. Other official addons (KaTeX, Typst, Monaco, TwoSlash, CLI export) are installed automatically on demand when you use them.
+- **`full-demo`**: a full feature showcase pre-installing all official addons (`anime`, `mermaid`, `katex`, `typst`, `monaco`, `twoslash`, and `vueuse-motion`).
+
+You can also pass the template directly via `--template starter` or `--template full-demo` (for example, `pnpm create slidev my-slides --template full-demo`).
+
+The slides content is in `slides.md`. For more information about the Markdown syntax, please check <LinkInline link="guide/syntax" />, and see <LinkInline link="features/builtin-addons" /> for the full list of bundled and optional official addons.
 
 :::: details Single file usage (not recommended)
 

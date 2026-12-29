@@ -199,8 +199,8 @@ onMounted(() => {
       :class="title ? 'top-10' : 'top-0'"
       :title="copied ? 'Copied' : 'Copy'" @click="copyCode()"
     >
-      <ph-check-circle v-if="copied" class="p-2 w-8 h-8" />
-      <ph-clipboard v-else class="p-2 w-8 h-8" />
+      <carbon-checkmark-outline v-if="copied" class="p-2 w-8 h-8" />
+      <carbon-copy v-else class="p-2 w-8 h-8" />
     </button>
   </div>
 </template>
