@@ -204,10 +204,15 @@ export function prettifySlide(data: SourceSlideInfo) {
   data.content = trimed
     ? `\n${data.content.trim()}\n`
     : ''
-  data.raw = data.frontmatterDoc?.contents
+  // A document with only comments has no contents, `nullStr` avoids printing `null` for it
+  const doc = data.frontmatterDoc
+  const frontmatter = doc?.toString(doc.contents
+    ? {}
+    : { nullStr: '' }).trim()
+  data.raw = frontmatter
     ? data.frontmatterStyle === 'yaml'
-      ? `\`\`\`yaml\n${data.frontmatterDoc.toString().trim()}\n\`\`\`\n${data.content}`
-      : `---\n${data.frontmatterDoc.toString().trim()}\n---\n${data.content}`
+      ? `\`\`\`yaml\n${frontmatter}\n\`\`\`\n${data.content}`
+      : `---\n${frontmatter}\n---\n${data.content}`
     : data.content
   if (data.note)
     data.raw += `\n<!--\n${data.note.trim()}\n-->\n`
