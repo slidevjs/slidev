@@ -195,7 +195,7 @@ export function resolveFonts(fonts: FontOptions = {}): ResolvedFontOptions {
   const custom = parseFontList(fonts.custom)
   const local = parseFontList(fonts.local)
   const webfonts = fonts.webfonts
-    ? fonts.webfonts
+    ? parseFontList(fonts.webfonts)
     : fallbacks
       ? uniq([
           ...sans,
