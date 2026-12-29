@@ -294,6 +294,21 @@ Here is a basic example that covers all backgrounds in the application:
 
 The CLI export engine is published as a standalone package, [`@slidev/export`](https://www.npmjs.com/package/@slidev/export), with `playwright-chromium` as an optional peer dependency. It exports `exportSlides`, `exportNotes`, and `getExportOptions` if you want to invoke Slidev's PDF, PNG, PPTX, Editable PPTX, or Markdown exporter from custom Node scripts.
 
+When exporting to PNG (`format: 'png'`), pass `onPngFrame` to receive each image's filename, 1-based slide number, and rendered click step (`ExportPngFrame`) in export order:
+
+```ts
+import type { ExportPngFrame } from '@slidev/export'
+import { exportSlides } from '@slidev/export'
+
+const frames: ExportPngFrame[] = []
+await exportSlides({
+  // ...options
+  format: 'png',
+  onPngFrame: frame => frames.push(frame),
+})
+// frames: [{ file: '2.png', slideNo: 2, click: 3 }, { file: '004-01.png', slideNo: 4, click: 0 }, ...]
+```
+
 ## Troubleshooting
 
 ### Missing Content or Animation not Finished

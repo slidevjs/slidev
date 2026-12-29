@@ -41,6 +41,11 @@ export interface ExportOptions {
   scale?: number
   omitBackground?: boolean
   /**
+   * Called for each exported PNG frame with its filename, 1-based slide number, and rendered click step.
+   * Only applies to the `png` format.
+   */
+  onPngFrame?: (frame: ExportPngFrame) => unknown
+  /**
    * Generate tagged (accessible) PDF.
    * PDF tags are not preserved when merging multiple pages with `perSlide: true`.
    * @default true
@@ -79,8 +84,20 @@ export function resolveExportPages(
 
 interface ExportPngResult {
   slideIndex: number
+  /** The click step shown in the image. In per-slide mode, only resolved when `onPngFrame` is provided. */
+  click?: number
   buffer: Buffer
   filename: string
+}
+
+/** Metadata for a single PNG image exported by `exportSlides` */
+export interface ExportPngFrame {
+  /** File name of the image, relative to the output directory */
+  file: string
+  /** Slide number, starting from 1 */
+  slideNo: number
+  /** The click step shown in the image */
+  click: number
 }
 
 function addToTree(tree: TocItem[], info: SlideInfo, slideIndexes: Record<number, number>, level = 1) {
@@ -259,6 +276,7 @@ export async function exportSlides({
   scale = 1,
   waitUntil,
   omitBackground = false,
+  onPngFrame,
   tagged = true,
   userRoot,
   userWorkspaceRoot,
@@ -294,7 +312,16 @@ export async function exportSlides({
       await genPagePdf()
     }
     else if (format === 'png') {
-      await genPagePng(output)
+      const pngs = await genPagePng(output)
+      if (onPngFrame) {
+        for (const { filename, slideIndex, click } of pngs) {
+          await onPngFrame({
+            file: filename,
+            slideNo: slideIndex + 1,
+            click: click!,
+          })
+        }
+      }
     }
     else if (format === 'md') {
       await genPageMd()
@@ -420,6 +447,13 @@ export async function exportSlides({
       .locator(`[data-slidev-no="${no}"][data-slidev-clicks-total]`)
       .getAttribute('data-slidev-clicks-total', { timeout })
     return +(total || 0)
+  }
+
+  async function getClicksCurrent(no: number) {
+    const current = await page
+      .locator(`[data-slidev-no="${no}"][data-slidev-clicks-total]`)
+      .getAttribute('data-slidev-clicks', { timeout })
+    return +(current || 0)
   }
 
   // Navigate to every click step the slide exports and capture each of them
@@ -548,7 +582,8 @@ export async function exportSlides({
 
     for (let i = 0; i < count; i++) {
       const id = ids[i]
-      const slideNo = +id.split('-')[0]
+      // `<slide no>-<click step + 1>`, see PrintSlideClick.vue
+      const [slideNo, clickNo] = id.split('-').map(Number)
 
       // Only process slides that are in the specified range
       if (!pages.includes(slideNo))
@@ -562,7 +597,12 @@ export async function exportSlides({
       const filename = `${withClicks || pagesPerSlide[slideNo] > 1
         ? id
         : slideNo}.png`
-      result.push({ slideIndex: slideNo - 1, buffer, filename })
+      result.push({
+        slideIndex: slideNo - 1,
+        click: clickNo - 1,
+        buffer,
+        filename,
+      })
       if (writeToDisk)
         await fs.writeFile(path.join(writeToDisk, filename), buffer)
     }
@@ -578,7 +618,16 @@ export async function exportSlides({
       const filename = `${no.toString().padStart(2, '0')}${clicks
         ? `-${clicks}`
         : ''}.png`
-      result.push({ slideIndex: no - 1, buffer, filename })
+      // Markdown and PPTX exports also use these PNGs, but do not expose PNG frame callbacks
+      const click = format === 'png' && onPngFrame
+        ? await getClicksCurrent(no)
+        : undefined
+      result.push({
+        slideIndex: no - 1,
+        click,
+        buffer,
+        filename,
+      })
       if (writeToDisk) {
         await fs.writeFile(
           path.join(writeToDisk, filename),
