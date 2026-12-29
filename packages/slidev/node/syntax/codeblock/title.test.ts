@@ -10,6 +10,7 @@ const titles = [
   'say "hi"',
   'src\\main.ts',
   '日本語 & <T>.ts',
+  'a &quot; b',
 ]
 
 it.each(titles.flatMap(title => [

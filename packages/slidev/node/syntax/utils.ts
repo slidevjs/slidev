@@ -14,7 +14,7 @@ export function escapeVueInCode(md: string) {
  * Quote a string as a static HTML attribute value
  */
 export function quoteAttribute(value: string) {
-  return `"${value.replace(/"/g, '&quot;')}"`
+  return `"${value.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`
 }
 
 export function extractBracedExpression(input: string): string | undefined {
