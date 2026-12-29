@@ -41,11 +41,10 @@ export interface ExportOptions {
   scale?: number
   omitBackground?: boolean
   /**
-   * Write a `manifest.json` next to the exported images, mapping each of them to its slide and click step.
+   * Called for each exported PNG frame with its filename, 1-based slide number, and rendered click step.
    * Only applies to the `png` format.
-   * @default false
    */
-  withManifest?: boolean
+  onPngFrame?: (frame: ExportPngFrame) => unknown
   /**
    * Generate tagged (accessible) PDF.
    * PDF tags are not preserved when merging multiple pages with `perSlide: true`.
@@ -85,24 +84,20 @@ export function resolveExportPages(
 
 interface ExportPngResult {
   slideIndex: number
-  /** The click step shown in the image. In per-slide mode, only resolved for the manifest. */
+  /** The click step shown in the image. In per-slide mode, only resolved when `onPngFrame` is provided. */
   click?: number
   buffer: Buffer
   filename: string
 }
 
-/** Content of the `manifest.json` written by the `withManifest` option */
-export interface ExportPngManifest {
-  version: 1
-  /** The exported images, in export order */
-  frames: {
-    /** File name of the image, relative to the manifest */
-    file: string
-    /** Slide number, starting from 1 */
-    slideNo: number
-    /** The click step shown in the image */
-    click: number
-  }[]
+/** Metadata for a single PNG image exported by `exportSlides` */
+export interface ExportPngFrame {
+  /** File name of the image, relative to the output directory */
+  file: string
+  /** Slide number, starting from 1 */
+  slideNo: number
+  /** The click step shown in the image */
+  click: number
 }
 
 function addToTree(tree: TocItem[], info: SlideInfo, slideIndexes: Record<number, number>, level = 1) {
@@ -274,7 +269,7 @@ export async function exportSlides({
   scale = 1,
   waitUntil,
   omitBackground = false,
-  withManifest = false,
+  onPngFrame,
   tagged = true,
   userRoot,
   userWorkspaceRoot,
@@ -311,8 +306,15 @@ export async function exportSlides({
     }
     else if (format === 'png') {
       const pngs = await genPagePng(output)
-      if (withManifest)
-        await writePngManifest(pngs)
+      if (onPngFrame) {
+        for (const { filename, slideIndex, click } of pngs) {
+          await onPngFrame({
+            file: filename,
+            slideNo: slideIndex + 1,
+            click: click!,
+          })
+        }
+      }
     }
     else if (format === 'md') {
       await genPageMd()
@@ -606,8 +608,8 @@ export async function exportSlides({
       const filename = `${no.toString().padStart(2, '0')}${clicks
         ? `-${clicks}`
         : ''}.png`
-      // Markdown and PPTX exports also use these PNGs, but have no manifest
-      const click = format === 'png' && withManifest
+      // Markdown and PPTX exports also use these PNGs, but do not expose PNG frame callbacks
+      const click = format === 'png' && onPngFrame
         ? await getClicksCurrent(no)
         : undefined
       result.push({
@@ -645,18 +647,6 @@ export async function exportSlides({
     return perSlide
       ? genPagePngPerSlide(writeToDisk)
       : genPagePngOnePiece(writeToDisk)
-  }
-
-  async function writePngManifest(pngs: ExportPngResult[]) {
-    const manifest: ExportPngManifest = {
-      version: 1,
-      frames: pngs.map(({ filename, slideIndex, click }) => ({
-        file: filename,
-        slideNo: slideIndex + 1,
-        click: click!,
-      })),
-    }
-    await fs.writeFile(path.join(output, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
   }
 
   async function genPageMd() {
@@ -789,7 +779,6 @@ export function getExportOptions(args: ExportArgs, options: ResolvedSlidevOption
       withToc: args['with-toc'],
       perSlide: args['per-slide'],
       omitBackground: args['omit-background'],
-      withManifest: args['with-manifest'],
     }),
   }
   const {
@@ -807,7 +796,6 @@ export function getExportOptions(args: ExportArgs, options: ResolvedSlidevOption
     perSlide,
     scale,
     omitBackground,
-    withManifest,
     tagged,
   } = config
   outFilename = output || outFilename || options.data.config.exportFilename || `${path.basename(entry, '.md')}-export`
@@ -838,7 +826,6 @@ export function getExportOptions(args: ExportArgs, options: ResolvedSlidevOption
     perSlide: perSlide || false,
     scale: scale || 2,
     omitBackground: omitBackground ?? false,
-    withManifest: withManifest ?? false,
     tagged: tagged ?? true,
     userRoot: options.userRoot,
     userWorkspaceRoot: options.userWorkspaceRoot,
