@@ -12,7 +12,6 @@ function preview() {
   }
   const addEventListener = vi.fn()
   runInNewContext(html.split('<script>')[1].split('</script>')[0], {
-    URL,
     window: { addEventListener },
     document: {
       getElementById: () => ({ contentWindow: frame }),
