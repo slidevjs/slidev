@@ -23,6 +23,16 @@ export interface SharedState {
     style?: 'cursor' | 'laser'
   }
 
+  camera?: {
+    active: boolean
+    placement?: {
+      x: number
+      y: number
+      size: number
+    }
+    slideNo?: number
+  }
+
   lastUpdate?: {
     id: string
     type: 'presenter' | 'viewer'
