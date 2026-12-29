@@ -994,18 +994,32 @@
           "default": "google"
         },
         "webfonts": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
           "description": "Specify web fonts names, will detect from `sans`, `mono`, `serif` if not provided",
           "markdownDescription": "Specify web fonts names, will detect from `sans`, `mono`, `serif` if not provided"
         },
         "local": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
           "description": "Specify local fonts names, be excluded from webfonts",
           "markdownDescription": "Specify local fonts names, be excluded from webfonts"
         },
