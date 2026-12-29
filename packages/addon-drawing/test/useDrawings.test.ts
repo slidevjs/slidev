@@ -912,4 +912,22 @@ describe('useDrawings permissions', () => {
 
     scope.stop()
   })
+
+  it('resets isDrawing when a stroke ends, cancels, unmounts, or the scope disposes', async () => {
+    const { drawings, emitDrauu, scope } = await setup({
+      featureDrawings: true,
+    })
+
+    for (const event of ['end', 'canceled', 'unmounted'] as const) {
+      emitDrauu('start')
+      expect(drawings.isDrawing.value).toBe(true)
+      emitDrauu(event)
+      expect(drawings.isDrawing.value).toBe(false)
+    }
+
+    emitDrauu('start')
+    expect(drawings.isDrawing.value).toBe(true)
+    scope.stop()
+    expect(drawings.isDrawing.value).toBe(false)
+  })
 })
