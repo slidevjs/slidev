@@ -3,7 +3,7 @@ import { toKeyedTokens } from '@shikijs/magic-move/core'
 import { defineCodeblockTransformer } from '@slidev/types'
 import lz from 'lz-string'
 import { resolveSnippetImport } from '../snippet'
-import { normalizeRangeStr } from '../utils'
+import { normalizeRangeStr, quoteAttribute } from '../utils'
 
 const RE_MAGIC_MOVE_INFO = /^(?:md|markdown) magic-move\s*(?:\[([^\]]*)\])?\s*(\{[^}]*\})?/
 // eslint-disable-next-line regexp/no-super-linear-backtracking
@@ -87,5 +87,5 @@ export default defineCodeblockTransformer(async ({ info, fence, code, slide, opt
     }
   }))
   const compressed = lz.compressToBase64(JSON.stringify(steps))
-  return `<ShikiMagicMove v-bind="${options}" steps-lz="${compressed}" :title='${JSON.stringify(title)}' :step-ranges='${JSON.stringify(ranges)}' />`
+  return `<ShikiMagicMove v-bind="${options}" steps-lz="${compressed}" title=${quoteAttribute(title)} :step-ranges='${JSON.stringify(ranges)}' />`
 })

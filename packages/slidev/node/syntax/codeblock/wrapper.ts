@@ -1,5 +1,5 @@
 import { defineCodeblockTransformer } from '@slidev/types'
-import { escapeVueInCode, extractBracedExpression, normalizeRangeStr } from '../utils'
+import { escapeVueInCode, extractBracedExpression, normalizeRangeStr, quoteAttribute } from '../utils'
 
 const RE_BLOCK_INFO = /^([\w'#+-]+)?([ \w\t'-]*)(?:\[([^\]]*)\])?[ \t]*(?:\{([\w,|\-*]+)\})?[ \t]*/
 
@@ -17,5 +17,5 @@ export default defineCodeblockTransformer(async ({ info, renderHighlighted }) =>
     ? `v-bind="${options}"`
     : ''
   const code = await renderHighlighted({ info: `${lang} ${meta}${rest}` })
-  return `<CodeBlockWrapper ${optionsProp} title=${JSON.stringify(title)} :ranges='${JSON.stringify(ranges)}'>${escapeVueInCode(code)}</CodeBlockWrapper>`
+  return `<CodeBlockWrapper ${optionsProp} title=${quoteAttribute(title)} :ranges='${JSON.stringify(ranges)}'>${escapeVueInCode(code)}</CodeBlockWrapper>`
 })
