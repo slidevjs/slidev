@@ -37,6 +37,36 @@ For decks with <LinkInline link="features/nested-slides" />, the navigation bar 
 
 > You can [configure the shortcuts](../custom/config-shortcuts).
 
+### Optional slides {#optional-slides}
+
+To keep a slide for Q&A, set `skipInNavigation: true` in its [frontmatter](/custom/#frontmatter). This works for both regular and nested slides.
+
+<!-- eslint-skip -->
+
+```md
+# Topic
+
+<v-click>Detail</v-click>
+
+---
+skipInNavigation: true
+nested: true
+routeAlias: extra
+---
+
+# Extra
+
+---
+
+# Finish
+```
+
+Press <kbd>space</kbd> once to reveal Detail. Presenter and the clicker now show Finish as the next slide. Press <kbd>space</kbd> again to go to Finish. Press <kbd>shift</kbd> + <kbd>space</kbd> to return to Topic with Detail visible.
+
+To show Extra, select it in the overview, open `/extra`, or press <kbd>down</kbd> from Topic. Advancing from Extra takes you to Finish.
+
+Extra keeps its slide number and counts toward the total. Add `export: false` to omit it from [exports](/features/slide-export). Use `hide: true` or `disabled: true` to remove a slide from the deck entirely.
+
 ### Suppressing accidental advances
 
 If your presentation remote sometimes sends two advances for one press, set `advanceDebounce` in the [headmatter](/custom/#headmatter):

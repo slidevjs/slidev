@@ -96,7 +96,7 @@ Presenter notes go here
 | Markdown Syntax | Slide separators, frontmatter, notes, code blocks | [core-syntax](references/core-syntax.md) |
 | Animations | v-click, v-clicks, motion, transitions | [core-animations](references/core-animations.md) |
 | Headmatter | Deck-wide configuration options | [core-headmatter](references/core-headmatter.md) |
-| Frontmatter | Per-slide configuration options | [core-frontmatter](references/core-frontmatter.md) |
+| Frontmatter | Per-slide configuration, including `skipInNavigation` for Q&A slides | [core-frontmatter](references/core-frontmatter.md) |
 | CLI Commands | Dev, build, export, theme commands | [core-cli](references/core-cli.md) |
 | Components | Built-in Vue components | [core-components](references/core-components.md) |
 | Layouts | Built-in slide layouts | [core-layouts](references/core-layouts.md) |

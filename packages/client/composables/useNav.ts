@@ -5,7 +5,7 @@ import type { NavAxis } from '../logic/transition'
 import { clamp } from '@antfu/utils'
 import { parseRangeString } from '@slidev/parser/utils'
 import { createSharedComposable, injectLocal } from '@vueuse/core'
-import { computed, hasInjectionContext, ref, toRaw, watch } from 'vue'
+import { computed, hasInjectionContext, ref, shallowRef, toRaw, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { slides } from '#slidev/slides'
 import { CLICKS_MAX, injectionSlidevContext } from '../constants'
@@ -34,6 +34,8 @@ export interface SlidevContextNav {
   prevRoute: ComputedRef<SlideRoute>
   hasNext: ComputedRef<boolean>
   hasPrev: ComputedRef<boolean>
+  hasNextSlide: ComputedRef<boolean>
+  hasPrevSlide: ComputedRef<boolean>
 
   clicksContext: ComputedRef<ClicksContext>
   clicks: ComputedRef<number>
@@ -115,6 +117,22 @@ export interface SlidevContextNavState {
 
 export interface SlidevContextNavFull extends SlidevContextNav, SlidevContextNavState { }
 
+export function useLinearTargets(currentNo: Ref<number>, isPrint?: Ref<boolean>) {
+  function findTarget(direction: 1 | -1) {
+    const routes = slides.value
+    for (let no = currentNo.value + direction; no >= 1 && no <= routes.length; no += direction) {
+      const route = routes[no - 1]
+      if (isPrint?.value || !route.meta.slide.frontmatter.skipInNavigation)
+        return route
+    }
+  }
+
+  return {
+    nextTarget: computed(() => findTarget(1)),
+    prevTarget: computed(() => findTarget(-1)),
+  }
+}
+
 export function useNavBase(
   currentSlideRoute: ComputedRef<SlideRoute>,
   clicksContext: ComputedRef<ClicksContext>,
@@ -161,16 +179,21 @@ export function useNavBase(
   const clicks = computed(() => clicksContext.value.current)
   const clicksStart = computed(() => clicksContext.value.clicksStart)
   const clicksTotal = computed(() => clicksContext.value.total)
-  const nextRoute = computed(() => slides.value[Math.min(slides.value.length, currentSlideNo.value + 1) - 1])
-  const prevRoute = computed(() => slides.value[Math.max(1, currentSlideNo.value - 1) - 1])
-  const hasNext = computed(() => currentSlideNo.value < slides.value.length || clicks.value < clicksTotal.value)
-  const hasPrev = computed(() => currentSlideNo.value > 1 || clicks.value > 0)
+  const { nextTarget, prevTarget } = useLinearTargets(currentSlideNo, isPrint)
+  const nextRoute = computed(() => nextTarget.value ?? currentSlideRoute.value)
+  const prevRoute = computed(() => prevTarget.value ?? currentSlideRoute.value)
+  const hasNextSlide = computed(() => !!nextTarget.value)
+  const hasPrevSlide = computed(() => !!prevTarget.value)
+  const hasNext = computed(() => clicks.value < clicksTotal.value || hasNextSlide.value)
+  const hasPrev = computed(() => clicks.value > clicksStart.value || hasPrevSlide.value)
 
+  const transitionFrom = shallowRef<SlideRoute>()
   const currentTransition = computed(() => isPrint.value
     ? undefined
-    : getCurrentTransition(navDirection.value, currentSlideRoute.value, prevRoute.value, navAxis.value))
+    : getCurrentTransition(navDirection.value, currentSlideRoute.value, transitionFrom.value, navAxis.value))
 
   watch(currentSlideRoute, (next, prev) => {
+    transitionFrom.value = prev
     navDirection.value = next.no - prev.no
     navAxis.value = undefined
     if (hasGrid.value) {
@@ -206,51 +229,42 @@ export function useNavBase(
     if (!acceptAdvance())
       return
     clicksDirection.value = 1
-    if (clicksTotal.value <= queryClicks.value)
-      await advanceSlide()
+    if (clicks.value < clicksTotal.value)
+      queryClicks.value = clicks.value + 1
     else
-      queryClicks.value += 1
+      await moveToSlide(nextTarget.value)
   }
 
   async function prev() {
     lastAdvance = Number.NEGATIVE_INFINITY
     clicksDirection.value = -1
-    if (queryClicks.value <= clicksStart.value)
-      await prevSlide(true)
+    if (clicks.value > clicksStart.value)
+      queryClicks.value = clicks.value - 1
     else
-      queryClicks.value -= 1
+      await moveToSlide(prevTarget.value, true)
   }
 
   async function nextSlide(lastClicks = false) {
     if (!acceptAdvance())
       return
-    await advanceSlide(lastClicks)
+    clicksDirection.value = 1
+    await moveToSlide(nextTarget.value, lastClicks)
   }
 
   // Internal navigation must not consume or reset the suppression window.
-  async function advanceSlide(lastClicks = false) {
-    clicksDirection.value = 1
-    if (currentSlideNo.value < slides.value.length) {
-      await navigate(
-        currentSlideNo.value + 1,
-        lastClicks && !isPrint.value
-          ? CLICKS_MAX
-          : undefined,
-      )
-    }
+  async function moveToSlide(target: SlideRoute | undefined, lastClicks = false) {
+    if (!target)
+      return
+    const targetClicks = lastClicks && !isPrint.value
+      ? CLICKS_MAX
+      : 0
+    await navigate(target.no, targetClicks)
   }
 
   async function prevSlide(lastClicks = false) {
     lastAdvance = Number.NEGATIVE_INFINITY
     clicksDirection.value = -1
-    if (currentSlideNo.value > 1) {
-      await go(
-        currentSlideNo.value - 1,
-        lastClicks && !isPrint.value
-          ? CLICKS_MAX
-          : undefined,
-      )
-    }
+    await moveToSlide(prevTarget.value, lastClicks)
   }
 
   function goFirst() {
@@ -334,6 +348,8 @@ export function useNavBase(
     clicksTotal,
     hasNext,
     hasPrev,
+    hasNextSlide,
+    hasPrevSlide,
     hasGrid,
     currentGridCol,
     currentGridRow,
@@ -371,7 +387,7 @@ export function useFixedNav(
       computed(() => clicksContext),
       ref(CLICKS_MAX),
       ref(false),
-      ref(false),
+      ref(true),
     ),
     next: noop,
     prev: noop,

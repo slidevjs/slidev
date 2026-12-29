@@ -83,6 +83,17 @@ hide: true
 ---
 ```
 
+## Optional Slides
+
+```yaml
+---
+skipInNavigation: true
+routeAlias: extra
+---
+```
+
+Next and Previous skip this slide. Open it from the overview or `/extra`. Add `nested: true` to reach it with the down arrow from its parent. Slide numbers and totals stay the same. Set `export: false` separately to omit it from exports.
+
 ## Nested Slides (2D Grid)
 
 ```yaml

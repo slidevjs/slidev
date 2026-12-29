@@ -1,15 +1,16 @@
-import type { ClicksContext, SlideRoute } from '@slidev/types'
+import type { ClicksContext, Frontmatter, SlideRoute } from '@slidev/types'
 import type { Router } from 'vue-router'
 import type { SlidevContextNav } from './useNav'
 import { renderToString } from '@vue/server-renderer'
 import { provideLocal } from '@vueuse/core'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { computed, createSSRApp, defineComponent, h, nextTick, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { slides } from '#slidev/slides'
 import { injectionSlidevContext } from '../constants'
 import { configs } from '../env'
-import { useNav, useNavBase } from './useNav'
+import { createClicksContextBase } from './useClicks'
+import { useFixedNav, useNav, useNavBase } from './useNav'
 
 vi.mock('#slidev/slides', async () => {
   const { ref } = await import('vue')
@@ -216,6 +217,24 @@ describe('grid transitions', () => {
     expect(diagonalBackward.currentTransition.value?.name).toBe('slide-right')
   })
 
+  it('uses the transition of the slide being left when jumping over nested slides', async () => {
+    const detail = gridRoute(2, 0, 1, 'fade-out')
+    const extra = gridRoute(3, 0, 2, 'fade')
+    extra.meta.slide.frontmatter.skipInNavigation = true
+    const deck = [
+      gridSlides[0],
+      detail,
+      extra,
+      gridRoute(4, 1, 0),
+    ]
+    const direct = await navigate(3, 4, deck)
+    expect(direct.currentTransition.value?.name).toBe('fade')
+    const linear = await navigate(2, 4, deck)
+    expect(linear.currentTransition.value?.name).toBe('fade-out')
+    const horizontal = await navigate(1, 4, deck)
+    expect(horizontal.currentTransition.value?.name).toBe('slide-left')
+  })
+
   it('does not remap slide transitions in linear decks without nested slides', async () => {
     const linearSlides = [
       gridRoute(1, 0, 0, 'slide-up'),
@@ -256,6 +275,125 @@ describe('printRange', () => {
   })
 })
 
+function setupDeck(deck: Frontmatter[], print = false) {
+  const originalSlides = slides.value
+  slides.value = deck.map((frontmatter, index) => route(index + 1, frontmatter))
+  onTestFinished(() => {
+    slides.value = originalSlides
+  })
+  const current = ref(slides.value[0])
+  const queryClicks = ref(deck[0].clicksStart ?? 0)
+  const router = {
+    currentRoute: ref({ name: 'play', query: {} }),
+    push: vi.fn(({ path, query }) => {
+      current.value = slides.value[Number(path.slice(1)) - 1]
+      queryClicks.value = Number(query.clicks ?? 0)
+    }),
+  }
+  const nav = useNavBase(
+    computed(() => current.value),
+    computed(() => {
+      const { clicksStart, clicks } = deck[current.value.no - 1]
+      return createClicksContextBase(queryClicks, clicksStart, clicks ?? 0)
+    }),
+    queryClicks,
+    ref(false),
+    ref(print),
+    router as unknown as Router,
+  )
+  return { nav, queryClicks, router }
+}
+
+describe('linear navigation', () => {
+  const optional = { skipInNavigation: true }
+
+  beforeEach(() => {
+    vi.stubGlobal('location', { search: '' })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('keeps optional slides in the local navigation context of printed slides', () => {
+    const { nav } = setupDeck([{}, optional])
+    const printed = useFixedNav(nav.currentSlideRoute.value, nav.clicksContext.value)
+    expect(nav.hasNext.value).toBe(false)
+    expect(printed.hasNext.value).toBe(true)
+    expect(printed.nextRoute.value.no).toBe(2)
+  })
+
+  it('finishes clicks before skipping consecutive optional slides in either direction', async () => {
+    const { nav } = setupDeck([
+      { clicks: 1 },
+      optional,
+      optional,
+      { clicksStart: 2, clicks: 3 },
+    ])
+    expect(nav.total.value).toBe(4)
+    expect(nav.nextRoute.value.no).toBe(4)
+    expect(nav.hasNextSlide.value).toBe(true)
+    await nav.next()
+    expect(nav.currentPage.value).toBe(1)
+    expect(nav.clicks.value).toBe(1)
+    await nav.next()
+    expect(nav.currentPage.value).toBe(4)
+    expect(nav.clicks.value).toBe(2)
+    expect(nav.prevRoute.value.no).toBe(1)
+    expect(nav.hasPrevSlide.value).toBe(true)
+    await nav.next()
+    expect(nav.clicks.value).toBe(3)
+    await nav.prev()
+    expect(nav.currentPage.value).toBe(4)
+    expect(nav.clicks.value).toBe(2)
+    await nav.prev()
+    expect(nav.currentPage.value).toBe(1)
+    expect(nav.clicks.value).toBe(1)
+  })
+
+  it('keeps optional slides addressable and skips them with slide-only controls', async () => {
+    const { nav } = setupDeck([
+      { clicks: 1 },
+      optional,
+      optional,
+      {},
+    ])
+    await nav.nextSlide()
+    expect(nav.currentPage.value).toBe(4)
+    await nav.prevSlide()
+    expect(nav.currentPage.value).toBe(1)
+    expect(nav.clicks.value).toBe(0)
+    await nav.go(2)
+    expect(nav.currentPage.value).toBe(2)
+    await nav.next()
+    expect(nav.currentPage.value).toBe(4)
+  })
+
+  it.each([false, true])('stops at both boundaries with only optional neighbors (current optional: %s)', async (skipInNavigation) => {
+    const { nav, router } = setupDeck([
+      optional,
+      { skipInNavigation, clicksStart: 2, clicks: 3 },
+      optional,
+    ])
+    await nav.go(2)
+    expect(nav.prevRoute.value.no).toBe(2)
+    expect(nav.nextRoute.value.no).toBe(2)
+    expect(nav.hasNextSlide.value).toBe(false)
+    expect(nav.hasPrev.value).toBe(false)
+    expect(nav.hasNext.value).toBe(true)
+    await nav.prev()
+    await nav.next()
+    expect(nav.clicks.value).toBe(3)
+    expect(nav.hasPrevSlide.value).toBe(false)
+    expect(nav.hasPrev.value).toBe(true)
+    expect(nav.hasNext.value).toBe(false)
+    await nav.next()
+    await nav.nextSlide()
+    await nav.prevSlide()
+    expect(router.push).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('advanceDebounce', () => {
   let now: number
 
@@ -273,28 +411,9 @@ describe('advanceDebounce', () => {
   })
 
   function createNav(totals = [3, 3], start = 0, print = false) {
-    const current = ref(route(1, { clicksStart: start }))
-    const queryClicks = ref(start)
-    const router = {
-      currentRoute: ref({ name: 'play', query: {} }),
-      push: vi.fn(async (to: { path: string, query: { clicks?: string } }) => {
-        current.value = route(Number(to.path.split('/').pop()), {})
-        queryClicks.value = Number(to.query.clicks ?? 0)
-      }),
-    }
-    const nav = useNavBase(
-      computed(() => current.value),
-      computed(() => ({
-        current: queryClicks.value,
-        clicksStart: start,
-        total: totals[current.value.no - 1],
-      }) as ClicksContext),
-      queryClicks,
-      ref(false),
-      ref(print),
-      router as unknown as Router,
-    )
-    return { nav, queryClicks, router }
+    const deck: Frontmatter[] = totals.map(clicks => ({ clicks }))
+    deck[0].clicksStart = start
+    return setupDeck(deck, print)
   }
 
   it('advances immediately and drops duplicates without trailing work or extending the window', async () => {

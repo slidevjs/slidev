@@ -1,6 +1,7 @@
 import type { SlidevContextNavFull } from '../composables/useNav'
 import type { ScreenshotSession } from './screenshot'
 import { sleep } from '@antfu/utils'
+import { CLICKS_MAX } from '../constants'
 import { slideHeight, slideWidth } from '../env'
 import { captureDelay, disableTransition } from '../state'
 import { snapshotState } from '../state/snapshot'
@@ -78,9 +79,10 @@ export class SlideSnapshotManager {
           this._screenshotSession.screenshot(document.getElementById('slide-content')!),
           isDark.value,
         )
-        if (nav.hasNext.value) {
+        if (nav.currentSlideNo.value < nav.slides.value.length) {
           await sleep(captureDelay.value)
-          nav.nextSlide(true)
+          nav.clicksDirection.value = 1
+          await nav.go(nav.currentSlideNo.value + 1, CLICKS_MAX)
           await sleep(captureDelay.value)
         }
         else {

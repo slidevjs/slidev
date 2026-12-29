@@ -175,6 +175,8 @@ disabled: false
 hide: false
 # hide the slide for the <Toc> components
 hideInToc: false
+# skip this slide during linear navigation but keep it in the overview
+skipInNavigation: false
 # defines the layout component applied to the slide
 layout: <"cover" if the slide is the first slide, otherwise "default">
 # custom class(es) added to the slide root element

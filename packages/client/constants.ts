@@ -40,6 +40,7 @@ export const FRONTMATTER_FIELDS = [
   'level',
   'preload',
   'routeAlias',
+  'skipInNavigation',
   'src',
   'title',
   'transition',

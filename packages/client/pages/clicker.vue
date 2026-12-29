@@ -4,7 +4,7 @@ import { useHead } from '@unhead/vue'
 import { useEventListener } from '@vueuse/core'
 import { computed, ref } from 'vue'
 import { createClicksContextBase } from '../composables/useClicks'
-import { useNav } from '../composables/useNav'
+import { useLinearTargets, useNav } from '../composables/useNav'
 import { useTimer } from '../composables/useTimer'
 import { useWakeLock } from '../composables/useWakeLock'
 import { CLICKS_MAX } from '../constants'
@@ -25,18 +25,18 @@ const { status: timerStatus, timer, toggle: toggleTimer } = useTimer()
 
 const pageNo = computed(() => clamp(sharedState.page || 1, 1, Math.max(1, total.value)))
 const currentRoute = computed(() => slides.value[pageNo.value - 1])
-const nextRoute = computed(() => slides.value[pageNo.value])
+const { nextTarget, prevTarget } = useLinearTargets(pageNo)
 const slide = computed(() => currentRoute.value?.meta.slide)
 
 const currentTitle = computed(() => slide.value?.title || slidesTitle)
-const nextTitle = computed(() => nextRoute.value?.meta.slide?.title)
+const nextTitle = computed(() => nextTarget.value?.meta.slide?.title)
 
 const clicksStart = computed(() => slide.value?.frontmatter.clicksStart ?? 0)
 const clicksTotal = computed(() => Math.max(0, currentRoute.value?.meta.clicks ?? sharedState.clicksTotal ?? 0))
 const clicks = computed(() => clamp(sharedState.clicks || 0, clicksStart.value, Math.max(clicksStart.value, clicksTotal.value)))
 
-const hasNext = computed(() => pageNo.value < total.value || clicks.value < clicksTotal.value)
-const hasPrev = computed(() => pageNo.value > 1 || clicks.value > clicksStart.value)
+const hasNext = computed(() => clicks.value < clicksTotal.value || !!nextTarget.value)
+const hasPrev = computed(() => clicks.value > clicksStart.value || !!prevTarget.value)
 
 const showNotes = ref(false)
 const hasNotes = computed(() => Boolean(slide.value?.note || slide.value?.noteHTML))
@@ -84,10 +84,9 @@ function next() {
   if (clicks.value < clicksTotal.value) {
     broadcast(pageNo.value, clicks.value + 1)
   }
-  else if (pageNo.value < total.value) {
-    const nextStart = nextRoute.value?.meta.slide?.frontmatter.clicksStart ?? 0
-    const nextTotal = nextRoute.value?.meta.clicks ?? 0
-    broadcast(pageNo.value + 1, nextStart, nextTotal)
+  else if (nextTarget.value) {
+    const { no, meta } = nextTarget.value
+    broadcast(no, meta.slide.frontmatter.clicksStart ?? 0, meta.clicks ?? 0)
   }
 }
 
@@ -101,9 +100,9 @@ function prev() {
   if (clicks.value > clicksStart.value) {
     broadcast(pageNo.value, clicks.value - 1)
   }
-  else if (pageNo.value > 1) {
-    const prevTotal = slides.value[pageNo.value - 2]?.meta.clicks
-    broadcast(pageNo.value - 1, prevTotal ?? CLICKS_MAX, prevTotal ?? 0)
+  else if (prevTarget.value) {
+    const { no, meta } = prevTarget.value
+    broadcast(no, meta.clicks ?? CLICKS_MAX, meta.clicks ?? 0)
   }
 }
 

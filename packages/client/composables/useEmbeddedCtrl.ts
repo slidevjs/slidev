@@ -31,29 +31,19 @@ export function useEmbeddedControl() {
 
   if (nav.isEmbedded.value) {
     throttledWatch(
-      [
-        nav.currentSlideNo,
-        nav.clicks,
-        nav.hasNext,
-        nav.hasPrev,
-        nav.hasPrimarySlide,
-      ],
-      ([no, clicks, hasNext, hasPrev, hasPrimarySlide]) => {
-        if (!hasPrimarySlide)
-          return
-        window.parent.postMessage(
-          {
-            target: 'slidev',
-            clientId,
-            navState: {
-              no,
-              clicks,
-              hasNext,
-              hasPrev,
-            },
-          },
-          '*',
-        )
+      () => nav.hasPrimarySlide.value
+        ? {
+            no: nav.currentSlideNo.value,
+            clicks: nav.clicks.value,
+            hasNext: nav.hasNext.value,
+            hasPrev: nav.hasPrev.value,
+            hasNextSlide: nav.hasNextSlide.value,
+            hasPrevSlide: nav.hasPrevSlide.value,
+          }
+        : undefined,
+      (navState) => {
+        if (navState)
+          window.parent.postMessage({ target: 'slidev', clientId, navState }, '*')
       },
       {
         throttle: 50,

@@ -100,6 +100,7 @@ Notes for Detail 1A
 ---
 nested: true
 layout: center
+skipInNavigation: true
 ---
 
 # Detail 1B
@@ -205,6 +206,23 @@ nested: true
     await page.keyboard.press('ArrowLeft')
     await expect(page).toHaveURL(/\/4$/)
     await expect(coord).toHaveText('2.1')
+  })
+
+  test('previews and skips an optional row in both directions on the clicker', async ({ page, context }) => {
+    await page.goto(`${baseUrl}/2`)
+    await waitForSlide(page, 2)
+    const presenter = await context.newPage()
+    await presenter.goto(`${baseUrl}/presenter/2`)
+    await expect(presenter.locator('.grid-section.next')).toContainText('Topic 2')
+
+    const clicker = await context.newPage()
+    await clicker.goto(`${baseUrl}/clicker`)
+    await clicker.getByRole('button', { name: /Up next: Topic 2/ }).click()
+    await expect(page).toHaveURL(`${baseUrl}/4`)
+    await expect(presenter).toHaveURL(`${baseUrl}/presenter/4`)
+    await clicker.getByRole('button', { name: 'Previous' }).click()
+    await expect(page).toHaveURL(`${baseUrl}/2`)
+    await expect(presenter).toHaveURL(`${baseUrl}/presenter/2`)
   })
 
   test('renders 4-way NavControls buttons with proper boundary disabled states', async ({ page }) => {
