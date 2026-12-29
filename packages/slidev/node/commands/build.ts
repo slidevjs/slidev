@@ -3,6 +3,7 @@ import type { InlineConfig, ResolvedConfig } from 'vite'
 import { existsSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import http from 'node:http'
+import { toArray } from '@antfu/utils'
 import connect from 'connect'
 import { join, resolve } from 'pathe'
 import sirv from 'sirv'
@@ -12,6 +13,7 @@ import { resolveViteConfigs } from './shared'
 export async function buildPresentation(
   options: ResolvedSlidevOptions,
   viteConfig: InlineConfig = {},
+  outRoot = options.userRoot,
 ) {
   const indexHtmlId = resolve(options.userRoot, 'index.html')
   const indexHtmlRe = new RegExp(`^${indexHtmlId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`)
@@ -26,6 +28,14 @@ export async function buildPresentation(
           name: 'slidev:build',
           configResolved(_config) {
             config = _config
+            // Vite normally cleans only outputs inside its root. For a shared
+            // site, keep that boundary at the first deck, respecting user overrides.
+            if (outRoot !== options.userRoot) {
+              const { build } = config.environments.client
+              const customOutDir = toArray(build.rolldownOptions.output).some(output => output.dir)
+              if (!customOutDir && build.outDir === viteConfig.build?.outDir)
+                build.emptyOutDir ??= build.outDir.startsWith(`${outRoot}/`)
+            }
           },
           resolveId: {
             order: 'pre',
@@ -69,8 +79,9 @@ export async function build(
   options: ResolvedSlidevOptions,
   viteConfig: InlineConfig = {},
   args: BuildArgs,
+  outRoot = options.userRoot,
 ) {
-  const config = await buildPresentation(options, viteConfig)
+  const config = await buildPresentation(options, viteConfig, outRoot)
   const outDir = resolve(options.userRoot, config.build.outDir)
 
   // copy or generate ogImage if it's a relative path, skip if not

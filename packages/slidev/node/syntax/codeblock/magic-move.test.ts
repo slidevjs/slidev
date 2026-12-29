@@ -82,3 +82,30 @@ it('keeps step languages containing `#` or `+`', async () => {
   const steps = JSON.parse(lz.decompressFromBase64(encodedSteps!)!) as Array<{ lang: string }>
   expect(steps.map(step => step.lang)).toEqual(['c#', 'c++'])
 })
+
+it('keeps steps with spaces in the highlighted lines', async () => {
+  const md = MarkdownExit({ html: true })
+
+  md.use(MarkdownItCodeblocks, {
+    data: {
+      config: { lineNumbers: false },
+    },
+    utils: {
+      shiki,
+      shikiOptions: { theme: 'nord' },
+    },
+  } as any, [])
+
+  const result = await md.renderAsync([
+    '````md magic-move',
+    '```ts {1, 3}',
+    'a',
+    '```',
+    '```ts {1 | 2} {lines:true}',
+    'b',
+    '```',
+    '````',
+  ].join('\n'))
+
+  expect(result).toContain(':step-ranges=\'[["1, 3"],["1","2"]]\'')
+})
