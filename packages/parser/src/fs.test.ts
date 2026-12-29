@@ -133,3 +133,44 @@ describe('load 2D nested src imports', () => {
     ])
   })
 })
+
+describe('load detected features', () => {
+  it('detects code blocks at the start of an imported file', async () => {
+    const dir = createDeck({
+      'slides.md': [
+        '# Overview',
+        '---',
+        'src: ./diagram.md',
+        '---',
+        '',
+        '---',
+        'src: ./runner.md',
+        '---',
+        '',
+      ].join('\n'),
+      // no trailing newline
+      'diagram.md': [
+        '```mermaid',
+        'graph TD',
+        '  A --> B',
+        '```',
+      ].join('\n'),
+      'runner.md': [
+        '```ts {monaco-run}',
+        'import { ref } from \'vue\'',
+        '```',
+      ].join('\n'),
+    })
+
+    const { slides, features } = await load({
+      userRoot: dir,
+      roots: [dir],
+    }, join(dir, 'slides.md'))
+    expect(slides).toHaveLength(3)
+    expect(features.mermaid).toBe(true)
+    expect(features.monaco).toEqual({
+      types: ['vue'],
+      deps: ['vue'],
+    })
+  })
+})
