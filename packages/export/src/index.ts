@@ -118,6 +118,7 @@ function makeOutline(tree: TocItem[]): string {
 export interface ExportNotesOptions {
   port?: number
   base?: string
+  routerMode?: SlidevConfig['routerMode']
   output?: string
   timeout?: number
   wait?: number
@@ -182,6 +183,7 @@ function createSlidevProgress(indeterminate = false) {
 export async function exportNotes({
   port = 18724,
   base = '/',
+  routerMode = 'history',
   output = 'notes',
   timeout = 30000,
   wait = 0,
@@ -202,7 +204,10 @@ export async function exportNotes({
     output = `${output}.pdf`
 
   try {
-    await page.goto(`http://localhost:${port}${base}presenter/print`, { waitUntil: 'networkidle', timeout })
+    const route = routerMode === 'hash'
+      ? '#/presenter/print'
+      : 'presenter/print'
+    await page.goto(`http://localhost:${port}${base}${route}`, { waitUntil: 'networkidle', timeout })
     await page.waitForLoadState('networkidle')
     await page.emulateMedia({ media: 'screen' })
 
