@@ -100,6 +100,35 @@ describe('mcp slide operations', () => {
     expect(data.slides[1].note).toBe('note 2')
   })
 
+  it.each([
+    { note: 'note only' },
+    {
+      frontmatter: { layout: 'center' },
+    },
+  ])('preserves Markdown before transformSlide when patching %j', async (patch) => {
+    const { entry, loadData } = await createDeck()
+    await writeFile(entry, '# Cover\n\n---\n\n# AUTHOR\n')
+    const data = await loadData()
+    const slide = data.slides[1]
+    slide.content = slide.source.content = '# RENDERED'
+
+    await applySlidePatch(data, 2, patch)
+
+    expect((await loadData()).slides[1]).toMatchObject({ content: '# AUTHOR', ...patch })
+    expect(slide.content).toBe('# RENDERED')
+    expect(slide.source.content).toBe('# RENDERED')
+  })
+
+  it.each(['# Replacement', ''])('keeps content %j across a subsequent note update', async (content) => {
+    const { loadData } = await createDeck()
+    const data = await loadData()
+    await applySlidePatch(data, 2, { content })
+    expect((await loadData()).slides[1].content).toBe(content)
+
+    await applySlidePatch(data, 2, { note: 'note only' })
+    expect((await loadData()).slides[1]).toMatchObject({ content, note: 'note only' })
+  })
+
   it('patches the note and frontmatter of a slide', async () => {
     const { loadData } = await createDeck()
     await applySlidePatch(await loadData(), 3, {

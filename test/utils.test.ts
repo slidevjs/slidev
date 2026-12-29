@@ -231,6 +231,13 @@ describe('utils', () => {
     expect(stringify('Talk about `<details/>`')).toBe('Talk about <details/>')
     expect(stringify('What is Readonly\\<T\\> in TypeScript')).toBe('What is Readonly<T> in TypeScript')
     expect(stringify('Welcome to<br />*Slidev*')).toBe('Welcome to Slidev')
+    expect(stringify('**Vue**: the good parts')).toBe('Vue: the good parts')
+    expect(stringify('Type-safe APIs (with `tRPC`)')).toBe('Type-safe APIs (with tRPC)')
+    expect(stringify('Intro to [Vite](https://vite.dev)!')).toBe('Intro to Vite!')
+    expect(stringify('用<b>Vue</b>做演示')).toBe('用Vue做演示')
+    expect(stringify('Hello ![logo](/logo.png) **Vue**!')).toBe('Hello Vue!')
+    expect(stringify('**Slides**:\nfor  \ndevelopers')).toBe('Slides: for developers')
+    expect(stringify('**Slides**!<div>For developers</div>')).toBe('Slides! For developers')
   })
 
   it('google-fonts', () => {

@@ -1,3 +1,4 @@
+import type { SlidesTreeNode } from './views/slidesTree'
 import { slash } from '@antfu/utils'
 import { relative } from 'pathe'
 import { useCommand } from 'reactive-vscode'
@@ -9,6 +10,7 @@ import { activeEntry, activeProject, addProject, projects, rescanProjects } from
 import { findPossibleEntries } from './utils/findPossibleEntries'
 import { getSlidesTitle } from './utils/getSlidesTitle'
 import { usePreviewWebview } from './views/previewWebview'
+import { deleteSlide } from './views/slidesTree'
 
 const RE_DIGITS = /^\d+$/
 
@@ -84,6 +86,15 @@ export function useCommands() {
   useCommand('slidev.goto', (filepath: string, index: number) => {
     const { gotoSlide } = useFocusedSlide()
     gotoSlide(filepath, index)
+  })
+  useCommand('slidev.delete-slide', async (node?: SlidesTreeNode, selected?: SlidesTreeNode[]) => {
+    if (!node)
+      return
+    if (selected && selected.length > 1) {
+      window.showErrorMessage('Cannot delete slides: Select a single slide to delete.')
+      return
+    }
+    await deleteSlide(node)
   })
   useCommand('slidev.next', () => {
     const { focusedMarkdown, focusedSourceSlide, gotoSlide } = useFocusedSlide()

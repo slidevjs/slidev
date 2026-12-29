@@ -157,7 +157,7 @@ export function createSlidesLoader(
           if (body.content != null) {
             if (body.content !== slide.source.content)
               hmrSlidesIndexes.add(idx)
-            slide.content = slide.source.content = body.content
+            slide.content = slide.source.content = slide.source.contentRaw = body.content
           }
           if (body.frontmatterRaw != null) {
             if (body.frontmatterRaw.trim() === '') {
