@@ -507,9 +507,10 @@ cli.command(
         routerMode: routerMode as 'hash' | 'history' | 'memory' | undefined,
       }, 'build')
 
+      // Resolve relative output paths from the first deck for the entire site.
       outRoot ||= options.userRoot
       const targetOutDir = deckName
-        ? path.join(out, deckName)
+        ? path.resolve(outRoot, out, deckName)
         : out
 
       await printInfo(options)
@@ -522,6 +523,7 @@ cli.command(
           },
         },
         { ...args, entry: entryFile },
+        outRoot,
       )
       lastOutDir = path.resolve(options.userRoot, targetOutDir)
 

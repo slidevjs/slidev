@@ -275,6 +275,20 @@ describe('utils', () => {
     expectRelative(userWorkspaceRoot).toMatchInlineSnapshot(`".."`)
   })
 
+  it('uses the latest entry for root and package lookups', async () => {
+    async function project(entry?: string) {
+      const { userRoot, userProjectRoot, userPkgJson } = await getRoots(entry)
+      return [userRoot, userProjectRoot, userPkgJson.name]
+    }
+
+    const cli = slash(resolve('packages/slidev'))
+    const client = slash(resolve('packages/client'))
+    expect(await project(`${cli}/template.md`)).toEqual([cli, cli, '@slidev/cli'])
+    expect(await project(`${client}/README.md`)).toEqual([client, client, '@slidev/client'])
+    expect(await project()).toEqual([client, client, '@slidev/client'])
+    expect(await project(`${cli}/template.md`)).toEqual([cli, cli, '@slidev/cli'])
+  })
+
   it('proxies slidev import globs through a real filesystem module', () => {
     const root = mkdtempSync(join(tmpdir(), 'slidev-import-glob-'))
     const makeAbsoluteImportGlob = createMakeAbsoluteImportGlob(root)
