@@ -41,7 +41,7 @@ Options:
 - `--port`, `-p` (`number`, default: `3030`): port number.
 - `--base` (`string`, default: `/`): base URL (see https://vitejs.dev/config/shared-options.html#base).
 - `--open`, `-o` (`boolean`, default: `false`): open in the browser.
-- `--remote [password]` (`string`): listen to the public host and enable remote control, if a value is passed then the presenter mode, clicker mode, and overview are private and only accessible by passing the given password in the URL query `password` parameter.
+- `--remote [password]` (`string`): listen on the public host and enable remote control. Supply a password to require sign-in for presenter mode, clicker mode, and overview. Keep the password out of shared URLs.
 - `--tunnel` (`boolean`, default: `false`): open a Cloudflare Quick Tunnel to expose the server publicly (requires `--remote`).
 - `--bind` (`string`, default: `0.0.0.0`): specify which IP addresses the server should listen on in the remote mode.
 - `--log` (`'error', 'warn', 'info', 'silent'`, default: `'warn'`): Log level.

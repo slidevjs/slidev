@@ -20,6 +20,10 @@ function createMockReq(method: string, url: string, body?: string) {
   const req = new EventEmitter() as IncomingMessage
   req.method = method
   req.url = url
+  req.headers = { 'host': 'localhost:3030', 'origin': 'http://localhost:3030', 'content-type': 'application/json' }
+  Object.assign(req, {
+    socket: { remoteAddress: '::1' },
+  })
   req.destroy = vi.fn(() => req) as any
   if (body !== undefined) {
     queueMicrotask(() => {
@@ -157,6 +161,7 @@ describe('createOptionalDepsPlugin', () => {
       {
         mode: 'dev',
         base: '/',
+        data: { config: {} },
         utils: { optionalDeps: manager },
       } as unknown as ResolvedSlidevOptions,
       { onRestart },
@@ -184,6 +189,13 @@ describe('createOptionalDepsPlugin', () => {
     expect(getRes.status).toBe(200)
     expect(getRes.json.items).toHaveLength(1)
     expect(getRes.json.items[0].packageName).toBe('vite-plugin-pwa')
+
+    const denied = createMockReq('POST', OPTIONAL_DEPS_INSTALL_ENDPOINT, '{}')
+    delete denied.headers.origin
+    const deniedRes = createMockRes()
+    await middleware(denied, deniedRes.res, vi.fn())
+    expect(deniedRes.status).toBe(403)
+    expect(install).not.toHaveBeenCalled()
 
     // POST malformed JSON -> 400
     const badRes = createMockRes()
@@ -333,7 +345,12 @@ describe('optional feature plugins', () => {
         this.body = chunk
       },
     }
-    await middlewares[0]({ url: MCP_ENDPOINT }, res, vi.fn())
+    await middlewares[0]({
+      url: MCP_ENDPOINT,
+      method: 'GET',
+      headers: { host: 'localhost:3030' },
+      socket: { remoteAddress: '127.0.0.1' },
+    }, res, vi.fn())
 
     expect(requestOptionalDependency).toHaveBeenCalledWith('@slidev/mcp', 'Slidev MCP server')
     expect(res.statusCode).toBe(503)
