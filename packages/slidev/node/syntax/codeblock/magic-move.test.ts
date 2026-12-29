@@ -86,6 +86,12 @@ it('resolves snippet imports from the workspace root', async () => {
   ].join('\n'), { id: 'slides.md__slidev_1.md' })
 
   expect(result).toContain('<ShikiMagicMove ')
+
+  await expect(md.renderAsync([
+    '````md magic-move',
+    '<<< ../../../outside.ts',
+    '````',
+  ].join('\n'), { id: 'slides.md__slidev_1.md' })).rejects.toThrow('Code snippet path escapes the project root')
 })
 
 it('keeps step languages containing `#` or `+`', async () => {
