@@ -15,19 +15,6 @@ import { generateCoollabsFontsUrl, generateGoogleFontsUrl, normalizeBaseUrl, res
 const RE_TRAILING_SLASH = /\/$/
 const RE_BODY_CONTENT = /<body>([\s\S]*?)<\/body>/i
 
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;')
-}
-
-function toAttrValue(unsafe: unknown) {
-  return JSON.stringify(escapeHtml(String(unsafe)))
-}
-
 function collectPreloadImages(data: Omit<ResolvedSlidevOptions, 'utils'>['data'], base?: string): ResolvableLink[] {
   const config = data.config
   if (config.preloadImages === false)
@@ -128,7 +115,7 @@ export default async function setupIndexHtml({ mode, entry, clientRoot, userRoot
 
   const title = getSlideTitle(data)
   const description = info
-    ? toAttrValue(info)
+    ? String(info)
     : null
   const unhead = createHead({
     init: [
@@ -160,13 +147,13 @@ export default async function setupIndexHtml({ mode, entry, clientRoot, userRoot
           {
             name: 'author',
             content: author
-              ? toAttrValue(author)
+              ? String(author)
               : null,
           },
           {
             name: 'keywords',
             content: keywords
-              ? toAttrValue(Array.isArray(keywords)
+              ? String(Array.isArray(keywords)
                   ? keywords.join(', ')
                   : keywords)
               : null,

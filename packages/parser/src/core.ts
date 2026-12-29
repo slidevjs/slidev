@@ -24,6 +24,7 @@ const RE_INLINE_TOKEN = new RegExp([
   /<!--(?:-?>|[\s\S]*?-->)/.source,
 ].join('|'), 'gi')
 const RE_HEADING = /^(#+) (.*)$/m
+const RE_CLOSING_HASHES = /(?:^|[ \t])#+[ \t]*$/
 const RE_CODE_FENCE_START = /^([ \t]*)(`{3,}|~{3,})/
 const RE_PREFORMATTED_START = /^[ \t]*<pre(?:[\t >]|$)/i
 const RE_PREFORMATTED_END = /<\/pre\s*>/i
@@ -460,11 +461,17 @@ export function parseSlide(raw: string, options: SlidevParserOptions = {}): Omit
   const { heading, images } = extractSlideMetadata(content, frontmatter)
   let title
   let level
-  if (frontmatter.title || frontmatter.name) {
-    title = frontmatter.title || frontmatter.name
+  const explicitTitle = frontmatter.title != null && frontmatter.title !== ''
+    ? frontmatter.title
+    : frontmatter.name != null && frontmatter.name !== ''
+      ? frontmatter.name
+      : undefined
+  if (explicitTitle !== undefined) {
+    // YAML reads an unquoted title such as `404` or `0` as a number
+    title = String(explicitTitle)
   }
   else if (heading) {
-    title = stripInlineComments(heading[2], '').trim()
+    title = stripInlineComments(heading[2].replace(RE_CLOSING_HASHES, ''), '').trim()
     level = heading[1].length
   }
   if (frontmatter.level)
