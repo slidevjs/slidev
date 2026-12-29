@@ -40,11 +40,17 @@ export function generateReadyHtml(serverUrl: string, mode: PreviewMode, hashRout
     <script>
       const vscode = acquireVsCodeApi()
       const iframe = document.getElementById('iframe')
-      window.addEventListener('message', ({ data }) => {
+      const previewOrigin = ${JSON.stringify(new URL(iframeSrc).origin)}
+      window.addEventListener('message', ({ data, source, origin }) => {
         if (data && data.target === 'slidev') {
-          if (data.sender === 'vscode')
-            iframe.contentWindow.postMessage(data, '*')
-          else if (data.type === 'command' || data.type === 'overview-scroll' || data.type === 'open-external')
+          if (data.sender === 'vscode') {
+            if (source !== iframe.contentWindow && (source === null || source === window.parent || origin === window.origin))
+              iframe.contentWindow.postMessage(data, previewOrigin)
+            return
+          }
+          if (!source || source !== iframe.contentWindow || origin !== previewOrigin)
+            return
+          if (data.type === 'command' || data.type === 'overview-scroll' || data.type === 'open-external')
             vscode.postMessage(data)
           else
             vscode.postMessage({
