@@ -163,6 +163,14 @@ export const useSlidesTree = defineService(() => {
           // Edit the documents instead of the files on disk, so that unsaved changes are kept and the move can be undone.
           const edit = new WorkspaceEdit()
           const documents = await Promise.all(changed.map(markdown => workspace.openTextDocument(Uri.file(markdown.filepath))))
+          // The slides tree may not have caught up with the latest edit yet.
+          const versions = documents.map(document => document.version)
+          const currents = await Promise.all(documents.map((document, i) => parse(document.getText(), changed[i].filepath)))
+          const isStale = currents.some((current, i) => documents[i].version !== versions[i] || !hasSameSlides(current, data.markdownFiles[changed[i].filepath]))
+          if (isStale) {
+            window.showErrorMessage('Cannot drag and drop slides: The Markdown file has changed. Please try again.')
+            return
+          }
           const wasDirty = documents.map(document => document.isDirty)
           documents.forEach((document, i) => {
             const fullRange = document.validateRange(new Range(0, 0, document.lineCount, 0))
