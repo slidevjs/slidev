@@ -119,7 +119,10 @@ function addToTree(tree: TocItem[], info: SlideInfo, slideIndexes: Record<number
 }
 
 function makeOutline(tree: TocItem[]): string {
-  return tree.map(({ title, path, level, children }) => {
+  return tree.map(({ title, path, level, children, hideInToc }) => {
+    if (hideInToc)
+      return null
+
     // outline-pdf expects exactly one line per bookmark, even for YAML block titles.
     const label = String(title ?? '').replace(/[\r\n\u2028\u2029]+/g, ' ').trim()
     const rootOutline = label
