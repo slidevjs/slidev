@@ -1,4 +1,4 @@
-import type { SlidevMarkdown, SourceSlideInfo } from '@slidev/types'
+import type { SourceSlideInfo } from '@slidev/types'
 import type { TreeViewNode } from 'reactive-vscode'
 import { isDeepEqual } from '@antfu/utils'
 import { parse, stringify } from '@slidev/parser/core'
@@ -8,6 +8,7 @@ import { useFocusedSlide } from '../composables/useFocusedSlide'
 import { activeData } from '../projects'
 import { getSlidesTitle } from '../utils/getSlidesTitle'
 import { canDeleteSlide, getSlideDeletionLines, hasSameSlides } from '../utils/slideDeletion'
+import { moveSlides } from '../utils/slideReorder'
 import { toRelativePath } from '../utils/toRelativePath'
 
 export const slideMineType = 'application/slidev.slide'
@@ -153,45 +154,36 @@ export const useSlidesTree = defineService(() => {
             window.showErrorMessage(`Cannot drag and drop slides: None of the selected slides are in the entry Markdown.`)
             return
           }
-          const targetIndex = target.slideIndex
-          const targetMarkdown = data.markdownFiles[target.markdownPath]
-          const oldSlides = targetMarkdown.slides.map(s => slides.includes(s)
-            ? null
-            : s)
-          const before = oldSlides.slice(0, targetIndex + 1).filter(Boolean) as SourceSlideInfo[]
-          const after = oldSlides.slice(targetIndex + 1).filter(Boolean) as SourceSlideInfo[]
-          const newTargetMarkdown = {
-            ...targetMarkdown,
-            slides: [
-              ...before,
-              ...slides,
-              ...after,
-            ],
+          if (slides.includes(data.entry.slides[0])) {
+            window.showErrorMessage(`Cannot drag and drop slides: The first slide holds the headmatter and can't be moved.`)
+            return
           }
+          const { changed, newIndex } = moveSlides(data.markdownFiles, slides, data.markdownFiles[target.markdownPath], target.slideIndex)
 
-          const changedMarkdown = new Set<SlidevMarkdown>([newTargetMarkdown])
-          for (const markdown of Object.values(data.markdownFiles)) {
-            if (markdown === targetMarkdown)
-              continue // already handled
-            const newSlides = markdown.slides.filter(s => !slides.includes(s))
-            if (newSlides.length !== markdown.slides.length) {
-              changedMarkdown.add({
-                ...markdown,
-                slides: newSlides,
-              })
-            }
+          // Edit the documents instead of the files on disk, so that unsaved changes are kept and the move can be undone.
+          const edit = new WorkspaceEdit()
+          const documents = await Promise.all(changed.map(markdown => workspace.openTextDocument(Uri.file(markdown.filepath))))
+          // The slides tree may not have caught up with the latest edit yet.
+          const versions = documents.map(document => document.version)
+          const currents = await Promise.all(documents.map((document, i) => parse(document.getText(), changed[i].filepath)))
+          const isStale = currents.some((current, i) => documents[i].version !== versions[i] || !hasSameSlides(current, data.markdownFiles[changed[i].filepath]))
+          if (isStale) {
+            window.showErrorMessage('Cannot drag and drop slides: The Markdown file has changed. Please try again.')
+            return
           }
-
-          for (const markdown of changedMarkdown) {
-            const newContent = stringify(markdown)
-            await workspace.fs.writeFile(
-              Uri.file(markdown.filepath),
-              (new TextEncoder()).encode(newContent),
-            )
+          const wasDirty = documents.map(document => document.isDirty)
+          documents.forEach((document, i) => {
+            const fullRange = document.validateRange(new Range(0, 0, document.lineCount, 0))
+            edit.replace(document.uri, fullRange, stringify(changed[i]))
+          })
+          if (!await workspace.applyEdit(edit)) {
+            window.showErrorMessage('Cannot drag and drop slides: Failed to edit the Markdown files.')
+            return
           }
+          await Promise.all(documents.filter((_, i) => !wasDirty[i]).map(document => document.save()))
 
           setTimeout(async () => {
-            await gotoSlide(target.markdownPath, before.length)
+            await gotoSlide(target.markdownPath, newIndex)
           }, 100)
         },
       },
