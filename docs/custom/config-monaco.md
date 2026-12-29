@@ -47,7 +47,7 @@ You can optionally switch to load types from CDN by setting the following headma
 
 ```md
 ---
-monacoTypesSource: ata
+monacoTypesSource: cdn
 ---
 ```
 

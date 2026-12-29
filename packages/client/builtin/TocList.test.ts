@@ -1,3 +1,4 @@
+import type { TocItem } from '@slidev/types'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createSSRApp, h, inject, ref, shallowRef } from 'vue'
 import { renderToString } from 'vue/server-renderer'
@@ -64,6 +65,44 @@ describe('tocList', () => {
     const list = useTocTree(slides, ref(1), shallowRef(slides.value[0]))
     expect(list.value.map(item => item.path)).toEqual(['/1', '/2'])
     expect(find).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    {
+      levels: [2, 2, 2],
+      outline: ['1', '2', '3'],
+    },
+    {
+      levels: [2, 3, 2],
+      outline: ['1', '-2', '3'],
+    },
+    {
+      levels: [1, 3, 3],
+      outline: ['1', '-2', '-3'],
+    },
+    {
+      levels: [1, 2, 3, 2, 1],
+      outline: ['1', '-2', '--3', '-4', '5'],
+    },
+  ])('nests slides only under a higher title: $levels', ({ levels, outline }) => {
+    const original = slides.value
+    slides.value = levels.map((level, i) => ({
+      no: i + 1,
+      meta: {
+        slide: { title: `Slide ${i + 1}`, level, frontmatter: {} },
+      },
+    })) as any
+    onTestFinished(() => {
+      slides.value = original
+    })
+
+    const toOutline = (items: TocItem[], prefix = ''): string[] =>
+      items.flatMap(({ no, children }) => [
+        prefix + no,
+        ...toOutline(children, `${prefix}-`),
+      ])
+    const list = useTocTree(slides, ref(1), shallowRef(slides.value[0]))
+    expect(toOutline(list.value)).toEqual(outline)
   })
 
   it('links to print anchors for numbered slides and nested aliases', async () => {

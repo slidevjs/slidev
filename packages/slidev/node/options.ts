@@ -7,7 +7,7 @@ import { createDebug } from 'obug'
 import path from 'pathe'
 import { resolveAddons, resolveBuiltinAddons } from './integrations/addons'
 import { createOptionalDepsManager } from './integrations/optionalDeps'
-import { getThemeMeta, resolveTheme } from './integrations/themes'
+import { getThemeMeta, resolveTheme, resolveThemeRaw } from './integrations/themes'
 import { parser } from './parser'
 import { getRoots, importOptionalDependency, promptForOptionalInstallation, resolveEntry, toAtFS } from './resolver'
 import setupIndexHtml from './setups/indexHtml'
@@ -39,10 +39,7 @@ export async function resolveOptions(
   )
 
   // Load theme data first, because it may affect the config
-  let themeRaw = entryOptions.theme || initialLoaded.headmatter.theme as string | null | undefined
-  themeRaw = themeRaw === null
-    ? 'none'
-    : (themeRaw || 'default')
+  const themeRaw = resolveThemeRaw(entryOptions.theme, initialLoaded.headmatter)
   const [theme, themeRoot] = await resolveTheme(themeRaw, entry)
   const themeRoots = themeRoot
     ? [themeRoot]

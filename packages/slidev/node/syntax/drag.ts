@@ -2,10 +2,9 @@ import type MagicString from 'magic-string-stack'
 import type MarkdownExit from 'markdown-exit'
 import { SourceMapConsumer } from 'source-map-js'
 
-type Token = ReturnType<MarkdownExit['parseInline']>[number]
-
-const dragComponentRegex = /<(v-?drag-?\w*)([\s>])/i
-const dragDirectiveRegex = /(?<![</\w])v-drag(=".*?")?/i
+// A `<v-drag>` component tag or a `v-drag` directive, matched in a single pass
+// so that every match offset refers to the unmodified token content.
+const dragRegex = /<(v-?drag-?\w*)([\s>])|(?<![</\w])v-drag(=".*?")?/gi
 
 export default function MarkdownItVDrag(md: MarkdownExit, markdownTransformMap: Map<string, MagicString>) {
   const visited = new WeakSet()
@@ -58,13 +57,14 @@ export default function MarkdownItVDrag(md: MarkdownExit, markdownTransformMap: 
       return `[${start},${Math.max(start + 1, end)},${idx}]`
     }
 
-    function replaceChildren(token: Token, regex: RegExp, replacement: string) {
-      for (const child of token.children ?? []) {
-        if (child.type === 'html_block' || child.type === 'html_inline') {
-          child.content = child.content.replace(regex, replacement)
-        }
-        replaceChildren(child, regex, replacement)
-      }
+    // Each match gets its own `markdownSource`, with `idx` being its offset in the token content
+    function tagDragElements(content: string, map: [number, number], offset = 0) {
+      return content.replace(dragRegex, (full, tag, space, value, idx) => {
+        const source = toMarkdownSource(map, offset + idx)
+        return tag
+          ? `<${tag} :markdownSource="${source}"${space}`
+          : `v-drag${value ?? ''} :markdownSource="${source}"`
+      })
     }
 
     return _parse.call(this, src, env)
@@ -72,18 +72,21 @@ export default function MarkdownItVDrag(md: MarkdownExit, markdownTransformMap: 
         if (!['html_block', 'html_inline', 'inline'].includes(token.type) || !token.content.includes('drag') || visited.has(token))
           return token
 
-        // Iterates all html tokens and replaces <v-drag> with <v-drag :markdownSource="..."> to pass the markdown source to the component
-        token.content = token.content
-          .replace(dragComponentRegex, (_, tag, space, idx) => {
-            const replacement = `<${tag} :markdownSource="${toMarkdownSource(token.map!, idx)}"${space}`
-            replaceChildren(token, dragComponentRegex, replacement)
-            return replacement
-          })
-          .replace(dragDirectiveRegex, (_, value, idx) => {
-            const replacement = `v-drag${value ?? ''} :markdownSource="${toMarkdownSource(token.map!, idx)}"`
-            replaceChildren(token, dragDirectiveRegex, replacement)
-            return replacement
-          })
+        const map = token.map!
+        // Inline tokens render their children, so tag each HTML child at its
+        // own position in the inline content.
+        let cursor = 0
+        for (const child of token.children ?? []) {
+          if (child.type !== 'html_inline')
+            continue
+          const found = token.content.indexOf(child.content, cursor)
+          const offset = found < 0
+            ? cursor
+            : found
+          cursor = offset + child.content.length
+          child.content = tagDragElements(child.content, map, offset)
+        }
+        token.content = tagDragElements(token.content, map)
 
         visited.add(token)
         return token

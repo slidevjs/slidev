@@ -17,10 +17,14 @@ vi.mock('./integrations/addons', () => ({
   resolveBuiltinAddons: mocks.resolveBuiltinAddons,
 }))
 
-vi.mock('./integrations/themes', () => ({
-  getThemeMeta: mocks.getThemeMeta,
-  resolveTheme: mocks.resolveTheme,
-}))
+vi.mock('./integrations/themes', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./integrations/themes')>()
+  return {
+    ...actual,
+    getThemeMeta: mocks.getThemeMeta,
+    resolveTheme: mocks.resolveTheme,
+  }
+})
 
 vi.mock('./parser', () => ({
   parser: {
@@ -30,6 +34,7 @@ vi.mock('./parser', () => ({
 }))
 
 vi.mock('./resolver', () => ({
+  createResolver: vi.fn(),
   getOptionalInstallCommand: vi.fn(async (pkg: string) => `pnpm add -D ${pkg}`),
   getRoots: mocks.getRoots,
   importOptionalDependency: vi.fn(),

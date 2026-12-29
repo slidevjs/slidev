@@ -16,6 +16,7 @@ Install from VS Code Marketplace: `antfu.slidev`
 - Preview slides in side panel (including remote and Docker-hosted localhost servers)
 - Slides tree view with nested slide grouping (`nested: true`)
 - Drag and drop to reorder slides
+- Right-click **Delete Slide** in the slides tree (not for the first slide, imported slides, or slides in a nested group)
 - Folding for slide blocks
 - Clickable navigation (`Ctrl`/`Cmd`+Click) to imported code snippets (`<<<`)
 - Multiple project support

@@ -6,10 +6,11 @@
 
 import type { RawAtValue } from '@slidev/types'
 import type { PropType, VNode } from 'vue'
-import { defineComponent, h, Text } from 'vue'
+import { defineComponent, h, Text, withDirectives } from 'vue'
 import { CLICKS_MAX } from '../constants'
-import { VClickMount } from '../modules/v-click-mount'
-import VClicks from './VClicks'
+import { useClickRange } from '../modules/v-click'
+import { flattenChildren, VClickMount } from '../modules/v-click-mount'
+import VClicks, { clickModifiers } from './VClicks'
 
 export default defineComponent({
   props: {
@@ -52,6 +53,11 @@ export default defineComponent({
       default: (text: VNode) => h('span', text),
     },
   },
+  setup() {
+    return {
+      rangeClick: useClickRange(),
+    }
+  },
   render() {
     if (this.mount) {
       return h(
@@ -68,6 +74,23 @@ export default defineComponent({
           default: () => this.$slots.default?.(),
         },
       )
+    }
+
+    if (Array.isArray(this.at)) {
+      const modifiers = clickModifiers(this)
+      return flattenChildren(this.$slots.default?.()).map(child => withDirectives(
+        h(child.type === Text
+          ? this.wrapText(child)
+          : child),
+        [
+          [
+            this.rangeClick,
+            this.at,
+            '',
+            modifiers,
+          ],
+        ],
+      ))
     }
 
     return h(
