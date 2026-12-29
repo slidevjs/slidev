@@ -3,11 +3,11 @@ import { toKeyedTokens } from '@shikijs/magic-move/core'
 import { defineCodeblockTransformer } from '@slidev/types'
 import lz from 'lz-string'
 import { getSnippetRoots, resolveSnippetImport } from '../snippet'
-import { normalizeRangeStr } from '../utils'
+import { normalizeRangeStr, quoteAttribute } from '../utils'
 
 const RE_MAGIC_MOVE_INFO = /^(?:md|markdown) magic-move\s*(?:\[([^\]]*)\])?\s*(\{[^}]*\})?/
 // eslint-disable-next-line regexp/no-super-linear-backtracking
-const RE_CODE_BLOCK = /^```([\w'#+-]+)?(?:[ \t]*|[ \t][ \w\t'-]*)(?:\[([^\]]*)\])?[ \t]*(?:\{([\w*,|-]+)\}[ \t]*(\{[^}]*\})?([^\r\n]*))?\r?\n((?:(?!^```)[\s\S])*?)^```$/gm
+const RE_CODE_BLOCK = /^```([\w'#+-]+)?(?:[ \t]*|[ \t][ \w\t'-]*)(?:\[([^\]]*)\])?[ \t]*(?:\{([\w*,| \t-]+)\}[ \t]*(\{[^}]*\})?([^\r\n]*))?\r?\n((?:(?!^```)[\s\S])*?)^```$/gm
 const RE_INNER_CODE_FENCE = /^```/
 const RE_LINES_TRUE = /\blines: *true\b/
 const RE_LINES_FALSE = /\blines: *false\b/
@@ -87,5 +87,5 @@ export default defineCodeblockTransformer(async ({ info, fence, code, slide, opt
     }
   }))
   const compressed = lz.compressToBase64(JSON.stringify(steps))
-  return `<ShikiMagicMove v-bind="${options}" steps-lz="${compressed}" :title='${JSON.stringify(title)}' :step-ranges='${JSON.stringify(ranges)}' />`
+  return `<ShikiMagicMove v-bind="${options}" steps-lz="${compressed}" title=${quoteAttribute(title)} :step-ranges='${JSON.stringify(ranges)}' />`
 })

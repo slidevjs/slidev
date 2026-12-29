@@ -143,6 +143,8 @@ export function resolveConfig(headmatter: any, themeMeta: SlidevThemeMeta = {}, 
   if (themeColorSchema && config.colorSchema === 'auto')
     config.colorSchema = themeColorSchema
 
+  // YAML reads an unquoted title such as `2024` as a number, and an empty one as `null`
+  config.title = String(config.title ?? defaultConfig.title)
   config.aspectRatio = parseAspectRatio(config.aspectRatio)
 
   if (verify)
@@ -195,7 +197,7 @@ export function resolveFonts(fonts: FontOptions = {}): ResolvedFontOptions {
   const custom = parseFontList(fonts.custom)
   const local = parseFontList(fonts.local)
   const webfonts = fonts.webfonts
-    ? fonts.webfonts
+    ? parseFontList(fonts.webfonts)
     : fallbacks
       ? uniq([
           ...sans,
