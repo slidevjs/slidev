@@ -9,7 +9,6 @@ By default, Slidev enables the following presets out-of-box:
 - [@unocss/preset-wind3](https://unocss.dev/presets/wind3) - Tailwind / Windi CSS compatible utilities
 - [@unocss/preset-attributify](https://unocss.dev/presets/attributify) - Attributify mode
 - [@unocss/preset-icons](https://unocss.dev/presets/icons) - Use any icons as class
-- [@unocss/preset-web-fonts](https://unocss.dev/presets/web-fonts) - Use web fonts at ease
 - [@unocss/transformer-directives](https://unocss.dev/transformers/directives) - Use `@apply` in CSS
 
 Slidev also adds shortcuts as can be seen in its [source code](https://github.com/slidevjs/slidev/blob/main/packages/client/uno.config.ts).
