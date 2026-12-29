@@ -127,7 +127,7 @@ cli.command(
       { getPort },
       { createServer },
       { BUILTIN_ADDONS, detectBuiltinAddons },
-      { getThemeMeta },
+      { getThemeMeta, resolveThemeRaw },
       { resolveOptions },
       { parser },
     ] = await Promise.all([
@@ -197,7 +197,7 @@ cli.command(
             const { data: oldData, entry } = options
             const loaded = await parser.load(options, entry, loadedSource, 'dev')
 
-            const themeRaw = theme || loaded.headmatter.theme as string || 'default'
+            const themeRaw = resolveThemeRaw(theme, loaded.headmatter)
             if (options.themeRaw !== themeRaw) {
               console.log(yellow('\n  restarting on theme change\n'))
               restartServer()
@@ -207,10 +207,13 @@ cli.command(
             const themeMeta = options.themeRoots[0]
               ? await getThemeMeta(themeRaw, options.themeRoots[0])
               : undefined
+            const config = parser.resolveConfig(loaded.headmatter, themeMeta, entry)
+            // Same as `resolveOptions`, otherwise `--theme` reads as a config change on every save
+            config.theme = themeRaw
             const newData: SlidevData = {
               ...loaded,
               themeMeta,
-              config: parser.resolveConfig(loaded.headmatter, themeMeta, entry),
+              config,
             }
 
             if (CONFIG_RESTART_FIELDS.some(i => !equal(newData.config[i], oldData.config[i]))) {
@@ -507,9 +510,10 @@ cli.command(
         routerMode: routerMode as 'hash' | 'history' | 'memory' | undefined,
       }, 'build')
 
+      // Resolve relative output paths from the first deck for the entire site.
       outRoot ||= options.userRoot
       const targetOutDir = deckName
-        ? path.join(out, deckName)
+        ? path.resolve(outRoot, out, deckName)
         : out
 
       await printInfo(options)
@@ -522,6 +526,7 @@ cli.command(
           },
         },
         { ...args, entry: entryFile },
+        outRoot,
       )
       lastOutDir = path.resolve(options.userRoot, targetOutDir)
 
@@ -657,7 +662,7 @@ cli.command(
         async ({ entry: entryRaw, dir, theme: themeInput }) => {
           const [
             ,
-            { resolveTheme },
+            { resolveTheme, resolveThemeRaw },
             { resolveOptions },
             { parser },
             { resolveEntry },
@@ -673,10 +678,7 @@ cli.command(
           const entry = await resolveEntry(entryRaw)
           const options = await resolveOptions({ entry }, 'dev')
           const data = await parser.load(options, entry)
-          let themeRaw = themeInput || data.headmatter.theme as string | null | undefined
-          themeRaw = themeRaw === null
-            ? 'none'
-            : (themeRaw || 'default')
+          const themeRaw = resolveThemeRaw(themeInput, data.headmatter)
           if (themeRaw === 'none') {
             console.error('Cannot eject theme "none"')
             process.exit(1)
@@ -862,6 +864,8 @@ cli.command(
 
         const result = await exportNotes({
           port,
+          base: server.config.base,
+          routerMode: options.data.config.routerMode,
           output: output || (options.data.config.exportFilename
             ? `${options.data.config.exportFilename}-notes`
             : `${path.basename(entryFile, '.md')}-export-notes`),
@@ -966,7 +970,7 @@ function exportOptions<T>(args: Argv<T>) {
     })
     .option('per-slide', {
       type: 'boolean',
-      describe: 'render slides slide by slide. Works better with global components, but will break cross slide links, TOC, and PDF tags in PDF',
+      describe: 'render slides slide by slide. Works better with global components, but PDF exports lose cross-slide links and accessibility tags',
     })
     .option('scale', {
       type: 'number',

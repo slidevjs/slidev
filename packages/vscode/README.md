@@ -23,6 +23,7 @@ Presentation <b>slide</b>s for <b>dev</b>elopers<br>
 - Preview slides in the side panel
 - Slides tree view
 - Re-ordering slides
+- Deleting slides
 - Folding for slide blocks
 - Multiple slides project support
 - Start dev server in one click
@@ -35,7 +36,7 @@ Click the `Slidev` icon in the activity bar to open the **Slidev panel**. In the
 
 In the **projects tree view**, you can see all the Slidev projects in your workspace. You can click the item to open the corresponding file, and click the `eye` icon over it to switch the active project. The `add` icon allows you to load a slides project that wasn't scanned automatically.
 
-In the **slides tree view**, you can see all the slides in the active project. You can click the item to move your cursor to the slide in the editor, and drag and drop to reorder the slides.
+In the **slides tree view**, you can see all the slides in the active project. You can click the item to move your cursor to the slide in the editor, and drag and drop to reorder the slides. Right-click a slide and choose **Delete Slide** to remove it from the Markdown file. The first slide (which holds the headmatter), imported slides, and slides in a nested group can't be deleted this way.
 
 In the **preview webview**, you can click the `run-all` icon to start the dev server and click the `globe` icon to open the slides in the browser. Toggle `lock` icon to sync/unsync the preview navigation with the editor cursor.
 

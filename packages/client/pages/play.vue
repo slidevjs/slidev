@@ -49,7 +49,14 @@ function onClick(e: MouseEvent) {
   }
 }
 
-useSwipeControls(root)
+const { direction: swipeDirection } = useSwipeControls(root)
+
+// A finger press can start a swipe, so touch waits for the release.
+function onPointerUp(e: PointerEvent) {
+  if (e.pointerType === 'touch' && swipeDirection.value === 'none')
+    onClick(e)
+}
+
 registerShortcuts()
 if (__SLIDEV_FEATURE_WAKE_LOCK__)
   useWakeLock()
@@ -156,7 +163,8 @@ const contentStyle = computed(() => {
       :style="{ background: 'var(--slidev-slide-container-background, black)' }"
       is-main
       :content-style="contentStyle"
-      @pointerdown="onClick"
+      @pointerdown="$event.pointerType !== 'touch' && onClick($event)"
+      @pointerup="onPointerUp"
       @pointermove="onPointerMove"
       @pointerleave="onPointerLeave"
       @contextmenu="onContextMenu"

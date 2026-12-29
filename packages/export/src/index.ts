@@ -34,7 +34,7 @@ export interface ExportOptions {
   executablePath?: string
   withToc?: boolean
   /**
-   * Render slides slide by slide. Works better with global components, but will break cross slide links, TOC, and PDF tags in PDF.
+   * Render slides slide by slide. Works better with global components, but PDF exports lose cross-slide links and accessibility tags.
    * @default false
    */
   perSlide?: boolean
@@ -120,8 +120,10 @@ function addToTree(tree: TocItem[], info: SlideInfo, slideIndexes: Record<number
 
 function makeOutline(tree: TocItem[]): string {
   return tree.map(({ title, path, level, children }) => {
-    const rootOutline = title
-      ? `${path}|${'-'.repeat(level - 1)}|${title}`
+    // outline-pdf expects exactly one line per bookmark, even for YAML block titles.
+    const label = String(title ?? '').replace(/[\r\n\u2028\u2029]+/g, ' ').trim()
+    const rootOutline = label
+      ? `${path}|${'-'.repeat(level - 1)}|${label}`
       : null
 
     const childrenOutline = makeOutline(children)
@@ -135,6 +137,7 @@ function makeOutline(tree: TocItem[]): string {
 export interface ExportNotesOptions {
   port?: number
   base?: string
+  routerMode?: SlidevConfig['routerMode']
   output?: string
   timeout?: number
   wait?: number
@@ -199,6 +202,7 @@ function createSlidevProgress(indeterminate = false) {
 export async function exportNotes({
   port = 18724,
   base = '/',
+  routerMode = 'history',
   output = 'notes',
   timeout = 30000,
   wait = 0,
@@ -219,7 +223,10 @@ export async function exportNotes({
     output = `${output}.pdf`
 
   try {
-    await page.goto(`http://localhost:${port}${base}presenter/print`, { waitUntil: 'networkidle', timeout })
+    const route = routerMode === 'hash'
+      ? '#/presenter/print'
+      : 'presenter/print'
+    await page.goto(`http://localhost:${port}${base}${route}`, { waitUntil: 'networkidle', timeout })
     await page.waitForLoadState('networkidle')
     await page.emulateMedia({ media: 'screen' })
 
@@ -483,7 +490,8 @@ export async function exportSlides({
 
   async function genPagePdfPerSlide() {
     const buffers: Buffer[] = []
-    const genPdfBuffer = async () => {
+    const slideIndexes: Record<number, number> = {}
+    const genPdfBuffer = async (no: number) => {
       const pdf = await page.pdf({
         width,
         height,
@@ -499,6 +507,8 @@ export async function exportSlides({
         tagged,
       })
       buffers.push(pdf)
+      // Each capture contributes one page. Match the print route by targeting the last step of each slide.
+      slideIndexes[no] = buffers.length
     }
     let idx = 0
     for (const i of pages) {
@@ -520,7 +530,7 @@ export async function exportSlides({
     addPdfMetadata(mergedPdf)
 
     if (withToc)
-      mergedPdf = await addTocToPdf(mergedPdf)
+      mergedPdf = await addTocToPdf(mergedPdf, slideIndexes)
 
     const buffer = await mergedPdf.save()
     await fs.writeFile(output, buffer)
@@ -550,7 +560,7 @@ export async function exportSlides({
     addPdfMetadata(pdf)
 
     if (withToc)
-      pdf = await addTocToPdf(pdf)
+      pdf = await addTocToPdf(pdf, await getSlidesIndex())
 
     pdfData = Buffer.from(await pdf.save())
     await fs.writeFile(output, pdfData)
@@ -749,12 +759,12 @@ export async function exportSlides({
     }
   }
 
-  async function addTocToPdf(pdf: PDFDocument): Promise<PDFDocument> {
+  async function addTocToPdf(pdf: PDFDocument, slideIndexes: Record<number, number>): Promise<PDFDocument> {
     const outlinePdf = outlinePdfFactory(pdfLib)
-    const slideIndexes = await getSlidesIndex()
 
     // slides excluded with `export: false` or `export: { clicks: [] }` have no page to point to
-    const tocTree = slides.filter(slide => slide.title && pages.includes(slide.index + 1) && slideIndexes[slide.index + 1] != null)
+    const tocTree = slides
+      .filter(slide => String(slide.title || '').trim() && pages.includes(slide.index + 1) && slideIndexes[slide.index + 1] != null)
       .reduce((acc: TocItem[], slide) => {
         addToTree(acc, slide, slideIndexes)
         return acc

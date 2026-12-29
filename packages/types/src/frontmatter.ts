@@ -623,11 +623,11 @@ export interface FontOptions {
   /**
    * Specify web fonts names, will detect from `sans`, `mono`, `serif` if not provided
    */
-  webfonts?: string[]
+  webfonts?: string | string[]
   /**
    * Specify local fonts names, be excluded from webfonts
    */
-  local?: string[]
+  local?: string | string[]
   /**
    * Use fonts fallback
    *
