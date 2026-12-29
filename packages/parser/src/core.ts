@@ -461,8 +461,14 @@ export function parseSlide(raw: string, options: SlidevParserOptions = {}): Omit
   const { heading, images } = extractSlideMetadata(content, frontmatter)
   let title
   let level
-  if (frontmatter.title || frontmatter.name) {
-    title = frontmatter.title || frontmatter.name
+  const explicitTitle = frontmatter.title != null && frontmatter.title !== ''
+    ? frontmatter.title
+    : frontmatter.name != null && frontmatter.name !== ''
+      ? frontmatter.name
+      : undefined
+  if (explicitTitle !== undefined) {
+    // YAML reads an unquoted title such as `404` or `0` as a number
+    title = String(explicitTitle)
   }
   else if (heading) {
     title = stripInlineComments(heading[2].replace(RE_CLOSING_HASHES, ''), '').trim()
