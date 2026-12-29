@@ -1,17 +1,25 @@
 import type { ShortcutOptions } from '@slidev/types'
 import type { Fn, KeyFilter } from '@vueuse/core'
 import type { Ref } from 'vue'
-import { onKeyStroke } from '@vueuse/core'
+import { onKeyStroke, useEventListener } from '@vueuse/core'
 import { and, not } from '@vueuse/math'
-import { watch } from 'vue'
+import { ref, watch } from 'vue'
 import { useNav } from '../composables/useNav'
 import setupShortcuts from '../setup/shortcuts'
-import { fullscreen, isInputting, isOnFocus, magicKeys, shortcutsEnabled, shortcutsLocked } from '../state'
+import { fullscreen, isInputting, isOnFocus, magicKeys, shortcutsEnabled, shortcutsLocked, showOverview } from '../state'
 import { isPresentShortcut } from './utils'
 
 export function registerShortcuts() {
   const { isPrintMode } = useNav()
-  const enabled = and(not(isInputting), not(isOnFocus), not(isPrintMode), shortcutsEnabled, not(shortcutsLocked))
+  const isKeyUsedByControl = ref(false)
+  const enabled = and(not(isInputting), not(isOnFocus), not(isKeyUsedByControl), not(isPrintMode), shortcutsEnabled, not(shortcutsLocked))
+
+  useEventListener(document, 'keydown', (ev) => {
+    const isOnControl = !!(ev.composedPath()[0] as Element).matches?.('button, a')
+    isKeyUsedByControl.value = isOnControl && ev.defaultPrevented
+    if (isOnControl && enabled.value && (ev.code === 'Space' || (ev.key === 'Enter' && showOverview.value)))
+      ev.preventDefault()
+  })
 
   const allShortcuts = setupShortcuts()
   const shortcuts = new Map<string | Ref<boolean>, ShortcutOptions>(
