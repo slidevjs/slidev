@@ -222,6 +222,25 @@ describe('exportSlides with export frontmatter option', () => {
     expect(state.outlineReceived).toBe('1||Intro\n3||Click Steps\n4||Final Only')
   })
 
+  it('omits hideInToc sections and their children from PDF bookmarks without skipping pages', async () => {
+    const dir = await makeTempDir()
+    const slides = makeSlides()
+    slides[1].frontmatter = { hideInToc: true }
+    slides[2].level = 2
+    state.printContainerIds = ['1', '2', '3-0', '3-2', '4']
+
+    await exportSlides({
+      output: join(dir, 'bookmarks.pdf'),
+      format: 'pdf',
+      slides,
+      total: slides.length,
+      withToc: true,
+      waitUntil: undefined,
+    })
+
+    expect(state.outlineReceived).toBe('1||Intro\n5||Final Only')
+  })
+
   it('keeps multiline slide titles on one PDF outline line', async () => {
     const dir = await makeTempDir()
     const slides = makeSlides()

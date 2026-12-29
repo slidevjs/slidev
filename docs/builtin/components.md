@@ -226,6 +226,8 @@ hideInToc: true
 ---
 ```
 
+Slides nested under it are left out as well. The same applies to the bookmarks of a PDF exported with `--with-toc`.
+
 Titles are displayed using the [`<TitleRenderer>` component](#titlerenderer)
 
 ### Usage
