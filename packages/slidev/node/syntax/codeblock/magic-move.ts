@@ -2,15 +2,18 @@ import type { SlideInfo } from '@slidev/types'
 import { toKeyedTokens } from '@shikijs/magic-move/core'
 import { defineCodeblockTransformer } from '@slidev/types'
 import lz from 'lz-string'
+import MarkdownExit from 'markdown-exit'
 import { resolveSnippetImport } from '../snippet'
 import { normalizeRangeStr, quoteAttribute } from '../utils'
 
 const RE_MAGIC_MOVE_INFO = /^(?:md|markdown) magic-move\s*(?:\[([^\]]*)\])?\s*(\{[^}]*\})?/
-// eslint-disable-next-line regexp/no-super-linear-backtracking
-const RE_CODE_BLOCK = /^```([\w'#+-]+)?(?:[ \t]*|[ \t][ \w\t'-]*)(?:\[([^\]]*)\])?[ \t]*(?:\{([\w*,| \t-]+)\}[ \t]*(\{[^}]*\})?([^\r\n]*))?\r?\n((?:(?!^```)[\s\S])*?)^```$/gm
+const RE_STEP_INFO = /^([\w'#+-]+)?[ \w\t'-]*(?:\[[^\]]*\])?[ \t]*(?:\{([\w*,| \t-]+)\})?[ \t]*(\{[^}]*\})?/
 const RE_INNER_CODE_FENCE = /^```/
 const RE_LINES_TRUE = /\blines: *true\b/
 const RE_LINES_FALSE = /\blines: *false\b/
+
+// Finds the steps like Markdown does, so that no code block is left out
+const stepsMarkdown = MarkdownExit()
 
 function parseLineNumbersOption(options: string) {
   return RE_LINES_TRUE.test(options)
@@ -58,15 +61,16 @@ export default defineCodeblockTransformer(async ({ info, fence, code, slide, opt
   const resolvedCode = slide
     ? resolveMagicMoveSnippetImports(code, userRoot, slide, watchFiles)
     : code
-  const matches = Array.from(resolvedCode.matchAll(RE_CODE_BLOCK))
-  if (!matches.length)
+  const blocks = stepsMarkdown.parse(resolvedCode).filter(token => token.type === 'fence')
+  if (!blocks.length)
     throw new Error('Magic Move block must contain at least one code block')
 
-  const ranges = matches.map(i => normalizeRangeStr(i[3]))
-  const steps = await Promise.all(matches.map(async (i) => {
-    const lang = i[1]
-    const lineNumbers = parseLineNumbersOption(i[4]) ?? defaultLineNumbers
-    const code = i[6].trimEnd()
+  const infos = blocks.map(block => block.info.trim().match(RE_STEP_INFO)!)
+  const ranges = infos.map(i => normalizeRangeStr(i[2]))
+  const steps = await Promise.all(blocks.map(async (block, idx) => {
+    const lang = infos[idx][1]
+    const lineNumbers = parseLineNumbersOption(infos[idx][3]) ?? defaultLineNumbers
+    const code = block.content.trimEnd()
     const options = {
       ...shikiOptions,
       lang,
