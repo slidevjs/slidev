@@ -37,7 +37,7 @@ async function renderSlide(markdown: string, extraPlugins: any[] = []) {
 }
 
 describe('footnote v-click support (#2641)', () => {
-  it('moves explicit v-click from a footnote-only wrapper onto the footnote item', async () => {
+  it('moves explicit absolute v-click from a bare div wrapper onto the footnote item', async () => {
     const html = await renderSlide(`
 <v-click at="1">
 
@@ -57,9 +57,9 @@ Claim with a footnote[^1]
     expect(compileSlideTemplate(html).errors).toEqual([])
   })
 
-  it('preserves modifiers and strips unrelated wrapper attributes', async () => {
+  it('preserves modifiers and keeps non-bare wrappers and extra attributes intact', async () => {
     const html = await renderSlide(`
-First[^a], second[^b], third[^c]
+First[^a], second[^b], third[^c], fourth[^d]
 
 <section class="note" v-click.hide.display-none="2" data-extra="1">
 
@@ -67,30 +67,39 @@ First[^a], second[^b], third[^c]
 
 </section>
 
+<div class="styled" v-click="2">
+
+[^b]: styled div wrapper
+
+</div>
+
 <div v-click-hide="3">
 
-[^b]: also hidden at click 3
+[^c]: also hidden at click 3
 
 </div>
 
 <div v-click='[1, 2]'>
 
-[^c]: visible on range
+[^d]: visible on range
 
 </div>
 `)
 
     expect(html).toContain('<li id="fn1" class="footnote-item" v-click.hide.display-none="2">')
-    expect(html).toContain('<li id="fn2" class="footnote-item" v-click-hide="3">')
-    expect(html).toContain('<li id="fn3" class="footnote-item" v-click=\'[1, 2]\'>')
-    expect(html).not.toContain('class="note"')
-    expect(html).not.toContain('data-extra')
+    expect(html).toContain('<section class="note" v-click.hide.display-none="2" data-extra="1">')
+    expect(html).toContain('<li id="fn2" class="footnote-item" v-click="2">')
+    expect(html).toContain('<div class="styled" v-click="2">')
+    expect(html).toContain('<li id="fn3" class="footnote-item" v-click-hide="3">')
+    expect(html).not.toContain('<div v-click-hide="3">')
+    expect(html).toContain('<li id="fn4" class="footnote-item" v-click=\'[1, 2]\'>')
+    expect(html).not.toContain('<div v-click=\'[1, 2]\'>')
     expect(compileSlideTemplate(html).errors).toEqual([])
   })
 
-  it('handles multiple footnotes in one wrapper and separate nested wrappers', async () => {
+  it('handles multiple footnotes in one wrapper and separate nested bare wrappers', async () => {
     const html = await renderSlide(`
-One[^1], two[^2], three[^3], four[^4]
+One[^1], two[^2], three[^3]
 
 <div v-click="1">
 
@@ -105,44 +114,58 @@ One[^1], two[^2], three[^3], four[^4]
 </div>
 
 </div>
-
-<div v-click>
-
-[^4]: fourth
-
-</div>
 `)
 
     expect(html).toContain('<li id="fn1" class="footnote-item" v-click="1">')
     expect(html).toContain('<li id="fn2" class="footnote-item" v-click="1">')
     expect(html).toContain('<li id="fn3" class="footnote-item" v-click="2">')
-    expect(html).toContain('<li id="fn4" class="footnote-item" v-click>')
     expect(html).not.toContain('<div v-click')
     expect(compileSlideTemplate(html).errors).toEqual([])
   })
 
-  it('chains bare v-click across multiple footnotes in one footnote-only wrapper', async () => {
+  it('ignores bare v-click and relative click offsets', async () => {
     const html = await renderSlide(`
-One[^1], two[^2]
+One[^1], two[^2], three[^3], four[^4]
 
-<div v-click.display-none>
+<div v-click>
 
-[^1]: first
+[^1]: bare click should not be forwarded
 
-[^2]: second
+</div>
+
+<div v-click="+1">
+
+[^2]: relative positive offset should not be forwarded
+
+</div>
+
+<div v-click="-1">
+
+[^3]: relative negative offset should not be forwarded
+
+</div>
+
+<div v-click="['+1', '+2']">
+
+[^4]: relative range should not be forwarded
 
 </div>
 `)
 
-    expect(html).toContain('<li id="fn1" class="footnote-item" v-click.display-none>')
-    expect(html).toContain('<li id="fn2" class="footnote-item" v-after.display-none>')
-    expect(html).not.toContain('<div v-click')
+    expect(html).toContain('<li id="fn1" class="footnote-item"><p>bare click should not be forwarded')
+    expect(html).toContain('<li id="fn2" class="footnote-item"><p>relative positive offset should not be forwarded')
+    expect(html).toContain('<li id="fn3" class="footnote-item"><p>relative negative offset should not be forwarded')
+    expect(html).toContain('<li id="fn4" class="footnote-item"><p>relative range should not be forwarded')
+    expect(html).toContain('<div v-click>')
+    expect(html).toContain('<div v-click="+1">')
+    expect(html).toContain('<div v-click="-1">')
+    expect(html).toContain('<div v-click="[\'+1\', \'+2\']">')
     expect(compileSlideTemplate(html).errors).toEqual([])
   })
 
-  it('keeps wrapper markup for mixed content and skips duplicating bare v-click', async () => {
+  it('keeps wrapper markup for mixed content and forwards only absolute clicks', async () => {
     const html = await renderSlide(`
-First[^1], second[^2]
+First[^1], second[^2], third[^3]
 
 <div v-click="1">
 
@@ -159,6 +182,14 @@ Bare wrapper text
 [^2]: should not double-register bare v-click
 
 </div>
+
+<div v-click="+1">
+
+Relative wrapper text
+
+[^3]: should not double-register relative v-click
+
+</div>
 `)
 
     expect(html).toContain('<div v-click="1">')
@@ -166,6 +197,8 @@ Bare wrapper text
     expect(html).toContain('<li id="fn1" class="footnote-item" v-click="1">')
     expect(html).toContain('<div v-click>')
     expect(html).toContain('<li id="fn2" class="footnote-item"><p>should not double-register bare v-click')
+    expect(html).toContain('<div v-click="+1">')
+    expect(html).toContain('<li id="fn3" class="footnote-item"><p>should not double-register relative v-click')
     expect(compileSlideTemplate(html).errors).toEqual([])
   })
 

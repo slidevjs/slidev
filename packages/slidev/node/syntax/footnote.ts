@@ -7,32 +7,47 @@ const RE_SELF_CLOSING = /\/>\s*$/
 const RE_VOID_TAG = /^(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/i
 const RE_ATTR = /([\w.:@-]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g
 const RE_CLICK_DIRECTIVE_NAME = /^v-click(?:-hide)?(?:\.[\w-]+)*$/
-
-interface ClickDirective {
-  name: string
-  attr: string
-  hasValue: boolean
-}
+const RE_ABSOLUTE_CLICK_VALUE = /^(?:\d+|'\d+'|"\d+"|\[\s*(?:\d+|'\d+'|"\d+")\s*,\s*(?:\d+|'\d+'|"\d+")\s*\])$/
 
 interface HtmlFrame {
   tag: string
   openTokenIdx: number
   isSoleOpenTag: boolean
-  click?: ClickDirective
+  isBareDiv: boolean
+  hasClickDirective: boolean
+  clickAttr?: string
   footnoteLabels: string[]
   hasOtherContent: boolean
 }
 
-function extractClickDirective(rawAttrs: string): ClickDirective | undefined {
+function isAbsoluteClickValue(rawValue: string | undefined) {
+  if (!rawValue)
+    return false
+  const unwrapped = (
+    (rawValue.startsWith('"') && rawValue.endsWith('"'))
+    || (rawValue.startsWith('\'') && rawValue.endsWith('\''))
+  )
+    ? rawValue.slice(1, -1)
+    : rawValue
+  return RE_ABSOLUTE_CLICK_VALUE.test(unwrapped.trim())
+}
+
+function parseWrapperAttrs(tag: string, rawAttrs: string) {
+  let hasClickDirective = false
+  let clickAttr: string | undefined
+  let attrCount = 0
   for (const match of rawAttrs.matchAll(RE_ATTR)) {
-    const name = match[1]
-    if (RE_CLICK_DIRECTIVE_NAME.test(name)) {
-      return {
-        name,
-        attr: match[0],
-        hasValue: match[2] !== undefined,
-      }
+    attrCount++
+    if (!hasClickDirective && RE_CLICK_DIRECTIVE_NAME.test(match[1])) {
+      hasClickDirective = true
+      if (isAbsoluteClickValue(match[2]))
+        clickAttr = match[0]
     }
+  }
+  return {
+    hasClickDirective,
+    clickAttr,
+    isBareDiv: tag === 'div' && attrCount === 1 && Boolean(clickAttr),
   }
 }
 
@@ -45,24 +60,17 @@ function markOuterFramesDirty(stack: HtmlFrame[]) {
     frame.hasOtherContent = true
 }
 
-function findMatchingFrameIndex(stack: HtmlFrame[], tag: string) {
-  for (let i = stack.length - 1; i >= 0; i--) {
-    if (stack[i].tag === tag)
-      return i
-  }
-  return -1
-}
-
-function attachClickAttr(html: string, vclickAttr: string | undefined) {
-  return vclickAttr
-    ? html.replace(/>$/, ` ${vclickAttr}>`)
-    : html
-}
-
 /**
- * Forward `v-click` / `v-click-hide` directives from wrapper HTML elements
- * around footnote definitions (`<div v-click="1">\n\n[^1]: ...\n\n</div>`)
- * onto the hoisted `<li class="footnote-item">` emitted by `markdown-it-footnote`.
+ * Forward explicit absolute `v-click` / `v-click-hide` directives (e.g.
+ * `v-click="1"`, `v-click="[1, 3]"`) from HTML wrappers around footnote
+ * definitions (with CommonMark blank lines, e.g.
+ * `<div v-click="1">\n\n[^1]: ...\n\n</div>`) onto the hoisted
+ * `<li class="footnote-item">` emitted by `markdown-it-footnote`.
+ *
+ * Bare `v-click` and relative `+N`/`-N` values are intentionally ignored so
+ * hoisted footnotes do not duplicate click increments or alter mount ordering.
+ * Only bare `<div>` wrappers with no extra attributes are unwrapped when they
+ * contain nothing other than footnote definitions.
  * See https://github.com/slidevjs/slidev/issues/2641
  */
 export default function MarkdownItFootnoteVClick(md: MarkdownExit) {
@@ -76,33 +84,20 @@ export default function MarkdownItFootnoteVClick(md: MarkdownExit) {
     let inFootnoteRef = false
 
     const applyFrame = (frame: HtmlFrame, closeTokenIdx: number, isSoleCloseTag: boolean) => {
-      const click = frame.click
-      if (!click || frame.footnoteLabels.length === 0)
-        return
+      if (!frame.clickAttr || frame.footnoteLabels.length === 0)
+        return false
 
-      const isFootnoteOnly = !frame.hasOtherContent && frame.isSoleOpenTag && isSoleCloseTag
-      if (!click.hasValue && !isFootnoteOnly)
-        return
-
-      if (isFootnoteOnly) {
+      const shouldUnwrap = frame.isBareDiv && !frame.hasOtherContent && frame.isSoleOpenTag && isSoleCloseTag
+      if (shouldUnwrap) {
         tokensToRemove.add(frame.openTokenIdx)
         tokensToRemove.add(closeTokenIdx)
       }
 
-      const bareFollowupAttr = click.name.startsWith('v-click-hide')
-        ? `v-after.hide${click.name.slice('v-click-hide'.length)}`
-        : click.name.replace(/^v-click/, 'v-after')
-      for (let i = 0; i < frame.footnoteLabels.length; i++) {
-        const label = frame.footnoteLabels[i]
-        if (footnoteVClicks.has(label))
-          continue
-        footnoteVClicks.set(
-          label,
-          !click.hasValue && i > 0
-            ? bareFollowupAttr
-            : click.attr,
-        )
+      for (const label of frame.footnoteLabels) {
+        if (!footnoteVClicks.has(label))
+          footnoteVClicks.set(label, frame.clickAttr)
       }
+      return shouldUnwrap
     }
 
     const { tokens } = state
@@ -114,8 +109,9 @@ export default function MarkdownItFootnoteVClick(md: MarkdownExit) {
         const label = token.meta?.label as string | undefined
         if (label) {
           for (let j = stack.length - 1; j >= 0; j--) {
-            if (stack[j].click) {
-              stack[j].footnoteLabels.push(label)
+            if (stack[j].hasClickDirective) {
+              if (stack[j].clickAttr)
+                stack[j].footnoteLabels.push(label)
               break
             }
           }
@@ -145,7 +141,7 @@ export default function MarkdownItFootnoteVClick(md: MarkdownExit) {
               tag,
               openTokenIdx: i,
               isSoleOpenTag: true,
-              click: extractClickDirective(rawAttrs),
+              ...parseWrapperAttrs(tag, rawAttrs),
               footnoteLabels: [],
               hasOtherContent: false,
             })
@@ -156,13 +152,13 @@ export default function MarkdownItFootnoteVClick(md: MarkdownExit) {
         const soleClose = RE_CLOSE_TAG.exec(trimmed)
         if (soleClose && soleClose[0].length === trimmed.length) {
           const tag = soleClose[1].toLowerCase()
-          const matchIdx = findMatchingFrameIndex(stack, tag)
+          const matchIdx = stack.findLastIndex(frame => frame.tag === tag)
           if (matchIdx !== -1) {
             const [frame] = stack.splice(matchIdx, 1)
             if (stack.length > matchIdx)
               frame.hasOtherContent = true
-            applyFrame(frame, i, matchIdx === stack.length)
-            if (frame.hasOtherContent || !frame.click || frame.footnoteLabels.length === 0)
+            const unwrapped = applyFrame(frame, i, matchIdx === stack.length)
+            if (!unwrapped)
               markOuterFramesDirty(stack.slice(0, matchIdx))
           }
           else {
@@ -177,7 +173,7 @@ export default function MarkdownItFootnoteVClick(md: MarkdownExit) {
           const tag = tagMatch[2].toLowerCase()
           const rawAttrs = tagMatch[3] ?? ''
           if (isClosing) {
-            const matchIdx = findMatchingFrameIndex(stack, tag)
+            const matchIdx = stack.findLastIndex(frame => frame.tag === tag)
             if (matchIdx !== -1) {
               const [frame] = stack.splice(matchIdx, 1)
               frame.hasOtherContent = true
@@ -189,7 +185,7 @@ export default function MarkdownItFootnoteVClick(md: MarkdownExit) {
               tag,
               openTokenIdx: i,
               isSoleOpenTag: false,
-              click: extractClickDirective(rawAttrs),
+              ...parseWrapperAttrs(tag, rawAttrs),
               footnoteLabels: [],
               hasOtherContent: true,
             })
@@ -208,33 +204,20 @@ export default function MarkdownItFootnoteVClick(md: MarkdownExit) {
       state.tokens = tokens.filter((_, idx) => !tokensToRemove.has(idx))
   })
 
-  md.core.ruler.after('footnote_tail', 'slidev_footnote_vclick_apply', (state) => {
-    const footnoteVClicks = state.env.footnoteVClicks as Map<string, string> | undefined
-    if (!footnoteVClicks?.size)
-      return
-
-    for (const token of state.tokens) {
-      if (token.type === 'footnote_open') {
-        const label = token.meta?.label as string | undefined
-        const vclickAttr = label
-          ? footnoteVClicks.get(label)
-          : undefined
-        if (vclickAttr)
-          token.meta.vclickAttr = vclickAttr
-      }
-    }
-  })
-
   const footnoteOpen = md.renderer.rules.footnote_open
   if (footnoteOpen) {
     md.renderer.rules.footnote_open = (tokens, idx, options, env, slf) => {
-      const vclickAttr = tokens[idx].meta?.vclickAttr as string | undefined
+      const label = tokens[idx].meta?.label as string | undefined
+      const vclickAttr = label
+        ? (env.footnoteVClicks as Map<string, string> | undefined)?.get(label)
+        : undefined
       const rendered = footnoteOpen(tokens, idx, options, env, slf)
       if (!vclickAttr)
         return rendered
+      const attach = (html: string) => html.replace(/>$/, ` ${vclickAttr}>`)
       return typeof rendered === 'string'
-        ? attachClickAttr(rendered, vclickAttr)
-        : rendered.then(html => attachClickAttr(html, vclickAttr))
+        ? attach(rendered)
+        : rendered.then(attach)
     }
   }
 }
