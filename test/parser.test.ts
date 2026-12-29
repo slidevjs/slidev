@@ -368,10 +368,12 @@ f
   })
 
   it('turns an unquoted numeric title into a string', async () => {
-    const markdown = '# One\n\n---\ntitle: 404\n---\n\nNot found\n'
+    const markdown = '# One\n\n---\ntitle: 404\n---\n\nNot found\n\n---\ntitle: 0\n---\n\nZero\n'
 
     expect((await parse(markdown, 'slides.md')).slides[1].title).toBe('404')
     expect(parseSync(markdown, 'slides.md').slides[1].title).toBe('404')
+    expect((await parse(markdown, 'slides.md')).slides[2].title).toBe('0')
+    expect(parseSync(markdown, 'slides.md').slides[2].title).toBe('0')
   })
 
   it('preserves explicit metadata and visible images around comments', () => {

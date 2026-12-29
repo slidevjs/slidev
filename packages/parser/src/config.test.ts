@@ -27,6 +27,7 @@ describe('resolveFonts preload', () => {
 describe('resolveConfig title', () => {
   it('turns an unquoted numeric title into a string', () => {
     expect(resolveConfig({ title: 2024 }).title).toBe('2024')
+    expect(resolveConfig({ title: 0 }).title).toBe('0')
   })
 
   it('falls back to the default for an empty title', () => {
