@@ -602,6 +602,14 @@ src: ./pages/three.md
     })
   })
 
+  it.each([
+    ['frontmatter', '# Slide 1\n\n---\n# layout: center\n\n# class: text-center\n---\n\n# Slide 2\n'],
+    ['headmatter', '---\n# theme: seriph\n---\n\n# Slide 1\n'],
+    ['a yaml code block', '```yaml\n# layout: center\n```\n\n# Slide 1\n'],
+  ])('keeps comment-only %s when prettifying', async (_, markdown) => {
+    expect(stringify(prettify(await parse(markdown, 'slides.md')))).toBe(markdown)
+  })
+
   it('ignores an HTML comment inside frontmatter and records an error', async () => {
     const data = await parse(`# Slide 1\n\n---\nlayout: center\n<!-- note -->\n---\n\n# Slide 2\n`, 'slides.md')
 

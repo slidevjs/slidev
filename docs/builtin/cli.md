@@ -129,6 +129,18 @@ Start an MCP (Model Context Protocol) server over stdio for AI agents to inspect
 
 - `[entry]` (`string`, default: `slides.md`): path to the slides markdown entry.
 
+## `slidev migrate [entry..]` {#migrate}
+
+Scan slide decks, `package.json` scripts, and local components/layouts to detect and install optional v54 packages (`@slidev/addon-*`, `@slidev/export`, `@slidev/mcp`, `pptxgenjs`, `@iconify-json/ph`). See <LinkInline link="guide/migration-v54" />.
+
+- `[entry..]` (`string`, default: `slides.md`): one or more markdown entry files to scan.
+
+Options:
+
+- `--dry-run` (`boolean`, default: `false`): report missing optional packages and the install command without installing.
+- `--yes`, `-y` (`boolean`, default: `false`): install missing packages without interactive confirmation.
+- `--dev` / `--no-dev` (`boolean`, default: `true`): install missing packages as `devDependencies` (pass `--no-dev` for `dependencies`).
+
 ## `slidev theme [subcommand]` {#theme}
 
 Theme-related operations.

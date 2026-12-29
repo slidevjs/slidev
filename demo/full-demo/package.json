@@ -1,0 +1,25 @@
+{
+  "name": "slidev-full-demo",
+  "private": true,
+  "scripts": {
+    "build": "slidev build",
+    "dev": "nodemon -w '../../packages/slidev/dist/*.mjs' --exec \"slidev ./slides.md --open=false --log=info\"",
+    "export": "slidev export",
+    "export-notes": "slidev export-notes"
+  },
+  "devDependencies": {
+    "@slidev/addon-anime": "workspace:*",
+    "@slidev/addon-katex": "workspace:*",
+    "@slidev/addon-mermaid": "workspace:*",
+    "@slidev/addon-monaco": "workspace:*",
+    "@slidev/addon-twoslash": "workspace:*",
+    "@slidev/addon-typst": "workspace:*",
+    "@slidev/addon-vueuse-motion": "workspace:*",
+    "@slidev/cli": "workspace:*",
+    "@slidev/export": "workspace:*",
+    "@slidev/theme-default": "catalog:themes",
+    "@slidev/theme-seriph": "catalog:themes",
+    "nodemon": "catalog:dev",
+    "vue": "catalog:frontend"
+  }
+}

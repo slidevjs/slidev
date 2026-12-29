@@ -7,13 +7,14 @@ Starter template generator for [Slidev](https://sli.dev).
 ## Usage
 
 ```bash
-npm init slidev
+pnpm create slidev
 ```
 
-or
+or pass a template directly (`starter` or `full-demo`):
 
 ```bash
-yarn create slidev
+pnpm create slidev my-slides --template starter
+pnpm create slidev my-slides --template full-demo
 ```
 
 ## License

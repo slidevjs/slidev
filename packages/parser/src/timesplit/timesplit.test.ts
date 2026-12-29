@@ -2,6 +2,19 @@ import { describe, expect, it } from 'vitest'
 import { parseTimesplits } from './timesplit'
 
 describe('parseTimesplits', () => {
+  it.each(['', '+', 'Infinity:00'])('identifies the slide with an invalid target "%s"', (timesplit) => {
+    expect(() => parseTimesplits([
+      { no: 9, timesplit },
+    ])).toThrow(/slide 9/)
+  })
+
+  it('identifies the slide whose target precedes the previous target', () => {
+    expect(() => parseTimesplits([
+      { no: 4, timesplit: '5m' },
+      { no: 9, timesplit: '4m' },
+    ])).toThrow(/slide 9/)
+  })
+
   it('should parse timestamp into seconds', () => {
     expect(parseTimesplits([
       { no: 1, timesplit: '+10s' },

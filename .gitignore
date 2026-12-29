@@ -22,9 +22,9 @@ docs/.vitepress/cache
 node_modules
 playwright-report
 test-results
-packages/create-app/template/pages
-packages/create-app/template/slides.md
-packages/create-app/template/snippets
+packages/create-app/template-*/pages
+packages/create-app/template-*/slides.md
+packages/create-app/template-*/snippets
 packages/slidev/README.md
 packages/slidev/skills
 packages/vscode/syntaxes/codeblock-patch.json

@@ -151,3 +151,41 @@ it('keeps steps with spaces in the highlighted lines', async () => {
 
   expect(result).toContain(':step-ranges=\'[["1, 3"],["1","2"]]\'')
 })
+
+it.each([
+  ['options but no highlighted lines', '```ts {lines:true}', '```'],
+  ['a title and options', '```ts [foo.ts] {lines:true}', '```'],
+  ['attributes after the language', '```ts foo=bar', '```'],
+  ['spaces after the closing fence', '```ts', '```  '],
+  ['tildes', '~~~ts', '~~~'],
+  ['indentation', '  ```ts', '  ```'],
+])('keeps a step with %s', async (_, open, close) => {
+  const md = MarkdownExit({ html: true })
+
+  md.use(MarkdownItCodeblocks, {
+    data: {
+      config: { lineNumbers: false },
+    },
+    utils: {
+      shiki,
+      shikiOptions: { theme: 'nord' },
+    },
+  } as any, [])
+
+  const result = await md.renderAsync([
+    '````md magic-move',
+    '```ts',
+    'let a = 1',
+    '```',
+    open,
+    'let a = 2',
+    close,
+    '````',
+  ].join('\n'))
+
+  const encodedSteps = result.match(/steps-lz=([^ ]+)/)?.[1]?.slice(1, -1)
+  const steps = JSON.parse(lz.decompressFromBase64(encodedSteps!)!) as Array<{ code: string, lang: string, lineNumbers?: boolean }>
+  expect(steps.map(step => step.code)).toEqual(['let a = 1', 'let a = 2'])
+  expect(steps[1].lang).toBe('ts')
+  expect(!!steps[1].lineNumbers).toBe(open.includes('lines:true'))
+})

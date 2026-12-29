@@ -137,18 +137,18 @@ image: https://cover.sli.dev
 
 # Code
 
-Use code snippets and get the highlighting directly, and even types hover!
+Use code snippets and get syntax highlighting and step-by-step line highlighting directly:
 
-```ts [filename-example.ts] {all|4|6|6-7|9|all} twoslash
-// TwoSlash enables TypeScript hover information
-// and errors in markdown code blocks
-// More at https://shiki.style/packages/twoslash
+```ts [filename-example.ts] {all|4|6|6-7|9|all}
+// Highlight specific lines per click
+// Add @slidev/addon-twoslash for TypeScript type hovers
+// More at https://sli.dev/features/twoslash
 import { computed, ref } from 'vue'
 
 const count = ref(0)
 const doubled = computed(() => count.value * 2)
 
-doubled.value = 2
+console.log(doubled.value)
 ```
 
 <arrow v-click="[4, 5]" x1="350" y1="310" x2="195" y2="342" color="#953" width="2" arrowSize="1" />
@@ -394,43 +394,43 @@ also allows you to add
 
 ---
 
-# Motions
+# Animations
 
-Motion animations are powered by [@vueuse/motion](https://motion.vueuse.org/), triggered by `v-motion` directive.
+Declarative animations are powered by [Anime.js v4](https://animejs.com/) via `@slidev/addon-anime` and the `v-anime` directive.
 
 ```html
 <div
-  v-motion
-  :initial="{ x: -80 }"
-  :enter="{ x: 0 }"
-  :click-3="{ x: 80 }"
-  :leave="{ x: 1000 }"
+  v-anime
+  :initial="{ x: -80, opacity: 0 }"
+  :enter="{ x: 0, opacity: 1, duration: 600, ease: 'outBack' }"
+  :click-1="{ x: 80 }"
+  :leave="{ x: 160, opacity: 0 }"
 >
   Slidev
 </div>
 ```
 
-<div class="w-60 relative">
+<div class="w-60 relative mt-4">
   <div class="relative w-40 h-40">
     <img
-      v-motion
-      :initial="{ x: 800, y: -100, scale: 1.5, rotate: -50 }"
+      v-anime
+      :initial="{ x: 300, y: -60, scale: 1.4, rotate: -40, opacity: 0 }"
       :enter="final"
       class="absolute inset-0"
       src="https://sli.dev/logo-square.png"
       alt=""
     />
     <img
-      v-motion
-      :initial="{ y: 500, x: -100, scale: 2 }"
+      v-anime
+      :initial="{ y: 200, x: -60, scale: 1.6, opacity: 0 }"
       :enter="final"
       class="absolute inset-0"
       src="https://sli.dev/logo-circle.png"
       alt=""
     />
     <img
-      v-motion
-      :initial="{ x: 600, y: 400, scale: 2, rotate: 100 }"
+      v-anime
+      :initial="{ x: 240, y: 180, scale: 1.6, rotate: 80, opacity: 0 }"
       :enter="final"
       class="absolute inset-0"
       src="https://sli.dev/logo-triangle.png"
@@ -440,59 +440,36 @@ Motion animations are powered by [@vueuse/motion](https://motion.vueuse.org/), t
 
   <div
     class="text-5xl absolute top-14 left-40 text-[#2B90B6] -z-1"
-    v-motion
-    :initial="{ x: -80, opacity: 0}"
-    :enter="{ x: 0, opacity: 1, transition: { delay: 2000, duration: 1000 } }">
+    v-anime
+    :initial="{ x: -80, opacity: 0 }"
+    :enter="{ x: 0, opacity: 1, delay: 700, duration: 700, ease: 'outQuad' }"
+  >
     Slidev
   </div>
 </div>
 
-<!-- vue script setup scripts can be directly used in markdown, and will only affects current page -->
+<!-- vue script setup scripts can be directly used in markdown, and will only affect the current page -->
 <script setup lang="ts">
 const final = {
   x: 0,
   y: 0,
   rotate: 0,
   scale: 1,
-  transition: {
-    type: 'spring',
-    damping: 10,
-    stiffness: 20,
-    mass: 2
-  }
+  opacity: 1,
+  duration: 900,
+  ease: 'outBack',
 }
 </script>
 
 <div
-  v-motion
-  :initial="{ x:35, y: 30, opacity: 0}"
-  :enter="{ y: 0, opacity: 1, transition: { delay: 3500 } }">
+  v-anime
+  :initial="{ y: 20, opacity: 0 }"
+  :enter="{ y: 0, opacity: 1, delay: 1100, duration: 500 }"
+>
 
-[Learn more](https://sli.dev/guide/animations.html#motion)
+[Learn more](https://sli.dev/features/anime)
 
 </div>
-
----
-
-# $\LaTeX$
-
-$\LaTeX$ is supported out-of-box. Powered by [$\KaTeX$](https://katex.org/).
-
-<div h-3 />
-
-Inline $\sqrt{3x-1}+(1+x)^2$
-
-Block
-$$ {1|3|all}
-\begin{aligned}
-\nabla \cdot \vec{E} &= \frac{\rho}{\varepsilon_0} \\
-\nabla \cdot \vec{B} &= 0 \\
-\nabla \times \vec{E} &= -\frac{\partial\vec{B}}{\partial t} \\
-\nabla \times \vec{B} &= \mu_0\vec{J} + \mu_0\varepsilon_0\frac{\partial\vec{E}}{\partial t}
-\end{aligned}
-$$
-
-[Learn more](https://sli.dev/features/latex)
 
 ---
 
@@ -624,29 +601,21 @@ hide: false
 
 ---
 
-# Monaco Editor
+# Optional Addons
 
-Slidev provides built-in Monaco Editor support.
+Heavy integrations are **opt-in** so your project stays fast and lightweight. Just use their syntax and Slidev will prompt to install them automatically:
 
-Add `{monaco}` to the code block to turn it into an editor:
+| Feature | Package | How to use |
+| --- | --- | --- |
+| LaTeX Math | `@slidev/addon-katex` | Inline/block LaTeX equations or `katex` fences |
+| Typst Math & Diagrams | `@slidev/addon-typst` | `math: typst` headmatter or `typst` fences |
+| Monaco Editor | `@slidev/addon-monaco` | Interactive code editors & runnable code blocks |
+| TwoSlash Type Hovers | `@slidev/addon-twoslash` | TypeScript hover info on `twoslash` code blocks |
+| CLI PDF / PPTX / PNG Export | `@slidev/export` | `slidev export` (standalone HTML works built-in) |
 
-```ts {monaco}
-import { ref } from 'vue'
-import { emptyArray } from './external'
+Want to explore every official addon together? Scaffold the full showcase with `pnpm create slidev --template full-demo`.
 
-const arr = ref(emptyArray(10))
-```
-
-Use `{monaco-run}` to create an editor that can execute the code directly in the slide:
-
-```ts {monaco-run}
-import { version } from 'vue'
-import { emptyArray, sayHello } from './external'
-
-sayHello()
-console.log(`vue ${version}`)
-console.log(emptyArray<number>(10).reduce(fib => [...fib, fib.at(-1)! + fib.at(-2)!], [1, 1]))
-```
+[Learn more about Built-in Addons](https://sli.dev/features/builtin-addons)
 
 ---
 layout: center

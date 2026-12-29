@@ -128,9 +128,25 @@ clicksStart: 5
 ---
 ```
 
-## Motion Animations
+## Anime.js Animations (`v-anime` — Recommended)
 
-Using @vueuse/motion:
+Powered by optional `@slidev/addon-anime` (pre-installed in `starter` and `full-demo`). See [animation-anime](animation-anime.md) for `useAnime` and `useAnimeTimeline`:
+
+```md
+<div
+  v-anime
+  :initial="{ x: -80, opacity: 0 }"
+  :enter="{ x: 0, opacity: 1, duration: 600, ease: 'outBack' }"
+  :click-1="{ scale: 1.2 }"
+  :leave="{ x: 80, opacity: 0 }"
+>
+  Animated content
+</div>
+```
+
+## Legacy Motion Animations (`v-motion` — Soft-Deprecated)
+
+Powered by optional compatibility addon `@slidev/addon-vueuse-motion` (`pnpm add -D @slidev/addon-vueuse-motion`). Because `@vueuse/motion` is no longer actively maintained, prefer `v-anime` (`@slidev/addon-anime`) for new decks:
 
 ```md
 <div

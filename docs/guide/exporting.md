@@ -14,7 +14,7 @@ Static exports (PDF, PPTX, PNG, Markdown) do not preserve interactivity. Use sta
 
 Slidev provides a UI in the browser for exporting your slides. You can access it by clicking the "Export" button in "More options" menu in the [navigation bar](./ui#navigation-bar), or go to `http://localhost:<port>/export` directly.
 
-In the UI, you can export the slides as PDF, or capture the slides as images and download them as a PPTX file or a `.tar.gz` archive of PNGs. Editable PPTX is only available via the [CLI](#editable-pptx).
+In the UI, you can export the slides as PDF, or capture the slides as images and download them as a PPTX file or a `.tar.gz` archive of PNGs. Editable PPTX is only available via the [CLI](#editable-pptx). Exporting PPTX from the browser requires the optional [`pptxgenjs`](https://npmjs.com/package/pptxgenjs) package (Slidev will prompt to install it in dev mode if missing; see <LinkInline link="features/builtin-addons#optional-dependencies" />).
 
 Note that browsers other than **modern Chromium-based browsers** may not work well with the exporting UI. If you encounter any issues, please try use the CLI instead.
 
@@ -22,32 +22,32 @@ Note that browsers other than **modern Chromium-based browsers** may not work we
 
 ## The CLI {#cli}
 
-Exporting to PDF, PPTX, or PNG relies on [Playwright](https://playwright.dev) for rendering the slides. Therefore [`playwright-chromium`](https://npmjs.com/package/playwright-chromium) is required to be installed in your project:
+Exporting to PDF, PPTX, PNG, or Markdown relies on `@slidev/export` and [Playwright](https://playwright.dev) for rendering the slides (standalone HTML export works without either package). Both `@slidev/export` and [`playwright-chromium`](https://npmjs.com/package/playwright-chromium) are optional peer dependencies — Slidev prompts to install them on demand, or you can install them in your project upfront:
 
 ::: code-group
 
 ```bash [pnpm]
-$ pnpm add -D playwright-chromium
+$ pnpm add -D @slidev/export playwright-chromium
 ```
 
 ```bash [npm]
-$ npm i -D playwright-chromium
+$ npm i -D @slidev/export playwright-chromium
 ```
 
 ```bash [yarn]
-$ yarn add -D playwright-chromium
+$ yarn add -D @slidev/export playwright-chromium
 ```
 
 ```bash [bun]
-$ bun add -D playwright-chromium
+$ bun add -D @slidev/export playwright-chromium
 ```
 
 ```bash [deno]
-$ deno add -D npm:playwright-chromium
+$ deno add -D npm:@slidev/export npm:playwright-chromium
 ```
 
 ```bash [vlt]
-$ vlt install -D playwright-chromium
+$ vlt install -D @slidev/export playwright-chromium
 ```
 
 :::
@@ -293,6 +293,21 @@ Here is a basic example that covers all backgrounds in the application:
 ## Programmatic Export (`@slidev/export`) {#programmatic}
 
 The CLI export engine is published as a standalone package, [`@slidev/export`](https://www.npmjs.com/package/@slidev/export), with `playwright-chromium` as an optional peer dependency. It exports `exportSlides`, `exportNotes`, and `getExportOptions` if you want to invoke Slidev's PDF, PNG, PPTX, Editable PPTX, or Markdown exporter from custom Node scripts.
+
+When exporting to PNG (`format: 'png'`), pass `onPngFrame` to receive each image's filename, 1-based slide number, and rendered click step (`ExportPngFrame`) in export order:
+
+```ts
+import type { ExportPngFrame } from '@slidev/export'
+import { exportSlides } from '@slidev/export'
+
+const frames: ExportPngFrame[] = []
+await exportSlides({
+  // ...options
+  format: 'png',
+  onPngFrame: frame => frames.push(frame),
+})
+// frames: [{ file: '2.png', slideNo: 2, click: 3 }, { file: '004-01.png', slideNo: 4, click: 0 }, ...]
+```
 
 ## Troubleshooting
 

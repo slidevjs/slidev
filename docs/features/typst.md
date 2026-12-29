@@ -25,8 +25,10 @@ When Slidev detects `math: typst`, a ` ```typst ` code block, `typst` headmatter
 - **In CI / non-interactive environments**: install it ahead of time as a dev dependency:
 
 ```bash
-npm i -D @slidev/addon-typst
+pnpm add -D @slidev/addon-typst
 ```
+
+See <LinkInline link="features/builtin-addons#optional-dependencies" /> for details. `@slidev/addon-typst` is also pre-installed in the `full-demo` template alongside `@slidev/addon-katex`.
 
 ## Typst Math (`math: typst`)
 

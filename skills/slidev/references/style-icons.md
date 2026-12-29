@@ -26,8 +26,10 @@ Use component syntax `<collection-icon-name />`:
 
 ## Popular Collections
 
+- `@iconify-json/carbon` - Carbon Design _(bundled with `@slidev/cli`)_
+- `@iconify-json/svg-spinners` - Loading spinners _(bundled with `@slidev/cli`)_
+- `@iconify-json/ph` - Phosphor Icons _(optional since v54; install if using `i-ph:*` / `<ph-* />`)_
 - `@iconify-json/mdi` - Material Design Icons
-- `@iconify-json/carbon` - Carbon Design
 - `@iconify-json/logos` - SVG Logos
 - `@iconify-json/twemoji` - Twitter Emoji
 

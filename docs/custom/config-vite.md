@@ -71,6 +71,19 @@ export default defineConfig({
 Please pass the Vue options to the `slidev.vue` field as described above
 :::
 
+## Enable Vite DevTools
+
+Because Slidev merges your `vite.config.ts` directly, you can enable [Vite DevTools](https://devtools.vite.dev/) (`@vitejs/devtools`) in just a few lines:
+
+```ts [vite.config.ts]
+import { DevTools } from '@vitejs/devtools'
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  plugins: [DevTools()],
+})
+```
+
 ## Add Custom Plugins based on Slide data
 
 Usually you can add Vite plugins into your `vite.config.ts` (see above).

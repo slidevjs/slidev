@@ -150,3 +150,97 @@ Enable \`pwa: true\` to cache slides for offline viewing.
     expect(installedPkg).toBe('vite-plugin-pwa')
   })
 })
+
+test.describe('Browser Exporter missing pptxgenjs OptionalDepPrompt (__DEV__)', () => {
+  let tempDir: string
+  let serverProc: ChildProcess | undefined
+  let baseUrl: string
+
+  test.beforeAll(async () => {
+    test.setTimeout(120_000)
+    tempDir = mkdtempSync(join(tmpdir(), 'slidev-optional-pptx-e2e-'))
+    writeFileSync(join(tempDir, 'slides.md'), `---
+theme: none
+---
+
+# Browser Export Slide
+`)
+    mkdirSync(join(tempDir, 'setup'), { recursive: true })
+    // Force `pptxgenjs` to resolve to Slidev's missing-pptxgenjs virtual stub even
+    // inside the monorepo where `pptxgenjs` is hoisted in workspace devDependencies.
+    writeFileSync(join(tempDir, 'setup', 'vite-plugins.ts'), `export default function () {
+  return [{
+    name: 'e2e:missing-pptxgenjs',
+    enforce: 'pre' as const,
+    resolveId(id: string) {
+      if (id === 'pptxgenjs')
+        return '\\0slidev:missing-pptxgenjs'
+    },
+  }]
+}
+`)
+
+    const port = await getFreePort()
+    baseUrl = `http://localhost:${port}`
+    const cliBin = resolve(process.cwd(), 'packages/slidev/bin/slidev.mjs')
+    const logs: string[] = []
+
+    serverProc = spawn(
+      process.execPath,
+      [
+        cliBin,
+        join(tempDir, 'slides.md'),
+        '--port',
+        String(port),
+      ],
+      {
+        cwd: tempDir,
+        env: { ...process.env, CI: 'true' },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    )
+    serverProc.stdout?.on('data', chunk => logs.push(chunk.toString()))
+    serverProc.stderr?.on('data', chunk => logs.push(chunk.toString()))
+
+    await waitForServer(`${baseUrl}/__slidev/optional-deps`, logs)
+  })
+
+  test.afterAll(async () => {
+    if (serverProc && !serverProc.killed) {
+      serverProc.kill('SIGTERM')
+      await new Promise<void>((resolveExit) => {
+        const timer = setTimeout(() => {
+          serverProc?.kill('SIGKILL')
+          resolveExit()
+        }, 5_000)
+        serverProc?.once('exit', () => {
+          clearTimeout(timer)
+          resolveExit()
+        })
+      })
+    }
+    if (tempDir)
+      rmSync(tempDir, { recursive: true, force: true })
+  })
+
+  test('clicking PPTX without pptxgenjs opens and re-opens OptionalDepPrompt in dev mode', async ({ page }) => {
+    await page.goto(`${baseUrl}/export`)
+    const pptxBtn = page.getByRole('button', { name: 'PPTX', exact: true })
+    await expect(pptxBtn).toBeVisible({ timeout: 20_000 })
+
+    const prompt = page.getByTestId('optional-dep-prompt')
+    await expect(prompt).toBeHidden()
+
+    await pptxBtn.click()
+    await expect(prompt).toBeVisible({ timeout: 20_000 })
+    await expect(prompt).toContainText('Browser PPTX export')
+    await expect(prompt).toContainText('pptxgenjs')
+
+    // Dismissing and clicking PPTX again must re-surface the interactive install dialog
+    await prompt.getByRole('button', { name: 'Dismiss', exact: true }).click()
+    await expect(prompt).toBeHidden()
+    await pptxBtn.click()
+    await expect(prompt).toBeVisible({ timeout: 10_000 })
+    await expect(prompt).toContainText('pptxgenjs')
+  })
+})

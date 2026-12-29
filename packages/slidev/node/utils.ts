@@ -19,7 +19,8 @@ export function isPathInsideRoots(filePath: string, roots: string[]): boolean {
   return isAllowedFile(filePath, roots)
 }
 
-const RE_WHITESPACE_ONLY = /^\s*$/
+const RE_LINE_BREAKING_TAG = /^<\/?(?:br|div|p)\b/i
+const RE_MULTIPLE_SPACES = / {2,}/g
 const RE_QUOTED_STRING = /^(['"])(.*)\1$/
 const RE_WHITESPACE = /\s+/g
 const RE_WINDOWS_DRIVE = /^[A-Z]:\//i
@@ -78,9 +79,17 @@ export function loadModule<T = unknown>(absolutePath: string): Promise<T> {
 
 export function stringifyMarkdownTokens(tokens: Token[]) {
   return tokens.map(token => token.children
-    ?.filter(t => ['text', 'code_inline'].includes(t.type) && !t.content.match(RE_WHITESPACE_ONLY))
-    .map(t => t.content.trim())
-    .join(' '))
+    ?.map((t) => {
+      if (t.type === 'text' || t.type === 'code_inline')
+        return t.content
+      // Only line breaks separate words, `**Vue**:` has to stay `Vue:`
+      return t.type === 'softbreak' || t.type === 'hardbreak' || RE_LINE_BREAKING_TAG.test(t.content)
+        ? ' '
+        : ''
+    })
+    .join('')
+    .replace(RE_MULTIPLE_SPACES, ' ')
+    .trim())
     .filter(Boolean)
     .join(' ')
 }
