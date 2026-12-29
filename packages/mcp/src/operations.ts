@@ -51,7 +51,7 @@ export async function applySlidePatch(
   const source = slide.source
 
   if (patch.content != null)
-    source.content = patch.content
+    source.content = source.contentRaw = patch.content
   if (patch.frontmatterRaw != null) {
     if (patch.frontmatterRaw.trim() === '') {
       source.frontmatterDoc = source.frontmatterStyle = undefined
@@ -68,7 +68,7 @@ export async function applySlidePatch(
   if (patch.frontmatter)
     parser.updateFrontmatterPatch(source, patch.frontmatter)
 
-  parser.prettifySlide(source)
+  source.raw = parser.prettifySlide({ ...source, content: source.contentRaw }).raw
   const fileContent = await parser.save(getMarkdown(data, source))
   return { slide, fileContent }
 }
