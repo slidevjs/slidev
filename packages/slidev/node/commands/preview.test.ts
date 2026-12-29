@@ -151,6 +151,47 @@ describe('createPreviewServer', () => {
     expect(rootRes.status).toBe(404)
   })
 
+  it('serves static files first and scopes history fallbacks to the matching deck', async () => {
+    const outDir = await createBuiltDir({ html: '<title>Custom</title>' })
+    const decks = [
+      {
+        name: 'intro',
+        aliases: ['v2.0+beta'],
+      },
+      { name: 'intro-extra', aliases: [] },
+    ]
+    for (const { name } of decks) {
+      await fs.mkdir(join(outDir, name))
+      await fs.writeFile(join(outDir, name, 'index.html'), name)
+    }
+    await fs.writeFile(join(outDir, 'intro/3'), 'static file')
+    const { url } = await startServer({ outDir, base: '/talks/', decks })
+    expect(await (await fetch(url)).text()).toBe('<title>Custom</title>')
+    expect(await (await fetch(new URL('intro/3', url))).text()).toBe('static file')
+
+    for (const path of ['intro/v2.0+beta', 'intro/presenter/v2.0%2Bbeta', 'intro/export/v2.0+beta']) {
+      const res = await fetch(new URL(path, url), {
+        headers: { Accept: 'text/html' },
+      })
+      expect(await res.text()).toBe('intro')
+    }
+    const image = await fetch(new URL('intro/images/missing', url), {
+      headers: { Accept: 'image/png' },
+    })
+    expect(image.status).toBe(404)
+    for (const path of [
+      'missing/2',
+      'intro%/2',
+      'intro-extra/v2.0+beta',
+      'intro/v2.0%',
+      'intro/assets/missing.js',
+      'intro/assets/missing',
+      'intro/missing.png',
+      '/intro/2',
+    ])
+      expect((await fetch(new URL(path, url), { redirect: 'manual' })).status).toBe(404)
+  })
+
   it('auto-increments port when the requested port is busy', async () => {
     const outDir = await createBuiltDir()
     const first = await startServer({ outDir })
@@ -201,24 +242,6 @@ describe('slidev preview CLI', () => {
     ).rejects.toMatchObject({
       code: 1,
       stderr: expect.stringMatching(/does not exist.*slidev build/i),
-    })
-  })
-
-  it('rejects build --serve with multiple entries', async () => {
-    const root = await fs.mkdtemp(join(tmpdir(), 'slidev-build-serve-cli-'))
-    tempRoots.push(root)
-
-    await expect(
-      run(process.execPath, [
-        cli,
-        'build',
-        'a.md',
-        'b.md',
-        '--serve',
-      ], { cwd: root }),
-    ).rejects.toMatchObject({
-      code: 1,
-      stderr: expect.stringMatching(/--serve.*multiple entries/i),
     })
   })
 })

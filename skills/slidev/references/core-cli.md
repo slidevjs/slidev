@@ -36,27 +36,30 @@ slidev --base /talks/my-talk/
 ## Build
 
 ```bash
-slidev build [entry]
+slidev build [entry..]
 ```
 
 Options:
 | Option | Default | Description |
 |--------|---------|-------------|
 | `--out` | dist | Output directory |
-| `--base` | / | Base URL for deployment |
+| `--base` | `/` (single deck) | Base URL for deployment |
 | `--download` | false | Include PDF download |
 | `--theme` | - | Override theme |
 | `--without-notes` | false | Exclude presenter notes |
 | `--router-mode` | - | Override `routerMode` (`hash` / `history` / `memory`) |
-| `--serve` | false | Preview built output after building (single entry) |
+| `--serve` | false | Preview the site after all decks build successfully |
+| `--index` | true | Generate a multi-deck homepage unless one already exists |
 
 Examples:
 ```bash
 slidev build --base /my-repo/
 slidev build --download --out public
 slidev build --serve
-slidev build slides1.md slides2.md  # Multiple builds
+slidev build intro.md workshop.md --base /talks/ --serve
 ```
+
+For multiple decks, set `--base` explicitly (`--base /` at the site root). Use `build --serve` for history routes like `/talks/workshop/2`. With `--no-index` and no custom homepage, open each deck directly.
 
 ## Preview
 

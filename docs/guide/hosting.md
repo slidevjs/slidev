@@ -30,7 +30,9 @@ Or build and start the preview server in one step:
 $ slidev build --serve
 ```
 
-`slidev preview` automatically infers `--base` from the built `index.html` when omitted and serves SPA fallbacks for direct slide routes (such as `/2` or `/presenter/1`). Pass `--out`, `--port`, `--open`, or `--remote` as needed. Note that `--serve` is supported for single-entry builds only.
+For [multiple decks](/features/multi-entry-build#previewing-multiple-decks), add an explicit `--base`.
+
+`slidev preview` automatically infers `--base` from the built `index.html` when omitted and serves SPA fallbacks for direct slide routes (such as `/2` or `/presenter/1`). Pass `--out`, `--port`, `--open`, or `--remote` as needed.
 
 ### Base Path {#base}
 

@@ -50,6 +50,18 @@ This produces:
 
 When `--base` is omitted (or `./`), links in the generated `index.html` are relative (`./intro/`, `./workshop/`). Deck names with spaces or special characters are URL-encoded automatically.
 
+## Previewing Multiple Decks
+
+Add `--serve` to preview all decks in a shared output directory after a successful build.
+
+```bash
+slidev build intro.md workshop.md --base /talks/ --serve
+```
+
+Open `/talks/` to choose a deck. In history mode, only `build --serve` knows which deck to load when you open or refresh `/talks/workshop/2`.
+
+Pass `--base` explicitly (use `--base /` at the site root) so each deck loads its own assets.
+
 ## Opting Out
 
 Pass `--no-index` if you do not want Slidev to generate the root `index.html`:
@@ -57,3 +69,5 @@ Pass `--no-index` if you do not want Slidev to generate the root `index.html`:
 ```bash
 slidev build intro.md workshop.md --no-index
 ```
+
+With `--serve` and no homepage, the site root returns 404. Each deck remains accessible directly.

@@ -1,10 +1,12 @@
-import { execFile } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { access, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
+import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
-import { promisify } from 'node:util'
+import { promisify, stripVTControlCharacters } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 const run = promisify(execFile)
@@ -127,6 +129,69 @@ describe('slidev build', () => {
       const html = await expectBuiltAsset(output, `/talks/${name}/`)
       expect(html).toContain(`<body>${name}`)
     }
+  }, 120_000)
+
+  it('previews each deck’s assets and history routes even with --no-index', async () => {
+    await writeFile(join(dir, 'C++ basics.md'), `${deck}\n---\nrouteAlias: v2.0+beta\n---\n\n# Second\n`)
+    const child = spawn(process.execPath, [
+      cli,
+      'build',
+      'deck-one.md',
+      'C++ basics.md',
+      '--base',
+      '/talks/',
+      '--out',
+      'site',
+      '--serve',
+      '--no-index',
+    ], { cwd: dir, timeout: 110_000 })
+    const closed = once(child, 'close')
+    let errors = ''
+    child.stderr.on('data', chunk => errors += chunk)
+    try {
+      let url: URL | undefined
+      for await (const line of createInterface({ input: child.stdout })) {
+        const address = stripVTControlCharacters(line).match(/http:\/\/localhost:\d+\/\S*/)?.[0]
+        if (address) {
+          url = new URL(address)
+          break
+        }
+      }
+      if (!url)
+        throw new Error(`Preview did not start: ${errors}`)
+
+      expect(url.pathname).toBe('/talks/')
+      expect((await fetch(url)).status).toBe(404)
+      for (const name of ['deck-one', 'C++ basics']) {
+        const base = `/talks/${encodeURIComponent(name)}/`
+        const html = await expectBuiltAsset(join(dir, 'site', name), base)
+        const script = new URL(html.match(RE_MODULE_SRC)![1], url)
+        const asset = await fetch(script)
+        expect(asset.headers.get('content-type')).toContain('javascript')
+        const slide = await fetch(new URL(`${base}2?clicks=1`, url))
+        expect(slide.status).toBe(200)
+        expect(await slide.text()).toBe(html)
+      }
+      const redirect = await fetch(new URL('C++%20basics/v2.0%2Bbeta?clicks=1', url), { redirect: 'manual' })
+      expect(redirect.status).toBe(302)
+      expect(redirect.headers.get('location')).toBe('/talks/C%2B%2B%20basics/v2.0%2Bbeta?clicks=1')
+      const alias = await fetch(new URL(redirect.headers.get('location')!, url))
+      expect(await alias.text()).toBe(await readFile(join(dir, 'site/C++ basics/index.html'), 'utf-8'))
+    }
+    finally {
+      child.kill()
+      await closed
+    }
+  }, 120_000)
+
+  it('exits without starting preview if the second deck fails to build', async () => {
+    await writeFile(join(dir, 'broken.md'), '---\ntheme: none\nseoMeta:\n  ogImage: ./missing.png\n---\n\n# Broken\n')
+    await expect(build('deck-one.md', 'broken.md', '--serve')).rejects.toMatchObject({
+      code: 1,
+      stderr: expect.stringContaining('missing.png'),
+      stdout: expect.not.stringContaining('(preview)'),
+    })
+    await access(join(dir, 'dist/talks/deck-one/index.html'))
   }, 120_000)
 
   it('generates relative hrefs without --base and falls back to deck name when untitled', async () => {
