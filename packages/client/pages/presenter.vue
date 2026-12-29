@@ -440,12 +440,21 @@ onMounted(() => {
       <div ref="bottomSection" class="grid-section bottom flex items-center gap-x-1 sm:gap-x-2 min-w-0">
         <NavControls :persist="true" class="min-w-0 transition" :class="inFocus ? '' : 'op25'" />
         <div flex-auto />
-        <div v-if="target" class="shrink-0 whitespace-nowrap text-right text-sm leading-tight tabular-nums">
+        <div
+          v-if="target"
+          class="lt-md:hidden shrink-0 whitespace-nowrap text-right text-sm leading-tight tabular-nums transition"
+          :class="{ op50: clock.status.value === 'stopped' }"
+        >
           <div class="text-xs op70">
             End slide {{ target.slide }}
           </div>
-          <div :class="{ 'text-red6 dark:text-red3': target.overtime }">
-            {{ target.time }} {{ target.overtime ? 'over' : 'left' }}
+          <div :class="{ 'text-red6 dark:text-red3': clock.status.value !== 'stopped' && target.overtime }">
+            <template v-if="clock.status.value === 'stopped'">
+              {{ target.time }}
+            </template>
+            <template v-else>
+              {{ target.time }} {{ target.overtime ? 'over' : 'left' }}
+            </template>
           </div>
         </div>
         <TimerInlined :clock="clock" />

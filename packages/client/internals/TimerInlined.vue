@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { useTimer } from '../composables/useTimer'
 import { computed } from 'vue'
+import { useTimer } from '../composables/useTimer'
 
-const props = defineProps<{ clock: ReturnType<typeof useTimer> }>()
-const { status, percentage, mode, timer, reset, toggle } = props.clock
+const props = defineProps<{ clock?: ReturnType<typeof useTimer> }>()
+const { status, percentage, mode, timer, reset, toggle } = props.clock ?? useTimer()
 
 const color = computed(() => {
   if (status.value === 'stopped')
