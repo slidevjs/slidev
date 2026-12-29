@@ -8,6 +8,8 @@ const CAMERA_ANCHORS = new Set<string>([
 ])
 const CAMERA_EDGE_MARGIN = 30
 export const CAMERA_MIN_SIZE = 10
+// 0.5 + 0.5 / sqrt(2): bottom-right point on a circle's perimeter.
+export const CAMERA_RESIZE_HANDLE_RATIO = 0.8536
 
 export interface CameraSize {
   width: number
@@ -184,4 +186,62 @@ export function resolveCamera(options: ResolveCameraOptions): CameraPlacement {
     y: finite(session.y) ?? slide.y ?? slideAnchor?.y ?? global.y ?? globalAnchor?.y ?? finite(stored.y) ?? fallback.y,
     size,
   }
+}
+
+export function sameCameraPlacement(
+  first?: Partial<CameraPlacement> | null,
+  second?: Partial<CameraPlacement> | null,
+  epsilon = 0.5,
+): boolean {
+  if (!first || !second)
+    return false
+  if (first.x == null || first.y == null || first.size == null)
+    return false
+  if (second.x == null || second.y == null || second.size == null)
+    return false
+  return Math.abs(first.x - second.x) <= epsilon
+    && Math.abs(first.y - second.y) <= epsilon
+    && Math.abs(first.size - second.size) <= epsilon
+}
+
+export function clampCameraToCanvas(placement: CameraPlacement, canvas: CameraSize): CameraPlacement {
+  const maxSize = Math.max(CAMERA_MIN_SIZE, Math.max(canvas.width, canvas.height))
+  const size = Math.min(maxSize, Math.max(CAMERA_MIN_SIZE, finite(placement.size) ?? CAMERA_MIN_SIZE))
+  const maxX = Math.max(0, canvas.width - size)
+  const maxY = Math.max(0, canvas.height - size)
+  const x = Math.min(Math.max(finite(placement.x) ?? 0, -size * 0.5), maxX + size * 0.5)
+  const y = Math.min(Math.max(finite(placement.y) ?? 0, -size * 0.5), maxY + size * 0.5)
+  return { x, y, size }
+}
+
+export function getResizeHandlePosition(diameter: number, handleSize = 14) {
+  const offset = diameter * CAMERA_RESIZE_HANDLE_RATIO - handleSize / 2
+  return {
+    top: offset,
+    left: offset,
+  }
+}
+
+export function resolveSyncedCameraPlacement(
+  remote: { placement?: Partial<CameraPlacement> | null, slideNo?: number } | null | undefined,
+  local: CameraPlacement,
+  currentSlideNo: number,
+): CameraPlacement | undefined {
+  if (!remote?.placement)
+    return undefined
+  if (remote.slideNo != null && remote.slideNo !== currentSlideNo)
+    return undefined
+  const x = finite(remote.placement.x)
+  const y = finite(remote.placement.y)
+  const size = finite(remote.placement.size)
+  if (x == null || y == null || size == null)
+    return undefined
+  const next: CameraPlacement = {
+    x,
+    y,
+    size: Math.max(CAMERA_MIN_SIZE, size),
+  }
+  return sameCameraPlacement(next, local)
+    ? undefined
+    : next
 }

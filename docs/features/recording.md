@@ -41,6 +41,10 @@ When `camera` is set on the deck or the slide, dragging the bubble affects that 
 
 Moving to a slide with a different `camera` position eases the bubble into place. Dragging it yourself does not.
 
+### Presenter Mode Camera Preview {#presenter-camera-preview}
+
+When your camera is active, Presenter Mode displays a synchronized circular preview on top of the current slide so you can see whether the bubble covers any content. Drag the circle to reposition it or drag its bottom-right handle to resize it — changes sync live to the audience view. Use the camera controls in the Presenter Mode toolbar to toggle the camera on or off, switch the preview style between **Silhouette**, **Outline**, **Live video**, and **Hidden**, or reset the camera position to the deck default.
+
 <TheTweet id="1395006771027120133" />
 
 ## Start Recording {#start-recording}

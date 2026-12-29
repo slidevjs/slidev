@@ -3,16 +3,29 @@ import type { CameraConfig } from '@slidev/types'
 import type { CameraPlacement, CameraScreenRect } from './camera'
 import { configs, slideHeight, slideWidth, useNav } from '@slidev/client'
 import { mainSlideElement } from '@slidev/client/internals/SlideContainer.vue'
+import { patch, sharedState } from '@slidev/client/state/shared.ts'
 import { StorageSerializers, useDraggable, useElementBounding, useLocalStorage } from '@vueuse/core'
 import { computed, nextTick, onUnmounted, ref, watch, watchEffect } from 'vue'
-import { CAMERA_MIN_SIZE, clampCameraToWindow, hasCameraConfig, migrateLegacyCamera, projectCamera, resolveCamera, unprojectCamera } from './camera'
+import {
+  CAMERA_MIN_SIZE,
+  CAMERA_RESIZE_HANDLE_RATIO,
+  clampCameraToWindow,
+  getResizeHandlePosition,
+  hasCameraConfig,
+  migrateLegacyCamera,
+  projectCamera,
+  resolveCamera,
+  resolveSyncedCameraPlacement,
+  sameCameraPlacement,
+  unprojectCamera,
+} from './camera'
 import { recorder } from './recording'
 import { currentCamera } from './state'
 
 const CAMERA_MOVE_MS = 450
 
-const { currentSlideNo, currentFrontmatter } = useNav()
-const { streamCamera, showAvatar } = recorder
+const { currentSlideNo, currentFrontmatter, isPresenter } = useNav()
+const { streamCamera, showAvatar, toggleAvatar } = recorder
 
 const canvas = computed(() => ({
   width: slideWidth.value,
@@ -77,10 +90,23 @@ const { x: dragX, y: dragY, style: containerStyle, isDragging } = useDraggable(f
 })
 const { isDragging: handlerDown } = useDraggable(handler, {
   onMove({ x, y }) {
-    const nextScreenSize = Math.max(1, Math.min(x - dragX.value, y - dragY.value) / 0.8536)
+    const nextScreenSize = Math.max(1, Math.min(x - dragX.value, y - dragY.value) / CAMERA_RESIZE_HANDLE_RATIO)
     rememberScreen(dragX.value, dragY.value, nextScreenSize)
   },
 })
+
+const isCameraActive = computed(() => Boolean(streamCamera.value && showAvatar.value && currentCamera.value !== 'none'))
+let syncingToggle = false
+
+function publishCameraState(placement: CameraPlacement = canvasPlacement.value) {
+  if (isPresenter.value)
+    return
+  patch('camera', {
+    active: isCameraActive.value,
+    placement: { x: placement.x, y: placement.y, size: placement.size },
+    slideNo: currentSlideNo.value,
+  })
+}
 
 function persist(placement: CameraPlacement) {
   if (isConfigured.value) {
@@ -141,6 +167,7 @@ function rememberScreen(screenX: number, screenY: number, screenDiameter: number
   canvasPlacement.value = next
   persist(next)
   syncScreen()
+  publishCameraState(next)
 }
 
 async function applyForSlide() {
@@ -174,7 +201,51 @@ async function applyForSlide() {
     syncScreen()
     hasPlaced = true
   }
+  if (!sameCameraPlacement(sharedState.camera?.placement, next) || sharedState.camera?.slideNo !== currentSlideNo.value)
+    publishCameraState(next)
 }
+
+watch(isCameraActive, () => {
+  publishCameraState()
+})
+
+watch(
+  () => sharedState.camera,
+  async (remote) => {
+    if (isPresenter.value || !remote)
+      return
+
+    if (!isDragging.value && !handlerDown.value) {
+      const synced = resolveSyncedCameraPlacement(remote, canvasPlacement.value, currentSlideNo.value)
+      if (synced) {
+        endMotion()
+        canvasPlacement.value = synced
+        persist(synced)
+        if (hasSlideBox.value)
+          syncScreen()
+      }
+    }
+
+    if (!syncingToggle && remote.active !== isCameraActive.value) {
+      syncingToggle = true
+      try {
+        if (remote.active && !showAvatar.value)
+          await toggleAvatar()
+        else if (!remote.active && showAvatar.value)
+          await toggleAvatar()
+      }
+      catch {
+        publishCameraState()
+      }
+      finally {
+        syncingToggle = false
+        if (remote.active !== isCameraActive.value)
+          publishCameraState()
+      }
+    }
+  },
+  { deep: true },
+)
 
 watch(
   [
@@ -219,20 +290,22 @@ const frameStyle = computed(() => ({
     : 'none',
 }))
 
-const handleStyle = computed(() => ({
-  width: '14px',
-  height: '14px',
-  // 0.5 + 0.5 / sqrt(2)
-  top: `${screenSize.value * 0.8536 - 7}px`,
-  left: `${screenSize.value * 0.8536 - 7}px`,
-  cursor: 'nwse-resize',
-  transition: posTransition.value,
-}))
+const handleStyle = computed(() => {
+  const pos = getResizeHandlePosition(screenSize.value)
+  return {
+    width: '14px',
+    height: '14px',
+    top: `${pos.top}px`,
+    left: `${pos.left}px`,
+    cursor: 'nwse-resize',
+    transition: posTransition.value,
+  }
+})
 </script>
 
 <template>
   <div
-    v-if="streamCamera && showAvatar && currentCamera !== 'none' && hasSlideBox"
+    v-if="!isPresenter && isCameraActive && hasSlideBox"
     class="fixed z-camera"
     :style="[containerStyle, { transition: posTransition }]"
   >

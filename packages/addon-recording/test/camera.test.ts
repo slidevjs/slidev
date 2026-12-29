@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
+  CAMERA_RESIZE_HANDLE_RATIO,
+  clampCameraToCanvas,
   clampCameraToWindow,
+  getResizeHandlePosition,
   hasCameraConfig,
   migrateLegacyCamera,
   projectCamera,
   resolveCamera,
+  resolveSyncedCameraPlacement,
+  sameCameraPlacement,
   unprojectCamera,
 } from '../client/camera'
 
@@ -171,5 +176,65 @@ describe('migrateLegacyCamera', () => {
     expect(posOnly?.size).toBeUndefined()
     expect(posOnly?.x).toBeCloseTo(80 / (1280 / 980))
     expect(posOnly?.y).toBeCloseTo(100 / (1280 / 980))
+  })
+})
+
+describe('presenter camera sync helpers', () => {
+  it('compares placements within epsilon to prevent echo loops', () => {
+    const a = { x: 100, y: 200, size: 150 }
+    expect(sameCameraPlacement(a, { x: 100.3, y: 199.8, size: 150.2 })).toBe(true)
+    expect(sameCameraPlacement(a, { x: 102, y: 200, size: 150 })).toBe(false)
+    expect(sameCameraPlacement(a, undefined)).toBe(false)
+    expect(sameCameraPlacement(null, a)).toBe(false)
+  })
+
+  it('clamps presenter placements cleanly within the slide canvas bounds', () => {
+    expect(clampCameraToCanvas({ x: 40, y: 50, size: 4 }, canvas)).toEqual({ x: 40, y: 50, size: 10 })
+    expect(clampCameraToCanvas({ x: 5000, y: 5000, size: 120 }, canvas)).toEqual({
+      x: canvas.width - 120 + 60,
+      y: canvas.height - 120 + 60,
+      size: 120,
+    })
+    expect(clampCameraToCanvas({ x: -500, y: -500, size: 120 }, canvas)).toEqual({
+      x: -60,
+      y: -60,
+      size: 120,
+    })
+  })
+
+  it('computes the resize handle offset on the circle perimeter', () => {
+    const diameter = 200
+    expect(getResizeHandlePosition(diameter)).toEqual({
+      top: diameter * CAMERA_RESIZE_HANDLE_RATIO - 7,
+      left: diameter * CAMERA_RESIZE_HANDLE_RATIO - 7,
+    })
+  })
+
+  it('reconciles remote synced placements only when valid, on the same slide, and changed', () => {
+    const local = { x: 100, y: 100, size: 120 }
+    expect(resolveSyncedCameraPlacement(undefined, local, 1)).toBeUndefined()
+    expect(resolveSyncedCameraPlacement({
+      placement: { x: 10, y: 20, size: 90 },
+      slideNo: 2,
+    }, local, 1)).toBeUndefined()
+    expect(resolveSyncedCameraPlacement({
+      placement: { x: 100.1, y: 100.1, size: 120 },
+      slideNo: 1,
+    }, local, 1)).toBeUndefined()
+    expect(resolveSyncedCameraPlacement({
+      placement: { x: 10, y: 20, size: 90 },
+      slideNo: 1,
+    }, local, 1)).toEqual({
+      x: 10,
+      y: 20,
+      size: 90,
+    })
+    expect(resolveSyncedCameraPlacement({
+      placement: { x: 10, y: 20, size: 4 },
+    }, local, 1)).toEqual({
+      x: 10,
+      y: 20,
+      size: 10,
+    })
   })
 })
