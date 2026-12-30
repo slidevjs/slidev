@@ -306,6 +306,49 @@ describe('exportSlides with export frontmatter option', () => {
     expect(state.pptxAddedNotes).toEqual(['Note 1', 'Note 3', 'Note 3', 'Note 4'])
   })
 
+  it.each([
+    [
+      false,
+      ['1.png', '4.png'],
+    ],
+    [
+      true,
+      ['01.png', '04.png'],
+    ],
+  ])('replaces old PNG frames but keeps other files in the output folder (perSlide: %s)', async (perSlide, frames) => {
+    const dir = await makeTempDir()
+    const slides = makeSlides()
+    state.printContainerIds = ['1', '4']
+
+    await fs.mkdir(join(dir, 'public'))
+    const others = ['cover.png', 'public/logo.svg', 'slides.md']
+    const staleFrames = ['001-01.png', '05-2.png', '7.png']
+    for (const file of [
+      ...others,
+      ...staleFrames,
+    ])
+      await fs.writeFile(join(dir, file), file)
+
+    await exportSlides({
+      output: dir,
+      format: 'png',
+      slides,
+      range: '1,4',
+      total: slides.length,
+      perSlide,
+      waitUntil: undefined,
+    })
+
+    for (const file of others)
+      expect(await fs.readFile(join(dir, file), 'utf-8')).toBe(file)
+    expect((await fs.readdir(dir)).sort()).toEqual([
+      ...frames,
+      'cover.png',
+      'public',
+      'slides.md',
+    ])
+  })
+
   it('excludes export: false slides from Markdown export', async () => {
     const dir = await makeTempDir()
     const slides = makeSlides()
