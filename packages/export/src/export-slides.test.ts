@@ -526,6 +526,27 @@ describe('onPngFrame export option', () => {
 })
 
 it.each([
+  ['hash', '/talk/?print=true#print'],
+  ['history', '/talk/print?print=true'],
+] as const)('exportSlides opens the print route under the base in %s mode', async (routerMode, path) => {
+  const dir = await makeTempDir()
+  const slides = makeSlides().slice(0, 1)
+  state.printContainerIds = ['1']
+
+  await exportSlides({
+    base: '/talk/',
+    routerMode,
+    output: join(dir, 'slides.pdf'),
+    format: 'pdf',
+    slides,
+    total: slides.length,
+    waitUntil: undefined,
+  })
+
+  expect(state.visitedUrls).toEqual([`http://localhost:18724${path}`])
+})
+
+it.each([
   ['hash', '/talk/#/presenter/print'],
   ['history', '/talk/presenter/print'],
   ['memory', '/talk/presenter/print'],
