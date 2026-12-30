@@ -4,10 +4,18 @@ import { defineCodeblockTransformer } from '@slidev/types'
 import lz from 'lz-string'
 import MarkdownExit from 'markdown-exit'
 import { getSnippetRoots, resolveSnippetImport } from '../snippet'
-import { normalizeRangeStr, quoteAttribute } from '../utils'
+import { normalizeRangeStr, quoteAttribute, RE_CODE_TITLE } from '../utils'
 
-const RE_MAGIC_MOVE_INFO = /^(?:md|markdown) magic-move\s*(?:\[([^\]]*)\])?\s*(\{[^}]*\})?/
-const RE_STEP_INFO = /^([\w'#+-]+)?[ \w\t'-]*(?:\[[^\]]*\])?[ \t]*(?:\{([\w*,| \t-]+)\})?[ \t]*(\{[^}]*\})?/
+const RE_MAGIC_MOVE_INFO = new RegExp([
+  /^(?:md|markdown) magic-move\s*/.source,
+  `(?:${RE_CODE_TITLE.source})?`,
+  /\s*(\{[^}]*\})?/.source,
+].join(''))
+const RE_STEP_INFO = new RegExp([
+  /^([\w'#+-]+)?[ \w\t'-]*/.source,
+  `(?:${RE_CODE_TITLE.source})?`,
+  /[ \t]*(?:\{([\w*,| \t-]+)\})?[ \t]*(\{[^}]*\})?/.source,
+].join(''))
 const RE_INNER_CODE_FENCE = /^```/
 const RE_LINES_TRUE = /\blines: *true\b/
 const RE_LINES_FALSE = /\blines: *false\b/
@@ -66,10 +74,10 @@ export default defineCodeblockTransformer(async ({ info, fence, code, slide, opt
     throw new Error('Magic Move block must contain at least one code block')
 
   const infos = blocks.map(block => block.info.trim().match(RE_STEP_INFO)!)
-  const ranges = infos.map(i => normalizeRangeStr(i[2]))
+  const ranges = infos.map(i => normalizeRangeStr(i[3]))
   const steps = await Promise.all(blocks.map(async (block, idx) => {
     const lang = infos[idx][1]
-    const lineNumbers = parseLineNumbersOption(infos[idx][3]) ?? defaultLineNumbers
+    const lineNumbers = parseLineNumbersOption(infos[idx][4]) ?? defaultLineNumbers
     const code = block.content.trimEnd()
     const options = {
       ...shikiOptions,

@@ -11,6 +11,9 @@ const titles = [
   'src\\main.ts',
   '日本語 & <T>.ts',
   'a &quot; b',
+  'pages/[id].vue',
+  'app/[[...slug]]/page.tsx',
+  'items[0',
 ]
 
 it.each(titles.flatMap(title => [
@@ -38,4 +41,28 @@ it.each(titles.flatMap(title => [
 
   expect(errors).toEqual([])
   expect(code).toContain(`title: ${JSON.stringify(title)}`)
+})
+
+it('keeps options and highlighted lines after a title with brackets', async () => {
+  const md = MarkdownExit({ html: true })
+  const options = {
+    data: { config: {} },
+    mode: 'dev',
+    utils: {
+      shiki,
+      shikiOptions: { theme: 'nord' },
+    },
+  } as any
+
+  md.use(await MarkdownItShiki(options))
+  md.use(MarkdownItCodeblocks, options, [])
+
+  const block = '```ts [server/[id].ts] {1|2} {lines:true}\nlet a = 1\nlet b = 2\n```'
+  const codeBlock = await md.renderAsync(block)
+  expect(codeBlock).toContain('v-bind="{lines:true}"')
+  expect(codeBlock).toContain(':ranges=\'["1","2"]\'')
+
+  const magicMove = await md.renderAsync(`\`\`\`\`md magic-move [server/[id].ts] {at:2}\n${block}\n\`\`\`\``)
+  expect(magicMove).toContain('v-bind="{at:2}"')
+  expect(magicMove).toContain(':step-ranges=\'[["1","2"]]\'')
 })
