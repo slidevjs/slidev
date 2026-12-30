@@ -27,7 +27,7 @@ pnpm slidev migrate --yes
 pnpm slidev migrate deck1.md deck2.md
 ```
 
-`slidev migrate` parses your slide decks (including imported `src:` files), inspects `package.json` scripts, and scans `components/`, `layouts/`, and `setup/` for JSX/TSX files and Phosphor icons. It filters out packages that are already installed, prints a reason for each missing package, and installs them in a single command (pass `--no-dev` to install into `dependencies` instead of `devDependencies`).
+`slidev migrate` parses your slide decks (including imported `src:` files), inspects `package.json` scripts, and scans `components/`, `layouts/`, and `setup/` for JSX/TSX files and Phosphor icons. Global layers such as `global-bottom.vue` are checked for Phosphor icons too. It filters out packages that are already installed, prints a reason for each missing package, and installs them in a single command (pass `--no-dev` to install into `dependencies` instead of `devDependencies`).
 
 ## Optional Official Addons {#optional-addons}
 

@@ -32,6 +32,7 @@ const RE_INSPECT_FLAG = /--inspect\b/
 const RE_SHELL_SEGMENT_SPLIT = /&&|\|\||[;|\r\n]+/
 
 const ICON_SCAN_GLOBS = [
+  '*.vue', // global layers, e.g. `global-bottom.vue`
   'components/**/*.{vue,ts,tsx,js,jsx,html}',
   'layouts/**/*.{vue,ts,tsx,js,jsx,html}',
   'uno.config.{ts,mts,js,mjs}',
@@ -260,7 +261,7 @@ export async function scanMigration(
     }
   }
 
-  // 3. Scan local components / layouts / UnoCSS config for Phosphor icons
+  // 3. Scan global layers / local components / layouts / UnoCSS config for Phosphor icons
   // (JSX/TSX files and `<script lang="jsx|tsx">` are detected via `detectBuiltinAddons` above.)
   const scanRoots = [...entryRoots]
   for (const root of scanRoots) {
