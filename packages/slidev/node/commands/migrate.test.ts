@@ -126,6 +126,28 @@ describe('slidev migrate', () => {
     ])
   })
 
+  it('detects Phosphor icons in global layers', async () => {
+    const dir = await createTempProject({
+      'package.json': JSON.stringify({ name: 'global-layers', private: true }),
+      'slides.md': '---\ntheme: none\n---\n\n# Slide\n',
+      'global-bottom.vue': '<template>\n  <ph-github-logo />\n</template>\n',
+      'custom-nav-controls.vue': '<template>\n  <button class="i-ph:rocket-bold" />\n</template>\n',
+      'slide-top.vue': '<template>\n  <carbon-logo-github />\n</template>\n',
+    })
+
+    const result = await scanMigration([
+      join(dir, 'slides.md'),
+    ], {}, {
+      checkInstalled: async () => false,
+    })
+
+    expect(result.missing.map(f => f.packageName)).toEqual(['@iconify-json/ph'])
+    expect(result.missing[0].reasons.sort()).toEqual([
+      'Phosphor icon usage (custom-nav-controls.vue)',
+      'Phosphor icon usage (global-bottom.vue)',
+    ])
+  })
+
   it('does not flag @slidev/export when only standalone HTML export script is present', async () => {
     const dir = await createTempProject({
       'package.json': JSON.stringify({
