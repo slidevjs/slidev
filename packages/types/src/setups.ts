@@ -1,6 +1,6 @@
 import type { Awaitable } from '@antfu/utils'
 import type { KatexOptions } from 'katex'
-import type { MermaidConfig } from 'mermaid'
+import type { Mermaid, MermaidConfig } from 'mermaid'
 import type * as monaco from 'monaco-editor'
 import type { BuiltinLanguage, BuiltinTheme, CodeOptionsMeta, CodeOptionsThemes, CodeToHastOptionsCommon, LanguageInput, LanguageRegistration, MaybeArray } from 'shiki'
 import type { VitePluginConfig as UnoCssConfig } from 'unocss/vite'
@@ -132,7 +132,7 @@ export type MonacoSetup = (m: typeof monaco) => Awaitable<MonacoSetupReturn | vo
 export type AppSetup = (context: AppContext) => Awaitable<void>
 export type RootSetup = () => Awaitable<void>
 export type RoutesSetup = (routes: RouteRecordRaw[]) => RouteRecordRaw[]
-export type MermaidSetup = () => Awaitable<Partial<MermaidConfig> | void>
+export type MermaidSetup = (mermaid: Mermaid) => Awaitable<Partial<MermaidConfig> | void>
 export type MermaidRenderFn = (code: string, options: Record<string, any>) => Awaitable<string>
 export type MermaidRendererSetup = () => Awaitable<MermaidRenderFn | void>
 export type ShortcutsSetup = (nav: NavOperations, defaultShortcuts: ShortcutOptions[]) => Array<ShortcutOptions>

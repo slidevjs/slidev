@@ -24,6 +24,36 @@ Theme precedence is resolved in this order:
 
 Omit `theme` in `./setup/mermaid.ts` if you want Slidev to switch between Mermaid's light and dark themes automatically.
 
+## Icons {#icons}
+
+The setup function receives the `mermaid` instance used to render the diagrams. Use it to register [icon packs](https://mermaid.js.org/config/icons.html), for example from an [Iconify](https://icon-sets.iconify.design/) collection installed as `@iconify-json/*`:
+
+```ts [setup/mermaid.ts]
+import { defineMermaidSetup } from '@slidev/types'
+
+export default defineMermaidSetup((mermaid) => {
+  mermaid.registerIconPacks([
+    {
+      name: 'carbon',
+      loader: () => import('@iconify-json/carbon').then(m => m.icons),
+    },
+  ])
+})
+```
+
+The icons are then available as `name:icon` in the diagrams that support them, such as flowcharts and architecture diagrams:
+
+````md
+```mermaid
+flowchart LR
+  A@{ icon: "carbon:checkmark-filled", label: "Feature 1" } --> B@{ icon: "carbon:in-progress", label: "Feature 2" }
+```
+````
+
+::: tip
+Do not import `mermaid` in the setup file to register the icons. Slidev bundles its own copy, and icons registered on another one are not found.
+:::
+
 ## Custom theme/styles
 
 In case you want to create your custom Mermaid themes or styles, you can do this by defining `themeVariables` like in the following example:
