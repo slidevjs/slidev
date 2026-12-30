@@ -834,6 +834,7 @@ cli.command(
         await printInfo(options!)
         const result = await exportSlides({
           port,
+          base: server.config.base,
           ...getExportOptions({ ...args, entry: entryFile }, options!),
         })
         console.log(`${green('  ✓ ')}${dim('exported to ')}${result}\n`)
