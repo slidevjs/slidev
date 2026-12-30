@@ -146,6 +146,11 @@ export interface ExportNotesOptions {
    * @default true
    */
   tagged?: boolean
+  /**
+   * Show the numbered badges of `[click]` markers.
+   * @default true
+   */
+  clickMarkers?: boolean
   userRoot?: string
   userWorkspaceRoot?: string
 }
@@ -207,6 +212,7 @@ export async function exportNotes({
   timeout = 30000,
   wait = 0,
   tagged = true,
+  clickMarkers = true,
   userRoot,
   userWorkspaceRoot,
 }: ExportNotesOptions): Promise<string> {
@@ -229,6 +235,9 @@ export async function exportNotes({
     await page.goto(`http://localhost:${port}${base}${route}`, { waitUntil: 'networkidle', timeout })
     await page.waitForLoadState('networkidle')
     await page.emulateMedia({ media: 'screen' })
+
+    if (!clickMarkers)
+      await page.addStyleTag({ content: '.slidev-note-click-mark { display: none !important; }' })
 
     if (wait)
       await page.waitForTimeout(wait)

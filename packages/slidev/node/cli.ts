@@ -870,6 +870,11 @@ cli.command(
       type: 'boolean',
       describe: 'generate tagged (accessible) PDF (use --no-tagged to disable)',
     })
+    .option('click-markers', {
+      default: true,
+      type: 'boolean',
+      describe: 'show the numbered badges of [click] markers (use --no-click-markers to hide)',
+    })
     .strict()
     .help(),
   async ({
@@ -879,6 +884,7 @@ cli.command(
     timeout,
     wait,
     tagged,
+    'click-markers': clickMarkers,
   }) => {
     const [
       ,
@@ -926,6 +932,7 @@ cli.command(
           timeout,
           wait,
           tagged,
+          clickMarkers,
           userRoot: options.userRoot,
           userWorkspaceRoot: options.userWorkspaceRoot,
         })
