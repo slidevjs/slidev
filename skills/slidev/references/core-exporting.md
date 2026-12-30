@@ -62,6 +62,13 @@ slidev export --format png --range 1-5
 slidev export --format md
 ```
 
+### Presenter Notes
+
+```bash
+slidev export-notes                     # PDF with the notes of each slide
+slidev export-notes --no-click-markers  # without the [click] badges
+```
+
 ## Export Options
 
 ### With Click Steps

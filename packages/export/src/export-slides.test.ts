@@ -22,6 +22,7 @@ const state = {
   pptxAddedNotes: [] as string[],
   outlineReceived: '' as string,
   pdfCalls: [] as { path?: string, tagged?: boolean }[],
+  styleTags: [] as string[],
 }
 
 async function createMinimalPdfBytes(pageCount = 1) {
@@ -123,6 +124,9 @@ vi.mock('playwright-chromium', () => {
             waitForLoadState: async () => {},
             emulateMedia: async () => {},
             waitForTimeout: async () => {},
+            addStyleTag: async ({ content }: { content: string }) => {
+              state.styleTags.push(content)
+            },
             frames: () => [],
             locator: (selector: string) => makeLocator(selector),
             pdf: async (opts?: { path?: string, tagged?: boolean }) => {
@@ -154,6 +158,7 @@ afterEach(async () => {
   state.pptxAddedNotes = []
   state.outlineReceived = ''
   state.pdfCalls = []
+  state.styleTags = []
   await Promise.all(tempRoots.splice(0).map(root => fs.rm(root, { recursive: true, force: true })))
 })
 
@@ -538,6 +543,22 @@ it.each([
   })
 
   expect(state.visitedUrls).toEqual([`http://localhost:18724${path}`])
+})
+
+it('exportNotes hides the click markers only when asked to', async () => {
+  const dir = await makeTempDir()
+
+  await exportNotes({
+    output: join(dir, 'notes.pdf'),
+  })
+  expect(state.styleTags).toEqual([])
+
+  await exportNotes({
+    output: join(dir, 'notes.pdf'),
+    clickMarkers: false,
+  })
+  expect(state.styleTags).toHaveLength(1)
+  expect(state.styleTags[0]).toContain('.slidev-note-click-mark')
 })
 
 describe('tagged PDF export option', () => {

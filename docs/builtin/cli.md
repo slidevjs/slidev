@@ -115,6 +115,7 @@ Options:
 - `--timeout` (`number`, default: `30000`): timeout in milliseconds for rendering the print page.
 - `--wait` (`number`, default: `0`): extra delay in milliseconds before exporting.
 - `--tagged` / `--no-tagged` (`boolean`, default: `true`): generate a tagged (accessible) PDF.
+- `--click-markers` / `--no-click-markers` (`boolean`, default: `true`): show the numbered badges of [click markers](../features/click-marker).
 - `--theme`, `-t` (`string`): override theme.
 
 ## `slidev format [entry]` {#format}
