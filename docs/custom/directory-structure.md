@@ -35,6 +35,34 @@ Pattern: `./layouts/**/*.{vue,js,mjs,ts,mts}`
 
 <LinkCard link="guide/layout" />
 
+### Sharing layouts and components across decks
+
+If you keep each deck in its own directory, put the layouts and components they share in a [local theme](../guide/theme-addon#use-theme):
+
+```text
+talks/
+  ├── shared-theme/
+  │   ├── components/TeamLogo.vue
+  │   └── layouts/team-cover.vue
+  ├── intro/slides.md
+  └── workshop/slides.md
+```
+
+Start both `slides.md` files with the following to use the shared layout and logo on the first slide:
+
+```md
+---
+theme: ../shared-theme
+layout: team-cover
+---
+
+<TeamLogo />
+
+# Welcome
+```
+
+Slidev resolves `../shared-theme` relative to each `slides.md` file, even when you run `slidev intro/slides.md` or `slidev workshop/slides.md` from `talks/`.
+
 ## Public
 
 Pattern: `./public/*`
