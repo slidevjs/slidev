@@ -1,3 +1,9 @@
+/**
+ * The title in a code fence, as in ` ```ts [pages/[id].vue] `. Brackets inside
+ * can be nested twice, otherwise the title ends at the first `]`.
+ */
+export const RE_CODE_TITLE = /\[((?:[^[\]]|\[(?:[^[\]]|\[[^[\]]*\])*\])*|[^\]]*)\]/
+
 export function normalizeRangeStr(rangeStr = '') {
   return !rangeStr.trim()
     ? []
