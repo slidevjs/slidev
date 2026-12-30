@@ -23,6 +23,21 @@ afterEach(() => {
   }
 })
 
+describe('load math detection', () => {
+  it('finds math after a slide that ends with a code block', async () => {
+    const code = '```php\n$total = $price;\n```'
+    const dir = createDeck({
+      'slides.md': `${code}\n---\nlayout: center\n---\nInline $x^2$ math\n---\n\n${code}`,
+    })
+
+    const { features } = await load({
+      userRoot: dir,
+      roots: [dir],
+    }, join(dir, 'slides.md'))
+    expect(features.katex).toBe(true)
+  })
+})
+
 describe('load 2D nested src imports', () => {
   it('starts a new stack for each subsequent nested src import', async () => {
     const dir = createDeck({

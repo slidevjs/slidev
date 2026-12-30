@@ -331,7 +331,7 @@ export async function load(
     slides,
     entry,
     headmatter,
-    features: detectFeatures(slides.map(s => s.source.raw).join('')),
+    features: detectFeatures(slides.map(s => s.source.raw).join('\n')),
     markdownFiles,
     watchFiles,
   }

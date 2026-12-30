@@ -453,12 +453,31 @@ describe('detectBuiltinAddons (mermaid, plantuml, katex)', () => {
   it.each([
     ['inline math', 'Inline $x^2$ math'],
     ['block math', '$$\nx^2\n$$'],
+    ['block math in a list', '- $$\n  x^2\n  $$'],
+    ['math over two lines', 'Inline $x^2\n= y$ math'],
+    ['math with "<"', 'For $i<n$ -> next'],
+    ['math after code in a list', '- ```sh\n  npm i\n  ```\n\nInline $x^2$ math\n\n```js\nrun()\n```'],
+    ['math after a mentioned tag', 'Use `<style>`\n\nInline $x^2$ math\n\n<style>\nh1 { color: red }\n</style>'],
     ['speaker note math', '# Slide\n\n<!--\n$x^2$\n-->'],
   ])('activates katex when slides contain %s', (_, md) => {
     const features = detectFeatures(md)
     expect(features.katex).toBe(true)
     const active = detectBuiltinAddons(makeContext({ features }))
     expect(active.map(a => a.id)).toEqual(['katex'])
+  })
+
+  it.each([
+    ['a code block', '```php\n$user = User::find($id);\n\nreturn $user;\n```'],
+    ['a nested code block', '````md\n```sh\nPATH=$HOME/bin:$PATH\n```\n````'],
+    ['inline code', 'Copy `$a` to `$b`'],
+    ['prices', 'From $5 to $10 per seat'],
+    ['escaped dollars', '\\$5 to 10$'],
+    ['Vue interpolations', '{{$nav.currentPage}}/{{$nav.total}}'],
+    ['an event handler', '<button :disabled="$nav.isLast" @click="$slidev.nav.next()">Next</button>'],
+    ['a script', '<script setup>\nconst both = $(first).add($(second))\n</script>'],
+  ])('does not activate katex for a "$" in %s', (_, md) => {
+    expect(detectFeatures(md).katex).toBe(false)
+    expect(detectFeatures(`${md}\n\nInline $x^2$ math`).katex).toBe(true)
   })
 
   it('activates katex for <KaTexBlockWrapper>, explicit headmatter, addons, and setup/katex.ts', async () => {
