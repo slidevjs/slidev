@@ -3,6 +3,7 @@ import type { InlineConfig, ResolvedConfig } from 'vite'
 import { existsSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import http from 'node:http'
+import { tmpdir } from 'node:os'
 import { toArray } from '@antfu/utils'
 import connect from 'connect'
 import { join, resolve } from 'pathe'
@@ -116,8 +117,7 @@ export async function build(
       )
       server.listen(port)
 
-      const tempDir = resolve(outDir, 'temp')
-      await fs.mkdir(tempDir, { recursive: true })
+      const tempDir = await fs.mkdtemp(join(tmpdir(), 'slidev-og-image-'))
 
       await exportSlides({
         port,

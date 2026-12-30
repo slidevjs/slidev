@@ -14,6 +14,9 @@ import { PDFDocument } from 'pdf-lib'
 
 export type { ExportArgs }
 
+/** Names of the frames written by PNG exports, e.g. `001-01.png`, `1.png`, or `01-2.png` */
+const RE_PNG_FRAME = /^\d+(?:-\d+)?\.png$/
+
 export interface ExportOptions {
   total: number
   range?: string
@@ -650,9 +653,15 @@ export async function exportSlides({
 
   async function genPagePng(writeToDisk: string | false, cleanOutput = true) {
     if (writeToDisk) {
-      if (cleanOutput)
-        await fs.rm(writeToDisk, { force: true, recursive: true })
       await fs.mkdir(writeToDisk, { recursive: true })
+      if (cleanOutput) {
+        // `--output` may be a folder with other files, such as the deck itself,
+        // so only remove the frames left by a previous export.
+        const files = await fs.readdir(writeToDisk, { withFileTypes: true })
+        await Promise.all(files
+          .filter(file => !file.isDirectory() && RE_PNG_FRAME.test(file.name))
+          .map(file => fs.rm(path.join(writeToDisk, file.name), { force: true })))
+      }
     }
     return perSlide
       ? genPagePngPerSlide(writeToDisk)
