@@ -49,7 +49,9 @@ onSlideLeave((to, from) => { /* ... */ })
 
 ::: warning
 
-When the `useSlideContext` composable is used in a file, the automatic injection of `$slidev` will be disabled. You need to manually get the `$slidev` object to the `useSlideContext` function.
+When the `useSlideContext` composable is used in a `.vue` file, the automatic injection of `$slidev` will be disabled. You need to manually get the `$slidev` object from the `useSlideContext` function.
+
+In slides, `$slidev` and the other properties below are always injected. Use them directly in `<script setup>`, because declaring them again fails with `Identifier '$slidev' has already been declared`.
 
 :::
 
@@ -156,7 +158,7 @@ Then the theme can access the primary color like:
 If you want to get a type programmatically, you can import types like `TocItem` from `@slidev/types`:
 
 ```vue
-<script setup>
+<script setup lang="ts">
 import type { TocItem } from '@slidev/types'
 
 function tocFunc(tree: TocItem[]): TocItem[] {

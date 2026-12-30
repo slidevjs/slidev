@@ -104,6 +104,8 @@ const isActive = useIsSlideActive()
 
 ### useSlideContext
 
+Only in `.vue` files. Slides already have these variables, and declaring them again stops the build.
+
 ```ts
 const { $page, $clicks, $frontmatter } = useSlideContext()
 ```
