@@ -28,6 +28,30 @@ C -->|Two| E[Result 2]
 ```
 ````
 
+## Icons
+
+Register [icon packs](https://mermaid.js.org/config/icons.html) in `setup/mermaid.ts` through the `mermaid` argument (do not import `mermaid` yourself). Install the matching `@iconify-json/*` package first.
+
+```ts
+import { defineMermaidSetup } from '@slidev/types'
+
+export default defineMermaidSetup((mermaid) => {
+  mermaid.registerIconPacks([
+    {
+      name: 'carbon',
+      loader: () => import('@iconify-json/carbon').then(m => m.icons),
+    },
+  ])
+})
+```
+
+````md
+```mermaid
+flowchart LR
+  A@{ icon: "carbon:checkmark-filled", label: "Done" } --> B[Next]
+```
+````
+
 ## Diagram Types
 
 - `graph` / `flowchart` - Flow diagrams

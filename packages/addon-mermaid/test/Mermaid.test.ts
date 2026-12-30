@@ -1,3 +1,4 @@
+import type { MermaidSetup } from '@slidev/types'
 import type { MermaidConfig } from 'mermaid'
 import type { Component, RendererElement, RendererNode } from 'vue'
 import lz from 'lz-string'
@@ -20,17 +21,19 @@ const testRenderer = createRenderer<RendererNode, RendererElement>({
 
 const mocks = vi.hoisted(() => ({
   isDark: null as any,
-  setups: [] as Array<() => Promise<Partial<MermaidConfig> | void> | Partial<MermaidConfig> | void>,
+  setups: [] as MermaidSetup[],
   renderers: [] as Array<() => Promise<((code: string, options: Record<string, any>) => Promise<string> | string) | void>>,
   initializedConfigs: [] as MermaidConfig[],
   renderedCalls: [] as Array<{ id: string, code: string, configAtRender: MermaidConfig | undefined, svg: string }>,
   currentConfig: undefined as MermaidConfig | undefined,
   renderDelayMs: 0,
+  registerIconPacks: vi.fn(),
 }))
 
 vi.mock('mermaid/dist/mermaid.esm.mjs', () => ({
   default: {
     startOnLoad: true,
+    registerIconPacks: mocks.registerIconPacks,
     initialize: vi.fn((config: MermaidConfig) => {
       mocks.currentConfig = structuredClone(config)
       mocks.initializedConfigs.push(mocks.currentConfig)
@@ -82,6 +85,7 @@ describe('mermaid theme precedence', () => {
     mocks.renderedCalls = []
     mocks.currentConfig = undefined
     mocks.renderDelayMs = 0
+    mocks.registerIconPacks.mockReset()
 
     vi.stubGlobal('document', {
       getElementById: () => ({ id: 'mermaid-rendering-container' }),
@@ -246,6 +250,30 @@ describe('mermaid theme precedence', () => {
       fontFamily: 'Fira Code',
     })
     expect(mocks.renderedCalls.at(-1)?.svg).toContain('data-theme="forest"')
+  })
+
+  it('passes the mermaid instance to setup before the first render', async () => {
+    const iconPacks = [
+      {
+        name: 'demo',
+        icons: { prefix: 'demo', icons: {} },
+      },
+    ]
+    mocks.registerIconPacks.mockImplementation(() => {
+      expect(mocks.renderedCalls).toHaveLength(0)
+    })
+    mocks.setups = [
+      (mermaid) => {
+        mermaid.registerIconPacks(iconPacks)
+      },
+    ]
+
+    const { renderMermaid } = await import('../client/mermaid')
+    await renderMermaid(lz.compressToBase64('graph TD\n  A --> B'))
+    await renderMermaid(lz.compressToBase64('graph TD\n  C --> D'))
+
+    expect(mocks.registerIconPacks).toHaveBeenCalledExactlyOnceWith(iconPacks)
+    expect(mocks.renderedCalls).toHaveLength(2)
   })
 
   it('serializes initialize and render across concurrent diagrams with different themes', async () => {

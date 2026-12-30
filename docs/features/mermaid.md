@@ -1,6 +1,7 @@
 ---
 relates:
   - features/builtin-addons
+  - custom/config-mermaid#icons
   - Mermaid: https://mermaid.js.org/
   - Mermaid Live Editor: https://mermaid.live/
   - Demo Slide: https://sli.dev/demo/starter/12
