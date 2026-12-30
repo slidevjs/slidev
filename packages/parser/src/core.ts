@@ -4,8 +4,21 @@ import YAML from 'yaml'
 
 const RE_FRONTMATTER = /^---.*\r?\n((?:[^\n]*\n)*?)---[^\S\n]*(?=\n|$)/
 const RE_YAML_CODEBLOCK = /^\s*```ya?ml([\s\S]*?)```/
-const RE_DOLLAR_INLINE = /\$.*?\$/
-const RE_DOLLAR_BLOCK = /\$\$/
+// Reads the text from left to right, so that a `$` in code, HTML tags or Vue interpolations is not math.
+// The delimiters are the same as in `@slidev/addon-katex`.
+const RE_MATH_OR_SKIP = new RegExp([
+  // code blocks and inline code
+  /^[ \t]*(?:(?:[->+*]|\d+[.)])[ \t]+)*(?<fence>`{3,}(?=[^`\n]*$)|~{3,}(?!~)).*\n(?:.*\n)*?[ \t>]*\k<fence>[`~]*[ \t]*$/m.source,
+  /(?<!`)(?<ticks>`+)(?!`)(?:(?!\n\s*\n)[\s\S])+?(?<!`)\k<ticks>(?!`)/.source,
+  // HTML
+  /<(?<tag>script|style)\b[\s\S]*?<\/\k<tag>\s*>/.source,
+  /<\/?[a-z][\w-]*(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>/.source,
+  // Vue interpolations and escapes
+  /\{\{[^{}]*\}\}/.source,
+  /\\./.source,
+  // $$ at the start of a line, or $...$
+  /(?<math>^[ \t]*(?:(?:[->+*]|\d+[.)])[ \t]*)*\$\$|\$(?![ \t$])(?:\\.|\{\{[^{}$]*\$[^{}]*\}\}|(?!\n\s*\n)[^$\\])+(?<![ \t])\$(?!\d))/m.source,
+].join('|'), 'gim')
 const RE_MONACO_BLOCK = /\{monaco.*\}/
 const RE_MONACO_TAG = /<Monaco\b/
 const RE_TWEET_TAG = /<Tweet\b/
@@ -419,9 +432,17 @@ function collectImages(stripped: string, frontmatter: Record<string, any>) {
   return Array.from(images)
 }
 
+function hasMath(code: string) {
+  for (const { groups } of code.replace(/\r\n/g, '\n').matchAll(RE_MATH_OR_SKIP)) {
+    if (groups?.math)
+      return true
+  }
+  return false
+}
+
 export function detectFeatures(code: string): SlidevDetectedFeatures {
   return {
-    katex: !!code.match(RE_DOLLAR_INLINE) || !!code.match(RE_DOLLAR_BLOCK),
+    katex: hasMath(code),
     monaco: RE_MONACO_BLOCK.test(code) || RE_MONACO_TAG.test(code)
       ? scanMonacoReferencedMods(code)
       : false,
