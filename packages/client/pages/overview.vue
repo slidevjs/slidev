@@ -2,17 +2,15 @@
 import type { ClicksContext, SlideRoute } from '@slidev/types'
 import { useHead } from '@unhead/vue'
 import { useElementSize } from '@vueuse/core'
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { isNavigationFailure, NavigationFailureType, useRoute, useRouter } from 'vue-router'
 import { createFixedClicks } from '../composables/useClicks'
 import { useNav } from '../composables/useNav'
 import { CLICKS_MAX } from '../constants'
 import { pathPrefix, slideAspect, slidesTitle, slideWidth } from '../env'
-import ClicksSlider from '../internals/ClicksSlider.vue'
 import IconButton from '../internals/IconButton.vue'
 import NoteEditable from '../internals/NoteEditable.vue'
-import SlideContainer from '../internals/SlideContainer.vue'
-import SlideWrapper from '../internals/SlideWrapper.vue'
+import OverviewSlideCard from '../internals/OverviewSlideCard.vue'
 import { isColorSchemaConfigured, isDark, toggleDark } from '../logic/dark'
 import { formatGridCoord } from '../logic/grid'
 import { getSlidePath } from '../logic/slides'
@@ -38,8 +36,8 @@ function isNestedSlide(route: SlideRoute) {
 function hasNestedSiblingAfter(idx: number) {
   return (slides.value[idx + 1]?.meta.slide?.gridRow ?? 0) > 0
 }
-const blocks: Map<number, HTMLElement> = reactive(new Map())
-const slidePreviews: Map<number, HTMLElement> = reactive(new Map())
+const blocks = new Map<number, HTMLElement>()
+const slideCards = new Map<number, InstanceType<typeof OverviewSlideCard> | null>()
 const activeBlocks = ref<number[]>([])
 const scroller = ref<HTMLElement>()
 const { width: scrollerWidth } = useElementSize(scroller)
@@ -66,6 +64,8 @@ let overviewScrollTimer: ReturnType<typeof setTimeout> | undefined
 const wordCounts = computed(() => slides.value.map(route => wordCount(route.meta?.slide?.note || '')))
 const totalWords = computed(() => wordCounts.value.reduce((a, b) => a + b, 0))
 const totalClicks = computed(() => slides.value.map(route => getSlideClicks(route)).reduce((a, b) => a + b, 0))
+// Rendered on its own, so that the page doesn't re-render each time a slide reports its clicks
+const TotalClicks = () => totalClicks.value + slides.value.length - 1
 const slideNoDigits = computed(() => String(Math.max(1, slides.value.length)).length)
 
 const activeSlide = shallowRef<SlideRoute>()
@@ -183,7 +183,7 @@ function scrollToRouteHash(behavior: ScrollBehavior = 'auto') {
 }
 
 function getSlidePreviewTop(idx: number) {
-  const el = slidePreviews.get(idx) || blocks.get(idx)
+  const el = slideCards.get(idx)?.preview || blocks.get(idx)
   if (!el || !scroller.value)
     return null
   const scrollerRect = scroller.value.getBoundingClientRect()
@@ -501,65 +501,21 @@ onUnmounted(() => {
             </IconButton>
           </div>
         </div>
-        <div
-          class="overview-slide-card flex flex-col shrink-0 max-w-full"
-          :class="isEmbeddedPreviewMode ? 'my1 gap-0' : 'my5 gap-2'"
-          :style="{ width: `${overviewCardWidth}px` }"
-        >
-          <div
-            v-if="isEmbeddedPreviewMode"
-            class="flex items-end gap-2"
-          >
-            <button
-              type="button"
-              class="select-none pl-1 text-lg leading-tight op60 tabular-nums hover:op90 hover:underline underline-offset-2"
-              @click="openOverviewSlideSource($event, route)"
-            >
-              {{ idx + 1 }}
-            </button>
-            <ClicksSlider
-              v-if="getSlideClicks(route)"
-              :active="activeSlide === route"
-              :clicks-context="getClicksContext(route)"
-              resettable
-              compact
-              attached
-              class="print:hidden ml-auto w-88 min-w-[70%] max-w-[calc(100%-3rem)]"
-              @dblclick="toggleRoute(route)"
-              @activate="activeSlide = route"
-              @reset="activeSlide = undefined"
-            />
-          </div>
-          <div
-            :ref="el => slidePreviews.set(idx, el as any)"
-            class="border rounded border-main overflow-hidden bg-main h-max"
-            :class="[isEmbeddedPreviewMode && getSlideClicks(route) ? 'rounded-tr-0' : '', isEmbeddedPreviewMode ? '' : 'select-none']"
-            @dblclick="!isEmbeddedPreviewMode && openSlideInNewTab(getSlidePath(route, false))"
-          >
-            <SlideContainer
-              :key="route.no"
-              :width="overviewCardWidth"
-              :class="isEmbeddedPreviewMode ? '' : 'pointer-events-none important:[&_*]:select-none'"
-            >
-              <SlideWrapper
-                :clicks-context="getClicksContext(route)"
-                :route="route"
-                render-context="overview"
-              />
-            </SlideContainer>
-          </div>
-          <ClicksSlider
-            v-if="getSlideClicks(route) && !isEmbeddedPreviewMode"
-            :active="activeSlide === route"
-            :clicks-context="getClicksContext(route)"
-            resettable
-            class="print:hidden ml-1 w-[calc(100%-0.25rem)]"
-            :class="isPreviewMode ? '' : 'mt-2'"
-            @dblclick="toggleRoute(route)"
-            @activate="activeSlide = route"
-            @reset="activeSlide = undefined"
-          />
-        </div>
+        <OverviewSlideCard
+          :ref="el => slideCards.set(idx, el as InstanceType<typeof OverviewSlideCard> | null)"
+          :route="route"
+          :index="idx"
+          :width="overviewCardWidth"
+          :clicks-context="getClicksContext(route)"
+          :active="activeSlide === route"
+          :is-preview-mode="isPreviewMode"
+          :is-embedded-preview-mode="isEmbeddedPreviewMode"
+          @activate="activeSlide = route"
+          @reset="activeSlide = undefined"
+          @toggle="toggleRoute(route)"
+          @open="openSlideInNewTab(getSlidePath(route, false))"
+          @open-source="openOverviewSlideSource($event, route)"
+        />
         <NoteEditable
           v-if="!isPreviewMode"
           :no="route.no"
@@ -589,7 +545,7 @@ onUnmounted(() => {
         <template v-if="hasGrid">
           {{ gridColumnCount }} columns ·
         </template>
-        {{ totalClicks + slides.length - 1 }} clicks ·
+        <TotalClicks /> clicks ·
         {{ totalWords }} words
       </div>
     </div>
