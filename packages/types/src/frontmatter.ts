@@ -157,7 +157,7 @@ export interface HeadmatterConfig extends TransitionOptions {
   /**
    * Controls whether texts in slides are selectable
    *
-   * @default true
+   * @default false
    */
   selectable?: boolean
   /**

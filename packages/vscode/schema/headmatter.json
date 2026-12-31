@@ -315,7 +315,7 @@
           "type": "boolean",
           "description": "Controls whether texts in slides are selectable",
           "markdownDescription": "Controls whether texts in slides are selectable",
-          "default": true
+          "default": false
         },
         "themeConfig": {
           "$ref": "#/definitions/SlidevThemeConfig",

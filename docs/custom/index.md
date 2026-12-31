@@ -57,7 +57,7 @@ monacoRunAdditionalDeps: []
 # download remote assets in local using vite-plugin-remote-assets, can be boolean, 'dev' or 'build'
 remoteAssets: false
 # controls whether texts in slides are selectable
-selectable: true
+selectable: false
 # enable slide recording, can be boolean, 'dev' or 'build'
 record: dev
 # default camera bubble position and size, in slide-canvas pixels
