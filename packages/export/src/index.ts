@@ -358,8 +358,12 @@ export async function exportSlides({
     if (clicks)
       query.set('clicks', clicks)
 
+    // Keep clicks in the page query to force a reload and in the hash for Vue Router.
+    const hashClicks = clicks
+      ? `?clicks=${clicks}`
+      : ''
     const url = routerMode === 'hash'
-      ? `http://localhost:${port}${base}?${query}#${no}`
+      ? `http://localhost:${port}${base}?${query}#${no}${hashClicks}`
       : `http://localhost:${port}${base}${no}?${query}`
     await page.goto(url, {
       waitUntil,
