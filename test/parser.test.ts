@@ -563,6 +563,36 @@ src: ./pages/three.md
       .toEqual(['./pages/one.md', './pages/three.md'])
   })
 
+  it('does not treat comment markers in inline code as comments', async () => {
+    const markdown = [
+      '# One',
+      '',
+      'Open a comment with `<!--`',
+      '',
+      '---',
+      '',
+      '# Two',
+      '',
+      'Write ``<!-- `a` ``',
+      '',
+      '<!-- the second note -->',
+      '',
+      '---',
+      '',
+      '# Three',
+      '',
+    ].join('\n')
+
+    for (const { slides } of [
+      await parse(markdown, 'slides.md'),
+      parseSync(markdown, 'slides.md'),
+    ]) {
+      expect(slides.map(slide => slide.title)).toEqual(['One', 'Two', 'Three'])
+      expect(slides[1].content).toBe('# Two\n\nWrite ``<!-- `a` ``')
+      expect(slides[1].note).toBe('the second note')
+    }
+  })
+
   describe('missing blank line after `---`', () => {
     const cases = {
       'a multi-line comment': '<!--\nnote\n-->',

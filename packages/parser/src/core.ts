@@ -23,6 +23,8 @@ const RE_INLINE_TOKEN = new RegExp([
   /\]\(\s*(?:<[^>]*>|(?!<)(?:[^\s()]|\([^\s()]*\))+)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/.source,
   /<!--(?:-?>|[\s\S]*?-->)/.source,
 ].join('|'), 'gi')
+// Inline code comes first, so a comment marker inside it does not start a comment.
+const RE_COMMENT_OR_INLINE_CODE = /(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)|<!--([\s\S]*?)-->/g
 const RE_HEADING = /^(#+) (.*)$/m
 const RE_CLOSING_HASHES = /(?:^|[ \t])#+[ \t]*$/
 const RE_CODE_FENCE_START = /^([ \t]*)(`{3,}|~{3,})/
@@ -37,31 +39,6 @@ const RE_BOM = /^\uFEFF/
 export interface SlidevParserOptions {
   noParseYAML?: boolean
   preserveCR?: boolean
-}
-
-function advanceHtmlCommentState(line: string, inHtmlComment: boolean) {
-  let cursor = 0
-
-  while (cursor < line.length) {
-    if (inHtmlComment) {
-      const end = line.indexOf('-->', cursor)
-      if (end < 0)
-        return true
-      inHtmlComment = false
-      cursor = end + 3
-    }
-    else {
-      const start = line.indexOf('<!--', cursor)
-      if (start < 0)
-        return false
-      const end = line.indexOf('-->', start + 4)
-      if (end < 0)
-        return true
-      cursor = end + 3
-    }
-  }
-
-  return inHtmlComment
 }
 
 function isClosingFence(line: string, opening: string) {
@@ -97,6 +74,16 @@ function findUnclosedCommentStart(text: string) {
     return -1
   const residual = text.replace(RE_INLINE_TOKEN, token => ' '.repeat(token.length))
   return residual.indexOf('<!--')
+}
+
+function advanceHtmlCommentState(line: string, inHtmlComment: boolean) {
+  if (inHtmlComment) {
+    const end = line.indexOf('-->')
+    if (end < 0)
+      return true
+    line = line.slice(end + 3)
+  }
+  return findUnclosedCommentStart(line) >= 0
 }
 
 function matchCodeFence(line: string) {
@@ -491,11 +478,12 @@ export function parseSlide(raw: string, options: SlidevParserOptions = {}): Omit
   let content = matterResult.content.trim()
   const revision = hash(raw.trim())
 
-  const comments = Array.from(content.matchAll(/<!--([\s\S]*?)-->/g))
+  const comments = Array.from(content.matchAll(RE_COMMENT_OR_INLINE_CODE))
+    .filter(match => match[0].startsWith('<!--'))
   if (comments.length) {
     const last = comments[comments.length - 1]
     if (last.index !== undefined && last.index + last[0].length >= content.length) {
-      note = last[1].trim()
+      note = last[2].trim()
       content = content.slice(0, last.index).trim()
     }
   }
