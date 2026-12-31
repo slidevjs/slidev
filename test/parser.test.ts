@@ -610,6 +610,37 @@ src: ./pages/three.md
     expect(stringify(prettify(await parse(markdown, 'slides.md')))).toBe(markdown)
   })
 
+  it.each([
+    'yaml {1|2}',
+    'yaml [ci.yml]',
+    'yml {monaco}',
+  ])('keeps a leading ```%s code block as slide content', async (info) => {
+    const code = `\`\`\`${info}\nname: ci\non: push\n\`\`\``
+    const markdown = `# Slide 1\n\n---\n\n${code}\n\nText\n`
+
+    for (const data of [
+      await parse(markdown, 'slides.md'),
+      parseSync(markdown, 'slides.md'),
+    ]) {
+      expect(data.slides[1].content).toBe(`${code}\n\nText`)
+      expect(data.slides[1].frontmatter).toEqual({})
+      expect(data.slides[1].frontmatterStyle).toBeUndefined()
+      expect(stringify(prettify(data))).toBe(markdown)
+    }
+  })
+
+  it.each([
+    'yaml',
+    'yml',
+    'yaml  ',
+  ])('reads a leading "```%s" block without options as frontmatter', async (info) => {
+    const data = await parse(`# Slide 1\n\n---\n\n\`\`\`${info}\nlayout: center\n\`\`\`\n\n# Slide 2\n`, 'slides.md')
+
+    expect(data.slides[1].content).toBe('# Slide 2')
+    expect(data.slides[1].frontmatter).toEqual({ layout: 'center' })
+    expect(data.slides[1].frontmatterStyle).toBe('yaml')
+  })
+
   it('ignores an HTML comment inside frontmatter and records an error', async () => {
     const data = await parse(`# Slide 1\n\n---\nlayout: center\n<!-- note -->\n---\n\n# Slide 2\n`, 'slides.md')
 
