@@ -689,12 +689,13 @@ export async function exportSlides({
     pptx.layout = layoutName
 
     const titleSlide = slides[0]
-    pptx.author = titleSlide?.frontmatter?.author
+    if (titleSlide?.frontmatter?.author)
+      pptx.author = String(titleSlide.frontmatter.author)
     pptx.company = 'Created using Slidev'
     if (titleSlide?.title)
-      pptx.title = titleSlide?.title
-    if (titleSlide?.frontmatter?.info)
-      pptx.subject = titleSlide?.frontmatter?.info
+      pptx.title = String(titleSlide.title)
+    if (typeof titleSlide?.frontmatter?.info === 'string' && titleSlide.frontmatter.info)
+      pptx.subject = titleSlide.frontmatter.info
 
     pngs.forEach(({ slideIndex, buffer }) => {
       const slide = pptx.addSlide()
@@ -746,16 +747,16 @@ export async function exportSlides({
   function addPdfMetadata(pdf: PDFDocument): void {
     const titleSlide = slides[0]
     if (titleSlide?.title)
-      pdf.setTitle(titleSlide.title)
-    if (titleSlide?.frontmatter?.info)
+      pdf.setTitle(String(titleSlide.title))
+    if (typeof titleSlide?.frontmatter?.info === 'string' && titleSlide.frontmatter.info)
       pdf.setSubject(titleSlide.frontmatter.info)
     if (titleSlide?.frontmatter?.author)
-      pdf.setAuthor(titleSlide.frontmatter.author)
+      pdf.setAuthor(String(titleSlide.frontmatter.author))
     if (titleSlide?.frontmatter?.keywords) {
-      if (Array.isArray(titleSlide?.frontmatter?.keywords))
-        pdf.setKeywords(titleSlide?.frontmatter?.keywords)
-      else
-        pdf.setKeywords(titleSlide?.frontmatter?.keywords.split(','))
+      const keywords = titleSlide.frontmatter.keywords
+      pdf.setKeywords(Array.isArray(keywords)
+        ? keywords.map(String)
+        : String(keywords).split(','))
     }
   }
 

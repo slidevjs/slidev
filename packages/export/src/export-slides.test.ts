@@ -20,6 +20,7 @@ const state = {
   readAttributes: [] as string[],
   pptxAddedSlides: 0,
   pptxAddedNotes: [] as string[],
+  pptxMetadata: {} as Record<string, unknown>,
   outlineReceived: '' as string,
   pdfCalls: [] as { path?: string, tagged?: boolean }[],
 }
@@ -52,6 +53,9 @@ vi.mock('@lillallol/outline-pdf', () => ({
 
 vi.mock('pptxgenjs', () => ({
   default: class MockPptxGenJS {
+    title?: unknown
+    author?: unknown
+    subject?: unknown
     defineLayout() {}
     addSlide() {
       state.pptxAddedSlides++
@@ -64,6 +68,11 @@ vi.mock('pptxgenjs', () => ({
     }
 
     async write() {
+      state.pptxMetadata = {
+        title: this.title,
+        author: this.author,
+        subject: this.subject,
+      }
       return Buffer.from('mock-pptx')
     }
   },
@@ -152,6 +161,7 @@ afterEach(async () => {
   state.readAttributes = []
   state.pptxAddedSlides = 0
   state.pptxAddedNotes = []
+  state.pptxMetadata = {}
   state.outlineReceived = ''
   state.pdfCalls = []
   await Promise.all(tempRoots.splice(0).map(root => fs.rm(root, { recursive: true, force: true })))
@@ -637,5 +647,123 @@ describe('tagged PDF export option', () => {
     expect(getExportOptions({ entry: 'slides.md', tagged: false }, makeResolvedOptions()).tagged).toBe(false)
     expect(getExportOptions({ entry: 'slides.md' }, makeResolvedOptions({ tagged: false })).tagged).toBe(false)
     expect(getExportOptions({ entry: 'slides.md', tagged: true }, makeResolvedOptions({ tagged: false })).tagged).toBe(true)
+  })
+})
+
+describe('document metadata in PDF and PPTX exports', () => {
+  it.each([false, true])('handles info: true and non-string YAML metadata in PDF export (perSlide=%s)', async (perSlide) => {
+    const dir = await makeTempDir()
+    const slides = [
+      {
+        index: 0,
+        title: 2026,
+        level: 1,
+        frontmatter: {
+          info: true,
+          author: 42,
+          keywords: 2026,
+        },
+      },
+    ] as unknown as SlideInfo[]
+    state.printContainerIds = ['1']
+
+    const out = join(dir, 'meta.pdf')
+    await exportSlides({
+      output: out,
+      format: 'pdf',
+      perSlide,
+      slides,
+      total: slides.length,
+      waitUntil: undefined,
+    })
+
+    const pdf = await PDFDocument.load(await fs.readFile(out))
+    expect(pdf.getTitle()).toBe('2026')
+    expect(pdf.getSubject()).toBeUndefined()
+    expect(pdf.getAuthor()).toBe('42')
+    expect(pdf.getKeywords()).toBe('2026')
+  })
+
+  it('writes string info, author, and mixed keyword arrays into PDF metadata', async () => {
+    const dir = await makeTempDir()
+    const slides = [
+      {
+        index: 0,
+        title: 'Slidev Talk',
+        level: 1,
+        frontmatter: {
+          info: 'Deck summary',
+          author: 'Alice',
+          keywords: ['vue', 2026],
+        },
+      },
+    ] as unknown as SlideInfo[]
+    state.printContainerIds = ['1']
+
+    const out = join(dir, 'meta-string.pdf')
+    await exportSlides({
+      output: out,
+      format: 'pdf',
+      slides,
+      total: slides.length,
+      waitUntil: undefined,
+    })
+
+    const pdf = await PDFDocument.load(await fs.readFile(out))
+    expect(pdf.getTitle()).toBe('Slidev Talk')
+    expect(pdf.getSubject()).toBe('Deck summary')
+    expect(pdf.getAuthor()).toBe('Alice')
+    expect(pdf.getKeywords()).toBe('vue 2026')
+  })
+
+  it('omits PPTX subject for info: true and preserves string info', async () => {
+    const dir = await makeTempDir()
+    state.printContainerIds = ['1']
+
+    await exportSlides({
+      output: join(dir, 'bool-info.pptx'),
+      format: 'pptx',
+      slides: [
+        {
+          index: 0,
+          title: 2026,
+          level: 1,
+          frontmatter: {
+            info: true,
+            author: 42,
+          },
+        },
+      ] as unknown as SlideInfo[],
+      total: 1,
+      waitUntil: undefined,
+    })
+    expect(state.pptxMetadata).toEqual({
+      title: '2026',
+      author: '42',
+      subject: undefined,
+    })
+
+    await exportSlides({
+      output: join(dir, 'string-info.pptx'),
+      format: 'pptx',
+      slides: [
+        {
+          index: 0,
+          title: 'Slidev Talk',
+          level: 1,
+          frontmatter: {
+            info: 'Deck summary',
+            author: 'Alice',
+          },
+        },
+      ] as unknown as SlideInfo[],
+      total: 1,
+      waitUntil: undefined,
+    })
+    expect(state.pptxMetadata).toEqual({
+      title: 'Slidev Talk',
+      author: 'Alice',
+      subject: 'Deck summary',
+    })
   })
 })
