@@ -473,6 +473,12 @@ export interface Frontmatter extends TransitionOptions {
    */
   hideInToc?: boolean
   /**
+   * Exclude the slide from the number shown by the `<SlidesTotal>` component
+   *
+   * See https://sli.dev/builtin/components#slidestotal
+   */
+  excludeFromTotal?: boolean
+  /**
    * Override the title for the `<TitleRenderer>` and `<Toc>` components
    * Only if `title` has also been declared
    */

@@ -36,6 +36,7 @@ export const FRONTMATTER_FIELDS = [
   'disabled',
   'hide',
   'hideInToc',
+  'excludeFromTotal',
   'layout',
   'level',
   'preload',
