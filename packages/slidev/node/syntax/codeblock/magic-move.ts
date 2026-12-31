@@ -3,6 +3,7 @@ import { toKeyedTokens } from '@shikijs/magic-move/core'
 import { defineCodeblockTransformer } from '@slidev/types'
 import lz from 'lz-string'
 import MarkdownExit from 'markdown-exit'
+import { highlightWithFallback } from '../shiki'
 import { getSnippetRoots, resolveSnippetImport } from '../snippet'
 import { normalizeRangeStr, quoteAttribute } from '../utils'
 
@@ -68,20 +69,22 @@ export default defineCodeblockTransformer(async ({ info, fence, code, slide, opt
   const infos = blocks.map(block => block.info.trim().match(RE_STEP_INFO)!)
   const ranges = infos.map(i => normalizeRangeStr(i[2]))
   const steps = await Promise.all(blocks.map(async (block, idx) => {
-    const lang = infos[idx][1]
     const lineNumbers = parseLineNumbersOption(infos[idx][3]) ?? defaultLineNumbers
     const code = block.content.trimEnd()
-    const options = {
-      ...shikiOptions,
-      lang,
-    }
-    const { tokens, bg, fg, rootStyle, themeName } = await shiki.codeToTokens(code, options)
+    const { lang, tokens, bg, fg, rootStyle, themeName } = await highlightWithFallback(
+      infos[idx][1],
+      shikiOptions,
+      async lang => ({
+        ...await shiki.codeToTokens(code, { ...shikiOptions, lang }),
+        lang,
+      }),
+    )
     return {
       ...toKeyedTokens(code, tokens, JSON.stringify([
         lang,
-        'themes' in options
-          ? options.themes
-          : options.theme,
+        'themes' in shikiOptions
+          ? shikiOptions.themes
+          : shikiOptions.theme,
       ]), lineNumbers),
       bg,
       fg,

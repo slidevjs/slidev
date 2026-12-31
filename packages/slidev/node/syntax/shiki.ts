@@ -1,9 +1,35 @@
-import type { ResolvedSlidevOptions, ShikiTransformersHook } from '@slidev/types'
+import type { ResolvedSlidevOptions, ResolvedSlidevUtils, ShikiTransformersHook } from '@slidev/types'
 import type MarkdownExit from 'markdown-exit'
 import type { ShikiTransformer } from 'shiki'
 import { isTruthy } from '@antfu/utils'
 
 const RE_UNKNOWN_LANG = /^Language `.*` (?:is not included in this bundle|not found)/
+
+/**
+ * Highlight with `lang`, or with the default language when there is none.
+ * Retries with the fallback language when Shiki doesn't know the language.
+ */
+export async function highlightWithFallback<T>(
+  lang: string | undefined,
+  { defaultLanguage = 'text', fallbackLanguage = 'text' }: Pick<ResolvedSlidevUtils['shikiOptions'], 'defaultLanguage' | 'fallbackLanguage'>,
+  highlight: (lang: string) => Promise<T>,
+): Promise<T> {
+  const resolvedLang = lang || defaultLanguage
+  try {
+    return await highlight(resolvedLang)
+  }
+  catch (err) {
+    if (
+      fallbackLanguage
+      && resolvedLang !== fallbackLanguage
+      && err instanceof Error
+      && RE_UNKNOWN_LANG.test(err.message)
+    ) {
+      return await highlight(fallbackLanguage)
+    }
+    throw err
+  }
+}
 
 export default async function MarkdownItShiki(
   options: ResolvedSlidevOptions,
@@ -70,20 +96,7 @@ export default async function MarkdownItShiki(
         })
       }
 
-      try {
-        return await highlightWith(resolvedLang)
-      }
-      catch (err) {
-        if (
-          fallbackLanguage
-          && resolvedLang !== fallbackLanguage
-          && err instanceof Error
-          && RE_UNKNOWN_LANG.test(err.message)
-        ) {
-          return await highlightWith(fallbackLanguage)
-        }
-        throw err
-      }
+      return await highlightWithFallback(resolvedLang, { fallbackLanguage }, highlightWith)
     }
   }
 }
