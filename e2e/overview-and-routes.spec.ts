@@ -27,6 +27,30 @@ test.describe('Overview and secondary routes', () => {
     await expect(closeButton).toBeHidden()
   })
 
+  test('renders QuickOverview slides only when they get close to the visible area', async ({ page }) => {
+    await page.goto('/1')
+    await waitForSlideReady(page)
+    await page.keyboard.press('o')
+
+    const overview = page.locator('.quick-overview-container')
+    const lastCard = overview.locator('.grid > div').last()
+    await expect(overview.locator('.slidev-page-1')).toBeVisible()
+    await expect(lastCard).toBeAttached()
+    await expect(lastCard.locator('.slidev-page')).toHaveCount(0)
+
+    const height = await overview.evaluate(el => el.scrollHeight)
+    await lastCard.scrollIntoViewIfNeeded()
+    await expect(lastCard.locator('.slidev-page')).toBeVisible()
+    expect(await overview.evaluate(el => el.scrollHeight)).toBe(height)
+
+    // Slides stay rendered after scrolling away
+    await overview.evaluate((el) => {
+      el.scrollTop = 0
+    })
+    await expect(lastCard).not.toBeInViewport()
+    await expect(lastCard.locator('.slidev-page')).toHaveCount(1)
+  })
+
   test('does not re-render the whole /overview page for each slide that finishes loading', async ({ page }) => {
     // Vue reports component updates to the devtools hook in dev mode. Slot content is reported
     // for its owner as well, so count the trees that the page component has rendered.

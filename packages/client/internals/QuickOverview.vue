@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { useEventListener } from '@vueuse/core'
 import { computed, ref, watch, watchEffect } from 'vue'
-import { createFixedClicks } from '../composables/useClicks'
 import { useNav } from '../composables/useNav'
-import { CLICKS_MAX } from '../constants'
 import { pathPrefix } from '../env'
 import { formatGridCoord, getGridColumns } from '../logic/grid'
 import { currentOverviewPage, overviewRowCount } from '../logic/overview'
@@ -11,8 +9,7 @@ import { isScreenshotSupported } from '../logic/screenshot'
 import { snapshotManager } from '../logic/snapshot'
 import { breakpoints, showOverview, windowSize } from '../state'
 import IconButton from './IconButton.vue'
-import SlideContainer from './SlideContainer.vue'
-import SlideWrapper from './SlideWrapper.vue'
+import QuickOverviewSlide from './QuickOverviewSlide.vue'
 
 const nav = useNav()
 const { currentSlideNo, go: goSlide, slides, hasGrid } = nav
@@ -184,19 +181,7 @@ watchEffect(() => {
                 :class="currentOverviewPage === route.no ? 'overview-grid-card-active border-primary' : 'border-main'"
                 @click.stop="go(route.no)"
               >
-                <SlideContainer
-                  :key="route.no"
-                  :no="route.no"
-                  :use-snapshot="true"
-                  :width="cardWidth"
-                  class="pointer-events-none"
-                >
-                  <SlideWrapper
-                    :clicks-context="createFixedClicks(route, CLICKS_MAX)"
-                    :route="route"
-                    render-context="overview"
-                  />
-                </SlideContainer>
+                <QuickOverviewSlide :route="route" :width="cardWidth" />
               </div>
             </div>
           </template>
@@ -218,19 +203,7 @@ watchEffect(() => {
             :class="(currentOverviewPage === route.no) ? 'border-primary' : 'border-main'"
             @click="go(route.no)"
           >
-            <SlideContainer
-              :key="route.no"
-              :no="route.no"
-              :use-snapshot="true"
-              :width="cardWidth"
-              class="pointer-events-none"
-            >
-              <SlideWrapper
-                :clicks-context="createFixedClicks(route, CLICKS_MAX)"
-                :route="route"
-                render-context="overview"
-              />
-            </SlideContainer>
+            <QuickOverviewSlide :route="route" :width="cardWidth" />
           </div>
           <div
             class="absolute top-0"
