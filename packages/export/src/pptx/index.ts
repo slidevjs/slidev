@@ -101,9 +101,15 @@ export async function exportPptxEditable(
     {
       width: ctx.width,
       height: ctx.height,
-      title: title?.title,
-      author: title?.frontmatter?.author,
-      subject: title?.frontmatter?.info,
+      title: title?.title
+        ? String(title.title)
+        : undefined,
+      author: title?.frontmatter?.author
+        ? String(title.frontmatter.author)
+        : undefined,
+      subject: typeof title?.frontmatter?.info === 'string' && title.frontmatter.info
+        ? title.frontmatter.info
+        : undefined,
     },
   )
 
