@@ -3,7 +3,8 @@ import { ensurePrefix } from '@antfu/utils'
 import YAML from 'yaml'
 
 const RE_FRONTMATTER = /^---.*\r?\n((?:[^\n]*\n)*?)---[^\S\n]*(?=\n|$)/
-const RE_YAML_CODEBLOCK = /^\s*```ya?ml([\s\S]*?)```/
+// A block with code options, like ```yaml {1|2}, is slide content rather than frontmatter
+const RE_YAML_CODEBLOCK = /^\s*```ya?ml([^\S\n]*\n[\s\S]*?)```/
 const RE_DOLLAR_INLINE = /\$.*?\$/
 const RE_DOLLAR_BLOCK = /\$\$/
 const RE_MONACO_BLOCK = /\{monaco.*\}/
