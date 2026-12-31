@@ -101,10 +101,13 @@ vi.mock('playwright-chromium', () => {
           return String(total)
         if (match && attr === 'data-slidev-clicks') {
           // `print=true` shows the final state, otherwise the slide is at the `clicks` query
-          const query = new URL(state.visitedUrls.at(-1)!).searchParams
-          return String(query.get('print') === 'true'
+          const url = new URL(state.visitedUrls.at(-1)!)
+          const route = url.hash
+            ? new URL(url.hash.slice(1), url)
+            : url
+          return String(url.searchParams.get('print') === 'true'
             ? total
-            : Math.min(Number(query.get('clicks') ?? 0), total))
+            : Math.min(Number(route.searchParams.get('clicks') ?? 0), total))
         }
         return null
       },
@@ -455,7 +458,10 @@ describe('onPngFrame export option', () => {
     ])
   })
 
-  it('reports per-slide PNGs with their slide number and click step', async () => {
+  it.each([
+    ['history', '/4?print=clicks&clicks=2'],
+    ['hash', '/?print=clicks&clicks=2#4?clicks=2'],
+  ] as const)('reports per-slide PNGs with their slide number and click step in %s mode', async (routerMode, path) => {
     const dir = await makeTempDir()
     const slides = makeClickSlides()
     state.clicksTotalBySlide = clicksTotalBySlide
@@ -465,6 +471,7 @@ describe('onPngFrame export option', () => {
       output: dir,
       format: 'png',
       perSlide: true,
+      routerMode,
       onPngFrame: frame => frames.push(frame),
       slides,
       total: slides.length,
@@ -479,6 +486,7 @@ describe('onPngFrame export option', () => {
       { file: '04-2.png', slideNo: 4, click: 2 },
       { file: '04-4.png', slideNo: 4, click: 4 },
     ])
+    expect(state.visitedUrls).toContain(`http://localhost:18724${path}`)
     expect(await fs.readdir(dir)).not.toContain('manifest.json')
   })
 
