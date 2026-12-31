@@ -181,6 +181,16 @@ Total number of slides.
 <SlidesTotal />
 ```
 
+Set `excludeFromTotal: true` on slides that should not be part of the total, such as backup slides at the end of the deck:
+
+```yml
+---
+excludeFromTotal: true
+---
+```
+
+These slides can still be navigated to and keep their page number. `$nav.total` always includes them. To leave them out of exports as well, see [`export: false`](/features/slide-export).
+
 ## `TitleRenderer`
 
 Insert the main title from a slide parsed as HTML.

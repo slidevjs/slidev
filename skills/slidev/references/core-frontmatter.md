@@ -96,6 +96,7 @@ nested: true                # Place in the next row of the current column (also 
 ```yaml
 ---
 hideInToc: true             # Hide from Toc component
+excludeFromTotal: true      # Exclude from the SlidesTotal number
 level: 2                    # Override heading level
 title: Custom Title         # Override slide title
 ---
