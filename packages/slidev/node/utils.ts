@@ -1,4 +1,4 @@
-import type { ResolvedFontOptions } from '@slidev/types'
+import type { ResolvedFontOptions, ResolvedSlidevOptions } from '@slidev/types'
 import type MarkdownExit from 'markdown-exit'
 import type { Connect, GeneralImportGlobOptions } from 'vite'
 import { createHash } from 'node:crypto'
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { slash } from '@antfu/utils'
 import { createJiti } from 'jiti'
 import { dirname, join, relative, win32 } from 'pathe'
-import { toAtFS } from './resolver'
+import { isInstalledGlobally, toAtFS } from './resolver'
 import { isAllowedFile } from './vite/importGuard'
 
 /**
@@ -175,6 +175,19 @@ function getImportGlobRelativePath(from: string, to: string) {
 function resolveImportGlobProxyModule(proxyBase: string, content: string) {
   const hash = createHash('sha256').update(content).digest('hex').slice(0, 10)
   return `${proxyBase}.${hash}.ts`
+}
+
+/**
+ * Base directory for generated import-glob proxy modules.
+ *
+ * Local installs keep them inside the deck's `node_modules`, next to the
+ * project's other Vite caches. A globally installed CLI has no project
+ * `node_modules` to share, and the deck directory may be read-only (e.g. a
+ * container mount), so reuse the CLI's `node_modules` — the same location as
+ * the global-install Vite `cacheDir` in `vite/extendConfig.ts`. See #2628.
+ */
+export function resolveImportGlobBaseRoot(options: Pick<ResolvedSlidevOptions, 'cliRoot' | 'userRoot'>): string {
+  return isInstalledGlobally.value ? options.cliRoot : options.userRoot
 }
 
 export function createMakeAbsoluteImportGlob(baseRoot: string) {

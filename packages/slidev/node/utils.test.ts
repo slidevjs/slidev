@@ -1,8 +1,13 @@
 import type { Connect } from 'vite'
 import { Buffer } from 'node:buffer'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { Readable } from 'node:stream'
-import { describe, expect, it } from 'vitest'
-import { applyNotesAutoRuby, getBodyJson, isPathInsideRoots, resolveFrontmatterBaseUrl } from './utils'
+import { slash } from '@antfu/utils'
+import { afterEach, describe, expect, it } from 'vitest'
+import { isInstalledGlobally } from './resolver'
+import { applyNotesAutoRuby, createMakeAbsoluteImportGlob, getBodyJson, isPathInsideRoots, resolveFrontmatterBaseUrl, resolveImportGlobBaseRoot } from './utils'
 
 describe('isPathInsideRoots', () => {
   it('accepts a path nested inside a root', () => {
@@ -145,5 +150,54 @@ describe('resolveFrontmatterBaseUrl', () => {
     expect(
       resolveFrontmatterBaseUrl('url(${BASE_URL}/a.png), url(${BASE_URL}b.png)', '/sub/'),
     ).toBe('url(/sub/a.png), url(/sub/b.png)')
+  })
+})
+
+describe('resolveImportGlobBaseRoot', () => {
+  const previous = isInstalledGlobally.value
+  afterEach(() => {
+    isInstalledGlobally.value = previous
+  })
+
+  it('writes import-glob proxies under the deck directory for a local install', () => {
+    isInstalledGlobally.value = false
+    const cliRoot = mkdtempSync(join(tmpdir(), 'slidev-cli-'))
+    const userRoot = mkdtempSync(join(tmpdir(), 'slidev-deck-'))
+    try {
+      const base = resolveImportGlobBaseRoot({ cliRoot, userRoot })
+      expect(base).toBe(userRoot)
+
+      const proxy = createMakeAbsoluteImportGlob(base)([
+        join(userRoot, 'slides.md'),
+      ])
+      expect(proxy).toContain(`${slash(userRoot)}/node_modules/.slidev/virtual/import-glob.`)
+      expect(existsSync(join(userRoot, 'node_modules/.slidev/virtual'))).toBe(true)
+    }
+    finally {
+      rmSync(cliRoot, { recursive: true, force: true })
+      rmSync(userRoot, { recursive: true, force: true })
+    }
+  })
+
+  it('uses the CLI root for a global install and leaves the deck directory untouched (#2628)', () => {
+    isInstalledGlobally.value = true
+    const cliRoot = mkdtempSync(join(tmpdir(), 'slidev-cli-'))
+    const userRoot = mkdtempSync(join(tmpdir(), 'slidev-deck-'))
+    try {
+      const base = resolveImportGlobBaseRoot({ cliRoot, userRoot })
+      expect(base).toBe(cliRoot)
+
+      const proxy = createMakeAbsoluteImportGlob(base)([
+        join(userRoot, 'slides.md'),
+      ])
+      expect(proxy).toContain(`${slash(cliRoot)}/node_modules/.slidev/virtual/import-glob.`)
+      expect(proxy).not.toContain(slash(userRoot))
+      expect(existsSync(join(cliRoot, 'node_modules/.slidev/virtual'))).toBe(true)
+      expect(existsSync(join(userRoot, 'node_modules'))).toBe(false)
+    }
+    finally {
+      rmSync(cliRoot, { recursive: true, force: true })
+      rmSync(userRoot, { recursive: true, force: true })
+    }
   })
 })
