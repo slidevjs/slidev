@@ -9,7 +9,7 @@ import YAML from 'yaml'
 import setupIndexHtml from '../setups/indexHtml'
 import setupTransformers from '../setups/transformers'
 import markdownItLink from '../syntax/link'
-import { applyNotesAutoRuby, createMakeAbsoluteImportGlob, getBodyJson, resolveFrontmatterBaseUrl, updateFrontmatterPatch } from '../utils'
+import { applyNotesAutoRuby, createMakeAbsoluteImportGlob, getBodyJson, resolveFrontmatterBaseUrl, resolveImportGlobBaseRoot, updateFrontmatterPatch } from '../utils'
 import { templates } from '../virtual'
 import { templateConfigs } from '../virtual/configs'
 import { resolveSetupTemplate } from '../virtual/setups'
@@ -52,7 +52,7 @@ export function createSlidesLoader(
   let server: ViteDevServer | undefined
   let skipHmr: { filePath: string, fileContent: string } | null = null
   let base = options.base ?? '/'
-  const makeAbsoluteImportGlob = createMakeAbsoluteImportGlob(options.userRoot)
+  const makeAbsoluteImportGlob = createMakeAbsoluteImportGlob(resolveImportGlobBaseRoot(options))
 
   interface ResolvedSourceIds {
     md: string[]
