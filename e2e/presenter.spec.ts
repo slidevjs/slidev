@@ -157,4 +157,52 @@ test.describe('Presenter mode and live sync', () => {
     await presenterB.close()
     await presenterA.close()
   })
+
+  test('saves the note being edited with Ctrl+S or Cmd+S', async ({ page }) => {
+    // Answer the save here, so the fixture's slides.md is not rewritten
+    const saves: unknown[] = []
+    await page.route('**/__slidev/slides/1.json', async (route) => {
+      if (route.request().method() !== 'POST')
+        return route.fallback()
+      saves.push(route.request().postDataJSON())
+      await route.fulfill({ contentType: 'application/json', body: 'null' })
+    })
+
+    await page.goto('/presenter/1')
+    // The editor does not pick up a note that loads after it opens
+    await expect(page.locator('.grid-section.note')).toContainText('Speaker notes for Page 1')
+
+    await page.getByTitle('Edit Notes').click()
+    const editor = page.locator('.grid-section.note textarea')
+    await expect(editor).toBeFocused()
+
+    // Records whether the browser's default action was stopped
+    await page.evaluate(() => {
+      const prevented: boolean[] = []
+      Object.assign(window, { prevented })
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 's')
+          prevented.push(e.defaultPrevented)
+      })
+    })
+    const prevented = () => page.evaluate(() => (window as any).prevented)
+
+    await page.keyboard.press('Control+s')
+    await expect.poll(prevented).toEqual([true])
+    await expect.poll(() => saves).toEqual([
+      { note: 'Speaker notes for Page 1' },
+    ])
+
+    await page.keyboard.press('Meta+s')
+    await expect.poll(prevented).toEqual([true, true])
+    await expect.poll(() => saves.length).toBe(2)
+
+    await page.keyboard.press('End')
+    await page.keyboard.press('s')
+    await expect(editor).toHaveValue('Speaker notes for Page 1s')
+    await expect.poll(prevented).toEqual([true, true, false])
+    // Shorter than the half second of the automatic save
+    await page.waitForTimeout(100)
+    expect(saves.length).toBe(2)
+  })
 })

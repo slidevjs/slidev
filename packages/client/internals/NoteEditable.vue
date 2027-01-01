@@ -100,7 +100,7 @@ function calculateEditorHeight() {
 
 function onKeyDown(e: KeyboardEvent) {
   // Override save shortcut on editing mode
-  if (editing.value && e.metaKey && e.key === 's') {
+  if (editing.value && (e.ctrlKey || e.metaKey) && e.key === 's') {
     e.preventDefault()
     update({ note: note.value }, props.no)
   }
