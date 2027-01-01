@@ -45,6 +45,32 @@ test.describe('Presenter mode and live sync', () => {
     await expect.poll(() => page.evaluate(() => localStorage.getItem('slidev-presenter-layout'))).toBe('1')
   })
 
+  for (const pending of [false, true]) {
+    test(`stops ${pending ? 'pending' : 'active'} screen capture when returning to slides`, async ({ page }) => {
+      await page.goto('/presenter/1')
+      await page.getByRole('button', { name: 'Screen Mirror', exact: true }).click()
+      const capture = await page.evaluateHandle(() => {
+        const stream = document.createElement('canvas').captureStream()
+        const { promise, resolve } = Promise.withResolvers<MediaStream>()
+        navigator.mediaDevices.getDisplayMedia = () => promise
+        return {
+          track: stream.getVideoTracks()[0],
+          grant: () => resolve(stream),
+        }
+      })
+      await page.getByRole('button', { name: 'Start Screen Mirroring' }).click()
+      if (!pending) {
+        await capture.evaluate(c => c.grant())
+        await expect(page.locator('.grid-section.main video')).toBeVisible()
+      }
+      await page.getByRole('button', { name: 'Slides', exact: true }).click()
+      await expect(page.locator('.grid-section.main video')).toHaveCount(0)
+      if (pending)
+        await capture.evaluate(c => c.grant())
+      await expect.poll(() => capture.evaluate(c => c.track.readyState)).toBe('ended')
+    })
+  }
+
   test('syncs navigation from Presenter to Play viewer and Notes viewer', async ({ context }) => {
     const playPage = await context.newPage()
     const presenterPage = await context.newPage()
