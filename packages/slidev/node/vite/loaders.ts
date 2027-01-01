@@ -178,7 +178,8 @@ export function createSlidesLoader(
             Object.assign(slide.frontmatter, body.frontmatter)
           }
 
-          parser.prettifySlide(slide.source)
+          // `content` may hold the output of `transformSlide`, which must not end up in the file
+          slide.source.raw = parser.prettifySlide({ ...slide.source, content: slide.source.contentRaw }).raw
           const fileContent = await parser.save(data.markdownFiles[slide.source.filepath])
           if (body.skipHmr) {
             skipHmr = {
