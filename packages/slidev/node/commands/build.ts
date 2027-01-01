@@ -2,13 +2,11 @@ import type { BuildArgs, ResolvedSlidevOptions } from '@slidev/types'
 import type { InlineConfig, ResolvedConfig } from 'vite'
 import { existsSync } from 'node:fs'
 import fs from 'node:fs/promises'
-import http from 'node:http'
 import { toArray } from '@antfu/utils'
-import connect from 'connect'
 import { join, resolve } from 'pathe'
-import sirv from 'sirv'
 import { build as viteBuild } from 'vite'
 import { ensureOptionalDependency } from '../resolver'
+import { createPreviewServer } from './preview'
 import { resolveViteConfigs } from './shared'
 
 export async function buildPresentation(
@@ -103,55 +101,50 @@ export async function build(
         'Auto-generating "ogImage"',
         { cwd: options.userProjectRoot ?? options.userRoot },
       )
-      const port = 12445
-      const app = connect()
-      const server = http.createServer(app)
-      app.use(
-        config.base,
-        sirv(outDir, {
-          etag: true,
-          single: true,
-          dev: true,
-        }),
-      )
-      server.listen(port)
-
+      const server = await createPreviewServer({
+        outDir,
+        base: config.base,
+        port: 0,
+      })
       const tempDir = resolve(outDir, 'temp')
       await fs.mkdir(tempDir, { recursive: true })
 
-      await exportSlides({
-        port,
-        base: config.base,
-        slides: options.data.slides,
-        total: options.data.slides.length,
-        format: 'png',
-        output: tempDir,
-        range: '1',
-        width: options.data.config.canvasWidth,
-        height: Math.round(options.data.config.canvasWidth / options.data.config.aspectRatio),
-        // This renders slides by URL, so memory routing falls back to history.
-        routerMode: options.data.config.routerMode === 'memory'
-          ? 'history'
-          : options.data.config.routerMode,
-        waitUntil: 'networkidle',
-        timeout: args.timeout || 30000,
-        perSlide: true,
-        omitBackground: false,
-        dark: resolveExportDarkMode(args.dark, options.data.config.colorSchema),
-        userRoot: options.userRoot,
-        userWorkspaceRoot: options.userWorkspaceRoot,
-      })
+      try {
+        await exportSlides({
+          port: server.port,
+          base: server.base,
+          slides: options.data.slides,
+          total: options.data.slides.length,
+          format: 'png',
+          output: tempDir,
+          range: '1',
+          width: options.data.config.canvasWidth,
+          height: Math.round(options.data.config.canvasWidth / options.data.config.aspectRatio),
+          // This renders slides by URL, so memory routing falls back to history.
+          routerMode: options.data.config.routerMode === 'memory'
+            ? 'history'
+            : options.data.config.routerMode,
+          waitUntil: 'networkidle',
+          timeout: args.timeout || 30000,
+          perSlide: true,
+          omitBackground: false,
+          dark: resolveExportDarkMode(args.dark, options.data.config.colorSchema),
+          userRoot: options.userRoot,
+          userWorkspaceRoot: options.userWorkspaceRoot,
+        })
 
-      const tempFiles = await fs.readdir(tempDir)
-      const pngFile = tempFiles.find(file => file.endsWith('.png'))
-      if (pngFile) {
-        const generatedPath = resolve(tempDir, pngFile)
-        await fs.copyFile(generatedPath, projectOgImagePath)
-        await fs.copyFile(generatedPath, outputOgImagePath)
+        const tempFiles = await fs.readdir(tempDir)
+        const pngFile = tempFiles.find(file => file.endsWith('.png'))
+        if (pngFile) {
+          const generatedPath = resolve(tempDir, pngFile)
+          await fs.copyFile(generatedPath, projectOgImagePath)
+          await fs.copyFile(generatedPath, outputOgImagePath)
+        }
       }
-
-      await fs.rm(tempDir, { recursive: true, force: true })
-      server.close()
+      finally {
+        await fs.rm(tempDir, { recursive: true, force: true })
+        await server.close()
+      }
     }
     else {
       throw new Error(`[Slidev] ogImage: ${filename} not found`)
@@ -172,26 +165,23 @@ export async function build(
       { cwd: options.userProjectRoot ?? options.userRoot },
     )
 
-    const port = 12445
-    const app = connect()
-    const server = http.createServer(app)
-    app.use(
-      config.base,
-      sirv(outDir, {
-        etag: true,
-        single: true,
-        dev: true,
-      }),
-    )
-    server.listen(port)
-    const filename = options.data.config.exportFilename || 'slidev-exported'
-    await exportSlides({
-      port,
+    const server = await createPreviewServer({
+      outDir,
       base: config.base,
-      ...getExportOptions(options.data.config.export.format === 'html' && !args.format
-        ? { ...args, format: 'pdf' }
-        : args, options, join(outDir, `${filename}.pdf`)),
+      port: 0,
     })
-    server.close()
+    const filename = options.data.config.exportFilename || 'slidev-exported'
+    try {
+      await exportSlides({
+        port: server.port,
+        base: server.base,
+        ...getExportOptions(options.data.config.export.format === 'html' && !args.format
+          ? { ...args, format: 'pdf' }
+          : args, options, join(outDir, `${filename}.pdf`)),
+      })
+    }
+    finally {
+      await server.close()
+    }
   }
 }
