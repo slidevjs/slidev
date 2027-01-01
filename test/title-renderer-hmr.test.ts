@@ -201,6 +201,46 @@ describe('title-renderer and served HTML HMR (#2784, #2957)', () => {
     expect(capture.slideUpdates).toBeGreaterThan(updates)
   }, 20_000)
 
+  it.each<[string, SlidePatch, string]>([
+    [
+      'note',
+      { note: 'New note' },
+      '_scale: 2\n---\n\n# Second\n\nMore\n\n<!--\nNew note\n-->\n',
+    ],
+    [
+      'frontmatter',
+      {
+        frontmatter: { layout: 'center' },
+      },
+      '_scale: 2\nlayout: center\n---\n\n# Second\n\nMore\n',
+    ],
+  ])('keeps the Markdown before transformSlide when saving the %s', async (_, patch, expected) => {
+    parser.injectPreparserExtensionLoader(async () => [
+      {
+        transformSlide: async (content, frontmatter) => '_scale' in frontmatter
+          ? `<Transform :scale="${frontmatter._scale}">\n\n${content}\n\n</Transform>`
+          : undefined,
+      },
+    ])
+    cleanups.push(async () => parser.injectPreparserExtensionLoader(async () => []))
+    const { base, save, slide, capture } = await serveDeck()
+    const deck = ENTRY_MD.replace('\n# Second', '_scale: 2\n---\n\n# Second')
+    await save(deck)
+    await waitFor(() => capture.completed > 0)
+    const rendered = (await slide(2)).content
+    expect(rendered).toContain('<Transform')
+
+    // Wait past Chokidar's 50ms per-file change throttle.
+    await new Promise(resolve => setTimeout(resolve, 100))
+    const response = await fetch(`${base}/__slidev/slides/2.json`, {
+      method: 'POST',
+      body: JSON.stringify(patch),
+    })
+    expect(response.status).toBe(200)
+    expect((await response.json()).content).toBe(rendered)
+    expect(await readFile(entry, 'utf8')).toBe(deck.replace('_scale: 2\n---\n\n# Second\n\nMore\n', expected))
+  }, 20_000)
+
   it('serves the new HTML title as soon as slide JSON reflects the edit', async () => {
     const { save, slide, html } = await serveDeck()
     expect((await slide()).title).toBe('Initial')
