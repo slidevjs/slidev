@@ -12,6 +12,10 @@
  * - 1h10m30s
  * - 1h4s
  * - 1:1:1
+ * - 45seconds
+ * - 30 min
+ * - 30 minutes
+ * - 1 hour 30 minutes
  */
 const RE_ALPHA = /[a-z]/i
 
@@ -67,9 +71,13 @@ export function parseTimeString(timestamp: string | number): {
       s: 1,
       sec: 1,
       secs: 1,
+      second: 1,
+      seconds: 1,
       m: 60,
       min: 60,
       mins: 60,
+      minute: 60,
+      minutes: 60,
       h: 3600,
       hr: 3600,
       hrs: 3600,
@@ -84,7 +92,7 @@ export function parseTimeString(timestamp: string | number): {
       year: 31556952,
       years: 31556952,
     }
-    const regex = /([\d.]+)([a-z]+)/gi
+    const regex = /([\d.]+) *([a-z]+)/gi
     const matches = timestamp.matchAll(regex)
     if (matches) {
       for (const match of matches) {
