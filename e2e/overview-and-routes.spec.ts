@@ -27,6 +27,56 @@ test.describe('Overview and secondary routes', () => {
     await expect(closeButton).toBeHidden()
   })
 
+  test('renders QuickOverview slides only when they get close to the visible area', async ({ page }) => {
+    await page.goto('/1')
+    await waitForSlideReady(page)
+    await page.keyboard.press('o')
+
+    const overview = page.locator('.quick-overview-container')
+    const lastCard = overview.locator('.grid > div').last()
+    await expect(overview.locator('.slidev-page-1')).toBeVisible()
+    await expect(lastCard).toBeAttached()
+    await expect(lastCard.locator('.slidev-page')).toHaveCount(0)
+
+    const height = await overview.evaluate(el => el.scrollHeight)
+    await lastCard.scrollIntoViewIfNeeded()
+    await expect(lastCard.locator('.slidev-page')).toBeVisible()
+    expect(await overview.evaluate(el => el.scrollHeight)).toBe(height)
+
+    // Slides stay rendered after scrolling away
+    await overview.evaluate((el) => {
+      el.scrollTop = 0
+    })
+    await expect(lastCard).not.toBeInViewport()
+    await expect(lastCard.locator('.slidev-page')).toHaveCount(1)
+  })
+
+  test('does not re-render the whole /overview page for each slide that finishes loading', async ({ page }) => {
+    // Vue reports component updates to the devtools hook in dev mode. Slot content is reported
+    // for its owner as well, so count the trees that the page component has rendered.
+    await page.addInitScript(() => {
+      const trees = new Set<unknown>()
+      Object.assign(window, {
+        __overviewTrees: trees,
+        __VUE_DEVTOOLS_GLOBAL_HOOK__: {
+          emit(event: string, _app: unknown, _uid: number, _parentUid: number, instance?: { type: { __file?: string }, subTree: unknown }) {
+            if (event === 'component:updated' && instance?.type.__file?.endsWith('/pages/overview.vue'))
+              trees.add(instance.subTree)
+          },
+        },
+      })
+    })
+    await page.goto('/overview')
+
+    const blocks = page.locator('.overview-slide-block')
+    await expect(blocks.first()).toBeVisible()
+    await expect(page.locator('[data-slidev-clicks-total]')).toHaveCount(await blocks.count())
+
+    const renders = await page.evaluate(() => (window as any).__overviewTrees.size as number)
+    expect(renders).toBeGreaterThan(0)
+    expect(renders).toBeLessThan(5)
+  })
+
   test('renders dedicated /overview page with slides and notes', async ({ page }) => {
     await page.goto('/overview')
 
@@ -34,6 +84,27 @@ test.describe('Overview and secondary routes', () => {
     expect(await page.locator('.overview-slide-block').count()).toBeGreaterThanOrEqual(20)
     await expect(page.locator('.slidev-page-1')).toBeVisible()
     await expect(page.getByText('Speaker notes for Page 1')).toBeVisible()
+  })
+
+  test('plays clicks and opens slides from the cards on /overview', async ({ page, context }) => {
+    await page.goto('/overview')
+
+    const card = page.locator('#slide-15 .overview-slide-card')
+    const clickText = card.getByText('from-frontmatter')
+    await expect(clickText).not.toHaveClass(/slidev-vclick-hidden/)
+
+    // The clicks of this slide come from `v-click`, they are only known once it is mounted
+    const slider = card.getByTitle('Clicks in this slide: 2')
+    await slider.getByText('0', { exact: true }).click()
+    await expect(clickText).toHaveClass(/slidev-vclick-hidden/)
+    await expect(slider).toContainText('0/1')
+    await slider.getByText('1', { exact: true }).last().click()
+    await expect(clickText).not.toHaveClass(/slidev-vclick-hidden/)
+    await expect(page.locator('#slide-1').getByTitle(/^Clicks in this slide/)).toHaveCount(0)
+
+    const newTab = context.waitForEvent('page')
+    await card.locator('> .bg-main').dblclick()
+    await expect(await newTab).toHaveURL('/15')
   })
 
   test('preserves and restores /overview scroll position via URL hash', async ({ page }) => {
