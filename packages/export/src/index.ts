@@ -7,6 +7,7 @@ import { outlinePdfFactory } from '@lillallol/outline-pdf'
 import { getExportClickSteps, mergeSlideExport, parseRangeString, resolveSlideExport } from '@slidev/parser/core'
 import { blue, cyan, dim, green, yellow } from 'ansis'
 import { Presets, SingleBar } from 'cli-progress'
+import MarkdownExit from 'markdown-exit'
 import { resolve } from 'mlly'
 import path, { dirname, relative } from 'pathe'
 import * as pdfLib from 'pdf-lib'
@@ -118,10 +119,25 @@ function addToTree(tree: TocItem[], info: SlideInfo, slideIndexes: Record<number
   }
 }
 
+const titleMd = MarkdownExit({ html: true })
+
+/** PDF and PPTX metadata is plain text, so drop the Markdown syntax of a slide title. */
+function toPlainTitle(title: unknown) {
+  return titleMd.parseInline(String(title ?? ''), {})
+    .flatMap(token => token.children ?? [])
+    .map(({ type, content }) => type === 'text' || type === 'code_inline'
+      ? content
+      : type === 'softbreak' || type === 'hardbreak' || /^<br\b/i.test(content)
+        ? ' '
+        : '')
+    .join('')
+    .trim()
+}
+
 function makeOutline(tree: TocItem[]): string {
   return tree.map(({ title, path, level, children }) => {
     // outline-pdf expects exactly one line per bookmark, even for YAML block titles.
-    const label = String(title ?? '').replace(/[\r\n\u2028\u2029]+/g, ' ').trim()
+    const label = toPlainTitle(title).replace(/[\r\n\u2028\u2029]+/g, ' ').trim()
     const rootOutline = label
       ? `${path}|${'-'.repeat(level - 1)}|${label}`
       : null
@@ -692,7 +708,7 @@ export async function exportSlides({
     pptx.author = titleSlide?.frontmatter?.author
     pptx.company = 'Created using Slidev'
     if (titleSlide?.title)
-      pptx.title = titleSlide?.title
+      pptx.title = toPlainTitle(titleSlide.title)
     if (titleSlide?.frontmatter?.info)
       pptx.subject = titleSlide?.frontmatter?.info
 
@@ -746,7 +762,7 @@ export async function exportSlides({
   function addPdfMetadata(pdf: PDFDocument): void {
     const titleSlide = slides[0]
     if (titleSlide?.title)
-      pdf.setTitle(titleSlide.title)
+      pdf.setTitle(toPlainTitle(titleSlide.title))
     if (titleSlide?.frontmatter?.info)
       pdf.setSubject(titleSlide.frontmatter.info)
     if (titleSlide?.frontmatter?.author)

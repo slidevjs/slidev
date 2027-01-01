@@ -222,6 +222,26 @@ describe('exportSlides with export frontmatter option', () => {
     expect(state.outlineReceived).toBe('1||Intro\n3||Click Steps\n4||Final Only')
   })
 
+  it('writes slide titles without Markdown syntax to the PDF title and bookmarks', async () => {
+    const output = join(await makeTempDir(), 'markup.pdf')
+    const slides = makeSlides()
+    slides[0].title = 'Welcome to **Slidev**'
+    slides[2].title = 'Using `v-click` and [Vue](https://vuejs.org)'
+    state.printContainerIds = ['1', '3', '4']
+
+    await exportSlides({
+      output,
+      format: 'pdf',
+      slides,
+      total: slides.length,
+      withToc: true,
+      waitUntil: undefined,
+    })
+
+    expect(state.outlineReceived).toBe('1||Welcome to Slidev\n2||Using v-click and Vue\n3||Final Only')
+    expect((await PDFDocument.load(await fs.readFile(output))).getTitle()).toBe('Welcome to Slidev')
+  })
+
   it('keeps multiline slide titles on one PDF outline line', async () => {
     const dir = await makeTempDir()
     const slides = makeSlides()
