@@ -48,6 +48,7 @@
     "@slidev/types": "workspace:*",
     "ansis": "catalog:prod",
     "cli-progress": "catalog:prod",
+    "markdown-exit": "catalog:prod",
     "mlly": "catalog:prod",
     "pathe": "catalog:prod",
     "pdf-lib": "catalog:prod",

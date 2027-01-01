@@ -1507,6 +1507,9 @@ importers:
       cli-progress:
         specifier: catalog:prod
         version: 3.12.0
+      markdown-exit:
+        specifier: ^2.1.3
+        version: 2.1.3
       mlly:
         specifier: catalog:prod
         version: 1.8.2
