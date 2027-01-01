@@ -76,6 +76,55 @@ test.describe('Navigation, shortcuts, and theme', () => {
     await expect(input).toBeDisabled()
   })
 
+  test('wraps Goto dialog highlight and Enter target on ArrowUp from the first match', async ({ page }) => {
+    await page.keyboard.press('g')
+    const input = page.locator('#slidev-goto-input')
+    await expect(input).toBeEnabled()
+    await expect(input).toBeFocused()
+
+    // Pressing ArrowUp/ArrowDown with no matches should not leave selection out of sync
+    await input.fill('NoMatchingSlideTitle')
+    const autocomplete = page.locator('#slidev-goto-dialog .autocomplete-list li')
+    await expect(autocomplete).toHaveCount(0)
+    await input.press('ArrowUp')
+    await input.press('ArrowDown')
+
+    // Search for a query matching multiple slides
+    await input.fill('Page')
+    const count = await autocomplete.count()
+    expect(count).toBeGreaterThanOrEqual(3)
+    await expect(autocomplete.first()).toHaveClass(/\bbg-active\b/)
+
+    // A single ArrowUp from the first match wraps straight to the last match
+    await input.press('ArrowUp')
+    await expect(autocomplete.last()).toHaveClass(/\bbg-active\b/)
+    await expect(autocomplete.first()).not.toHaveClass(/\bbg-active\b/)
+
+    // A second ArrowUp selects the second-to-last match
+    await input.press('ArrowUp')
+    await expect(autocomplete.nth(count - 2)).toHaveClass(/\bbg-active\b/)
+
+    // ArrowDown returns to the last match, and another ArrowDown wraps back to the first match
+    await input.press('ArrowDown')
+    await expect(autocomplete.last()).toHaveClass(/\bbg-active\b/)
+    await input.press('ArrowDown')
+    await expect(autocomplete.first()).toHaveClass(/\bbg-active\b/)
+
+    // Single ArrowUp + Enter navigates to the visibly highlighted last match
+    await input.fill('Sub page')
+    await expect(autocomplete).toHaveCount(2)
+    await expect(autocomplete.first()).toHaveClass(/\bbg-active\b/)
+    await expect(autocomplete.first()).toContainText('Sub page 1')
+    await expect(autocomplete.last()).toContainText('Sub page 2')
+
+    await input.press('ArrowUp')
+    await expect(autocomplete.last()).toHaveClass(/\bbg-active\b/)
+    await input.press('Enter')
+
+    await expect(page).toHaveURL('/4')
+    await expect(input).toBeDisabled()
+  })
+
   test('toggles dark mode via shortcut and button and persists across reload', async ({ page }) => {
     const html = page.locator('html')
     const initialIsDark = await html.evaluate(el => el.classList.contains('dark'))

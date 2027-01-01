@@ -3,6 +3,7 @@ import type Fuse from 'fuse.js'
 import { computed, ref, shallowRef, watch } from 'vue'
 import TitleRenderer from '#slidev/title-renderer'
 import { useNav } from '../composables/useNav'
+import { moveGotoIndex } from '../logic/goto'
 import { activeElement, showGotoDialog } from '../state'
 
 const container = ref<HTMLDivElement>()
@@ -73,17 +74,17 @@ function close() {
 
 function focusDown(event: Event) {
   event.preventDefault()
-  selectedIndex.value++
-  if (selectedIndex.value >= result.value.length)
-    selectedIndex.value = 0
+  if (!result.value.length)
+    return
+  selectedIndex.value = moveGotoIndex(selectedIndex.value, 1, result.value.length)
   scroll()
 }
 
 function focusUp(event: Event) {
   event.preventDefault()
-  selectedIndex.value--
-  if (selectedIndex.value <= -2)
-    selectedIndex.value = result.value.length - 1
+  if (!result.value.length)
+    return
+  selectedIndex.value = moveGotoIndex(selectedIndex.value, -1, result.value.length)
   scroll()
 }
 
@@ -115,6 +116,11 @@ function select(no: number) {
   go(no)
   close()
 }
+
+watch(result, (matches) => {
+  if (selectedIndex.value >= matches.length)
+    selectedIndex.value = 0
+})
 
 watch(showGotoDialog, async (show) => {
   if (show) {
