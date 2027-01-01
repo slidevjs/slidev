@@ -16,6 +16,25 @@ describe('parseTimeString', () => {
     expect(parseTimeString('0.5years')).toEqual({ seconds: 15778476, relative: false })
   })
 
+  it('should accept full words for minutes and seconds', () => {
+    expect(parseTimeString('30minute')).toEqual({ seconds: 1800, relative: false })
+    expect(parseTimeString('30minutes')).toEqual({ seconds: 1800, relative: false })
+    expect(parseTimeString('45second')).toEqual({ seconds: 45, relative: false })
+    expect(parseTimeString('45seconds')).toEqual({ seconds: 45, relative: false })
+  })
+
+  it('should accept spaces between a number and its unit', () => {
+    expect(parseTimeString('30 min')).toEqual({ seconds: 1800, relative: false })
+    expect(parseTimeString('30  min')).toEqual({ seconds: 1800, relative: false })
+    expect(parseTimeString('30 minutes')).toEqual({ seconds: 1800, relative: false })
+    expect(parseTimeString('1 hour')).toEqual({ seconds: 3600, relative: false })
+  })
+
+  it('should combine spaced parts and keep them relative', () => {
+    expect(parseTimeString('1 hour 30 minutes')).toEqual({ seconds: 5400, relative: false })
+    expect(parseTimeString('+3 minutes')).toEqual({ seconds: 180, relative: true })
+  })
+
   it('should throw an error for invalid timestamp', () => {
     expect(() => parseTimeString('10x')).toThrow('Invalid timestamp unit: x')
     expect(() => parseTimeString('10h:10m:10s')).toThrow('Invalid timestamp format')
