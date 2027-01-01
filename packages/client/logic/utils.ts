@@ -39,3 +39,21 @@ export function updateCodeHighlightRange(
 export function isPresentShortcut(e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey'>) {
   return (e.key === 'Enter' && e.metaKey) || (e.key === 'F5' && e.ctrlKey)
 }
+
+const RE_CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
+
+/**
+ * Chinese, Japanese and Korean are counted by character, other languages by word.
+ */
+export function wordCount(str: string) {
+  let count = 0
+  // A hyphenated word is one word
+  for (const { segment, isWordLike } of new Intl.Segmenter(undefined, { granularity: 'word' }).segment(str.replaceAll('-', ''))) {
+    if (isWordLike) {
+      count += RE_CJK.test(segment)
+        ? [...segment].length
+        : 1
+    }
+  }
+  return count
+}
