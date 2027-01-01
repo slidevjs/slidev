@@ -78,11 +78,12 @@ export function useDragElementsUpdater(no: number) {
   let newPatch: SlidePatch | null = null
   async function save() {
     if (newPatch) {
+      const patch = newPatch
+      newPatch = null
       await update({
-        ...newPatch,
+        ...patch,
         skipHmr: true,
       })
-      newPatch = null
     }
   }
   const debouncedSave = debounce(500, save)
