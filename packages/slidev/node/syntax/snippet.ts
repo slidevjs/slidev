@@ -109,7 +109,7 @@ function findRegion(lines: Array<string>, regionName: string) {
 }
 
 // eslint-disable-next-line regexp/no-super-linear-backtracking
-export const RE_SNIPPET_IMPORT = /^<<<[ \t]*(\S.*?)(#[\w-]+)?[ \t]*(?:[ \t](\S+?))?[ \t]*(\{.*)?$/
+export const RE_SNIPPET_IMPORT = /^<<<[ \t]*(\S.*?)(#[\p{L}\p{M}\p{N}_-]+)?[ \t]*(?:[ \t](\S+?))?[ \t]*(\{.*)?$/u
 
 export function resolveSnippetImport(lineText: string, userRoot: string, slide: SlideInfo, allowedRoots: string[] = [userRoot]) {
   const match = lineText.trimStart().match(RE_SNIPPET_IMPORT)

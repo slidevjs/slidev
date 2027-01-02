@@ -186,3 +186,39 @@ it.each([
     fs.rmSync(root, { recursive: true, force: true })
   }
 })
+
+it.each([
+  'mul_region-1',
+  '곱셈',
+  '掛け算',
+  'умножение',
+  'गुणा',
+  'área'.normalize('NFD'),
+])('imports a region named %s', (name) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'slidev-snippet-'))
+  fs.writeFileSync(path.join(root, 'demo.ts'), [
+    'const outside = 1',
+    `// #region ${name}`,
+    'const inside = 2',
+    `// #endregion ${name}`,
+  ].join('\n'))
+
+  try {
+    const slide = {
+      source: {
+        filepath: path.join(root, 'slides.md'),
+      },
+    } as any
+    const snippet = resolveSnippetImport(`<<< @/demo.ts#${name} js {1}`, root, slide)
+
+    expect(snippet).toMatchObject({
+      content: 'const inside = 2',
+      filepath: '@/demo.ts',
+      lang: 'js',
+      meta: '{1}',
+    })
+  }
+  finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})
