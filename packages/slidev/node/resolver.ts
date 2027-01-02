@@ -557,7 +557,7 @@ export function createResolver(type: 'theme' | 'addon', officials: Record<string
       return ['', null]
 
     // local path
-    if (name[0] === '/') {
+    if (isAbsolute(name)) {
       return [
         name,
         canonicalPath(name),
