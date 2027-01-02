@@ -13,7 +13,8 @@ sharedMd.use(markdownItLink)
 export function getSlideTitle(data: SlidevData) {
   const tokens = sharedMd.parseInline(data.config.title, {})
   const title = stringifyMarkdownTokens(tokens)
-  const slideTitle = data.config.titleTemplate.replace('%s', title)
+  // A replacer function keeps patterns like $$ and $& in the title as they are
+  const slideTitle = data.config.titleTemplate.replace('%s', () => title)
   return slideTitle === 'Slidev - Slidev'
     ? 'Slidev'
     : slideTitle
