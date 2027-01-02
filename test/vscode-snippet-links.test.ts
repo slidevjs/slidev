@@ -79,6 +79,7 @@ describe('snippet document links in VS Code', () => {
       '````',
       'Plain text with <<< ./inline.ts',
       '<<<',
+      '<<< ./c.ts#곱셈 ts',
     ].join('\n')
 
     expect(findSnippetImports(content)).toEqual([
@@ -105,6 +106,12 @@ describe('snippet document links in VS Code', () => {
         column: 4,
         length: 18,
         filepath: './after-comment.ts',
+      },
+      {
+        line: 21,
+        column: 4,
+        length: 9,
+        filepath: './c.ts',
       },
     ])
   })

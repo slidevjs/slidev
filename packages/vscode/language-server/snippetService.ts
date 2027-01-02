@@ -11,7 +11,7 @@ const RE_FENCE_OPEN = /^[ \t]*(`{3,}|~{3,})/
 const RE_WINDOWS_DRIVE = /^[A-Z]:[\\/]/i
 // Kept in sync with packages/slidev/node/syntax/snippet.ts
 // eslint-disable-next-line regexp/no-super-linear-backtracking
-const RE_SNIPPET_IMPORT = /^<<<[ \t]*(\S.*?)(#[\w-]+)?[ \t]*(?:[ \t](\S+?))?[ \t]*(\{.*)?$/
+const RE_SNIPPET_IMPORT = /^<<<[ \t]*(\S.*?)(#[\p{L}\p{M}\p{N}_-]+)?[ \t]*(?:[ \t](\S+?))?[ \t]*(\{.*)?$/u
 
 function advanceHtmlCommentState(line: string, inComment: boolean) {
   let cursor = 0
