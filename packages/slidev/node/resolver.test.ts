@@ -161,6 +161,19 @@ describe('createResolver', () => {
     expect(res).toEqual(['', null])
   })
 
+  it.each([
+    ['/themes/my-theme', '/themes/my-theme'],
+    ['C:\\themes\\my-theme', 'C:/themes/my-theme'],
+    ['C:/themes/my-theme', 'C:/themes/my-theme'],
+    ['\\\\server\\themes\\my-theme', '//server/themes/my-theme'],
+  ])('resolves the absolute path %s to a local theme', async (name, root) => {
+    const resolver = createResolver('theme', {})
+
+    const res = await resolver(name, '/user/project/slides.md')
+
+    expect(res).toEqual([name, root])
+  })
+
   it('rejects names with shell metacharacters', async () => {
     const resolver = createResolver('theme', {})
 
