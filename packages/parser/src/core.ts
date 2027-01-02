@@ -204,11 +204,14 @@ export function prettifySlide(data: SourceSlideInfo) {
   data.content = trimed
     ? `\n${data.content.trim()}\n`
     : ''
-  // A document with only comments has no contents, `nullStr` avoids printing `null` for it
   const doc = data.frontmatterDoc
-  const frontmatter = doc?.toString(doc.contents
-    ? {}
-    : { nullStr: '' }).trim()
+  // Invalid YAML cannot be stringified, keep it as written.
+  // A document with only comments has no contents, `nullStr` avoids printing `null` for it
+  const frontmatter = (doc?.errors.length
+    ? data.frontmatterRaw
+    : doc?.toString(doc.contents
+        ? {}
+        : { nullStr: '' }))?.trim()
   data.raw = frontmatter
     ? data.frontmatterStyle === 'yaml'
       ? `\`\`\`yaml\n${frontmatter}\n\`\`\`\n${data.content}`
@@ -229,6 +232,8 @@ export function prettify(data: SlidevMarkdown) {
  */
 export function updateFrontmatterPatch(source: SourceSlideInfo, frontmatter: Record<string, any>) {
   let doc = source.frontmatterDoc
+  if (doc?.errors.length)
+    throw new Error(`Invalid YAML frontmatter: ${doc.errors.map(e => e.message).join('; ')}`)
   if (!doc) {
     source.frontmatterStyle = 'frontmatter'
     source.frontmatterDoc = doc = new YAML.Document({})

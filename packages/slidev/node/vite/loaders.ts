@@ -174,8 +174,14 @@ export function createSlidesLoader(
           if (body.note != null)
             slide.note = slide.source.note = body.note
           if (body.frontmatter) {
-            updateFrontmatterPatch(slide.source, body.frontmatter)
-            Object.assign(slide.frontmatter, body.frontmatter)
+            const errors = slide.source.frontmatterDoc?.errors
+            if (errors?.length) {
+              console.error('ERROR when saving frontmatter', errors)
+            }
+            else {
+              updateFrontmatterPatch(slide.source, body.frontmatter)
+              Object.assign(slide.frontmatter, body.frontmatter)
+            }
           }
 
           parser.prettifySlide(slide.source)
