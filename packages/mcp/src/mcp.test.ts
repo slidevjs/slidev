@@ -174,6 +174,22 @@ describe('mcp slide operations', () => {
       .toThrow(/Invalid YAML/)
   })
 
+  it('patches the note but not the frontmatter of a slide with invalid YAML', async () => {
+    const { entry, loadData } = await createDeck()
+    const deck = '# Cover\n\n---\ntitle: Maps: a short history\n---\n\n# Maps\n'
+    await writeFile(entry, deck)
+
+    await expect(applySlidePatch(await loadData(), 2, {
+      frontmatter: { layout: 'center' },
+    }))
+      .rejects
+      .toThrow(/Invalid YAML/)
+    expect(await readFile(entry, 'utf-8')).toBe(deck)
+
+    await applySlidePatch(await loadData(), 2, { note: 'New note' })
+    expect(await readFile(entry, 'utf-8')).toBe(`${deck}\n<!--\nNew note\n-->\n`)
+  })
+
   it('rejects out-of-range slide numbers', async () => {
     const { loadData } = await createDeck()
     await expect(applySlidePatch(await loadData(), 99, { content: 'x' }))

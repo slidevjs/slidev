@@ -603,6 +603,14 @@ src: ./pages/three.md
   })
 
   it.each([
+    ['a colon in a title', '---\nlayout: center\ntitle: Maps: a short history\n---\n\n# Slide 1\n'],
+    ['text after a quoted title', '# Slide 1\n\n---\ntitle: "Maps" and more\n---\n\n# Slide 2\n'],
+    ['a yaml code block', '```yaml\ntitle: Maps: a short history\n```\n\n# Slide 1\n'],
+  ])('keeps invalid YAML as written when prettifying (%s)', async (_, markdown) => {
+    expect(stringify(prettify(await parse(markdown, 'slides.md')))).toBe(markdown)
+  })
+
+  it.each([
     ['frontmatter', '# Slide 1\n\n---\n# layout: center\n\n# class: text-center\n---\n\n# Slide 2\n'],
     ['headmatter', '---\n# theme: seriph\n---\n\n# Slide 1\n'],
     ['a yaml code block', '```yaml\n# layout: center\n```\n\n# Slide 1\n'],

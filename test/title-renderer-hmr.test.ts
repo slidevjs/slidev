@@ -211,6 +211,29 @@ describe('title-renderer and served HTML HMR (#2784, #2957)', () => {
     expect(await html()).toContain('<title>Changed - Slidev</title>')
   }, 20_000)
 
+  it('saves notes of a slide with invalid YAML frontmatter', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    cleanups.push(async () => consoleError.mockRestore())
+    const { base, save, capture } = await serveDeck()
+    const deck = ENTRY_MD.replace('\n# Second', 'title: Maps: a short history\n---\n\n# Second')
+    await save(deck)
+    await waitFor(() => capture.completed > 0)
+
+    // Wait past Chokidar's 50ms per-file change throttle.
+    await new Promise(resolve => setTimeout(resolve, 100))
+    const response = await fetch(`${base}/__slidev/slides/2.json`, {
+      method: 'POST',
+      body: JSON.stringify({
+        note: 'New note',
+        frontmatter: { layout: 'center' },
+      }),
+    })
+
+    expect(response.status).toBe(200)
+    expect(await readFile(entry, 'utf8')).toBe(`${deck}\n<!--\nNew note\n-->\n`)
+    expect(consoleError).toHaveBeenCalledWith('ERROR when saving frontmatter', expect.any(Array))
+  }, 20_000)
+
   it('matches cold-start BlueSky scripts at full reload when adding and removing the component', async () => {
     const { save, html, capture } = await serveDeck()
     const scripts = (source: string) => (source.match(/<script\b[^>]*>/g) ?? [])
