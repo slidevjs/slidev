@@ -57,6 +57,21 @@ const result = computed(() => {
 })
 const valid = computed(() => !!result.value.length)
 
+function onKeydown(event: KeyboardEvent) {
+  // While an IME composes text, these keys confirm, cancel, or pick a candidate.
+  // Safari sends the confirming Enter after `compositionend`, with the key code 229.
+  if (event.isComposing || event.keyCode === 229)
+    return
+  if (event.key === 'Enter')
+    goTo()
+  else if (event.key === 'Escape')
+    close()
+  else if (event.key === 'ArrowDown')
+    focusDown(event)
+  else if (event.key === 'ArrowUp')
+    focusUp(event)
+}
+
 function goTo() {
   if (valid.value) {
     const item = result.value.at(selectedIndex.value || 0)
@@ -157,10 +172,7 @@ watch(activeElement, () => {
         class="w-full outline-none bg-transparent"
         placeholder="Goto..."
         :class="{ 'text-red-400': !valid && text }"
-        @keydown.enter="goTo"
-        @keydown.escape="close"
-        @keydown.down="focusDown"
-        @keydown.up="focusUp"
+        @keydown="onKeydown"
         @input="updateText"
       >
     </div>
