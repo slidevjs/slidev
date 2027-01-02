@@ -98,6 +98,32 @@ test.describe('Navigation, shortcuts, and theme', () => {
     await expect(html).toHaveClass(initialClass)
   })
 
+  test('toggles fullscreen with f, but not with Ctrl, Cmd, or Alt', async ({ page }) => {
+    const isFullscreen = () => page.evaluate(() => !!document.fullscreenElement)
+
+    // Added after the app's listeners, so it sees whether one of them cancelled the key
+    await page.evaluate(() => {
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'KeyF')
+          document.body.dataset.cancelled = String(e.defaultPrevented)
+      })
+    })
+
+    for (const keys of ['Control+f', 'Meta+f', 'Alt+f']) {
+      await page.evaluate(() => delete document.body.dataset.cancelled)
+      await page.keyboard.press(keys)
+      await expect(page.locator('body')).toHaveAttribute('data-cancelled', 'false')
+      // Entering fullscreen is asynchronous, so give it time to happen before checking that it did not
+      await page.waitForTimeout(500)
+      expect(await isFullscreen(), keys).toBe(false)
+    }
+
+    await page.keyboard.press('f')
+    await expect.poll(isFullscreen).toBe(true)
+    await page.keyboard.press('f')
+    await expect.poll(isFullscreen).toBe(false)
+  })
+
   test('does not block bottom-left slide links and buttons while auto-hide NavControls is hidden', async ({ page }) => {
     await page.goto('/nav-controls-links')
     await waitForSlideReady(page)
