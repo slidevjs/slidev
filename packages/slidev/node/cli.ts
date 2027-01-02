@@ -468,7 +468,7 @@ cli.command(
       process.exit(1)
     }
 
-    const [, { build }, { resolveDeckHref, writeIndexHtml }, { getSlideTitle }, { resolveOptions }] = await Promise.all([
+    const [, { build }, { resolveDeckHref, writeIndexHtml }, { getSlideTitle, resolveDeckNames }, { resolveOptions }] = await Promise.all([
       ensurePreparser(),
       import('./commands/build'),
       import('./commands/buildIndex'),
@@ -480,10 +480,12 @@ cli.command(
     let outRoot = ''
     let lastOutDir: string | undefined
 
-    for (const entryFile of entries) {
-      const deckName = entries.length > 1
-        ? path.basename(entryFile, '.md')
-        : undefined
+    const deckNames = entries.length > 1
+      ? resolveDeckNames(entries)
+      : []
+
+    for (const [i, entryFile] of entries.entries()) {
+      const deckName = deckNames[i]
       const deckBase = deckName && base && base !== './'
         ? `${base.endsWith('/')
           ? base
@@ -767,16 +769,23 @@ cli.command(
     .help(),
   async (args) => {
     const { entry, theme } = args
-    const [, { resolveOptions }] = await Promise.all([
+    const [, { resolveDeckNames }, { resolveOptions }] = await Promise.all([
       ensurePreparser(),
+      import('./commands/shared'),
       import('./options'),
     ])
 
     const entries = entry as unknown as string[]
+    const deckNames = entries.length > 1
+      ? resolveDeckNames(entries)
+      : []
     let warned = false
     let candidatePort: number | undefined
 
-    for (const entryFile of entries) {
+    for (const [i, entryFile] of entries.entries()) {
+      const getOutFilename = ({ data }: ResolvedSlidevOptions) => deckNames[i]
+        ? data.config.exportFilename || `${deckNames[i]}-export`
+        : undefined
       const options = args.format === 'html'
         ? undefined
         : await resolveOptions({ entry: entryFile, theme }, 'export')
@@ -794,7 +803,7 @@ cli.command(
           dark: args.dark,
         }, 'build')
         await printInfo(buildOptions)
-        const result = await exportHtml(buildOptions, { ...args, entry: entryFile })
+        const result = await exportHtml(buildOptions, { ...args, entry: entryFile, output: args.output || getOutFilename(buildOptions) })
         console.log(`${green('  ✓ ')}${dim('exported to ')}${result}\n`)
         continue
       }
@@ -834,7 +843,7 @@ cli.command(
         await printInfo(options!)
         const result = await exportSlides({
           port,
-          ...getExportOptions({ ...args, entry: entryFile }, options!),
+          ...getExportOptions({ ...args, entry: entryFile }, options!, getOutFilename(options!)),
         })
         console.log(`${green('  ✓ ')}${dim('exported to ')}${result}\n`)
       }
@@ -885,17 +894,21 @@ cli.command(
       { ensureOptionalDependency },
       { getPort },
       { createServer },
+      { resolveDeckNames },
       { resolveOptions },
     ] = await Promise.all([
       ensurePreparser(),
       import('./resolver'),
       import('get-port-please'),
       import('./commands/serve'),
+      import('./commands/shared'),
       import('./options'),
     ])
     const candidatePort = await getPort(12445)
+    const entries = entry as unknown as string[]
+    const deckNames = resolveDeckNames(entries)
 
-    for (const entryFile of entry as unknown as string[]) {
+    for (const [i, entryFile] of entries.entries()) {
       const options = await resolveOptions({ entry: entryFile, theme }, 'export')
       const { exportNotes } = await ensureOptionalDependency<typeof import('@slidev/export')>(
         '@slidev/export',
@@ -922,7 +935,7 @@ cli.command(
           routerMode: options.data.config.routerMode,
           output: output || (options.data.config.exportFilename
             ? `${options.data.config.exportFilename}-notes`
-            : `${path.basename(entryFile, '.md')}-export-notes`),
+            : `${deckNames[i]}-export-notes`),
           timeout,
           wait,
           tagged,

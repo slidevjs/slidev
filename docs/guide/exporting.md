@@ -211,7 +211,7 @@ Or (only available in certain shells):
 $ slidev export *.md
 ```
 
-In this case, each input file will generate its own PDF file.
+In this case, each input file will generate its own PDF file. When files in different folders share a name, the folders that differ are put in front of it, for example `intro-slides-export.pdf` for `intro/slides.md`.
 
 ### Dark Mode
 

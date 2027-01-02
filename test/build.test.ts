@@ -139,6 +139,72 @@ describe('slidev build', () => {
     expect(indexHtml).toContain('<span class="title">untitled deck</span>')
   }, 120_000)
 
+  describe('decks with the same file name in different directories', () => {
+    const talks = ['intro', 'workshop']
+    const entries = talks.map(talk => `${talk}/slides.md`)
+
+    beforeEach(async () => {
+      for (const talk of talks) {
+        await mkdir(join(dir, talk))
+        await writeFile(join(dir, talk, 'slides.md'), deck)
+        await writeFile(join(dir, talk, 'vite.config.mjs'), viteConfig.replace('<body>', `<body>${talk}`))
+        await writeFile(join(dir, talk, 'entry.js'), 'console.log("deck")')
+      }
+    })
+
+    it.each(['/talks/', './'])('builds each one with the base %s', async (base) => {
+      const site = join(dir, 'site')
+      await buildWithArgs(['--base', base, '--out', site], ...entries)
+
+      const index = await readFile(join(site, 'index.html'), 'utf-8')
+      for (const talk of talks) {
+        expect(index).toContain(`href="${base}${talk}-slides/"`)
+        expect(index).toContain(`<span class="name">${talk}-slides</span>`)
+        const html = await expectBuiltAsset(join(site, `${talk}-slides`), `/talks/${talk}-slides/`)
+        expect(html).toContain(`<body>${talk}`)
+      }
+    }, 120_000)
+
+    it('exports each one to its own HTML file', async () => {
+      await run(process.execPath, [
+        cli,
+        'export',
+        ...entries,
+        '--format',
+        'html',
+      ], { cwd: dir, timeout: 110_000 })
+
+      for (const talk of talks)
+        expect(await readFile(join(dir, `${talk}-slides-export.html`), 'utf-8')).toContain(`<body>${talk}`)
+    }, 120_000)
+
+    it.each([
+      [
+        'export',
+        ['intro-slides-export', 'custom'],
+      ],
+      [
+        'export-notes',
+        ['intro-slides-export-notes', 'custom-notes'],
+      ],
+    ])('gives each one its own output name in `%s`', async (command, names) => {
+      await writeFile(join(dir, 'workshop/slides.md'), deck.replace('theme: none', 'theme: none\nexportFilename: custom'))
+      // The exporter installed in the project comes first, so this one needs no browser
+      const exporter = join(dir, 'node_modules/@slidev/export')
+      await mkdir(exporter, { recursive: true })
+      await writeFile(join(exporter, 'package.json'), '{ "name": "@slidev/export", "type": "module", "exports": "./index.js" }')
+      await writeFile(join(exporter, 'index.js'), `
+        export const getExportOptions = (args, options, outFilename) => ({ output: outFilename })
+        export const exportSlides = ({ output }) => '<' + output + '>'
+        export const exportNotes = exportSlides
+      `)
+
+      const { stdout } = await run(process.execPath, [cli, command, ...entries], { cwd: dir, timeout: 110_000 })
+      for (const name of names)
+        expect(stdout).toContain(`<${name}>`)
+    }, 120_000)
+  })
+
   it('skips generating index.html when --no-index is passed', async () => {
     await writeFile(join(dir, 'deck-two.md'), deck)
     await buildWithArgs(['--out', 'dist/no-index', '--no-index'], 'deck-one.md', 'deck-two.md')
