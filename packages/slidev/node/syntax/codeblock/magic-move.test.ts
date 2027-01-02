@@ -189,3 +189,61 @@ it.each([
   expect(steps[1].lang).toBe('ts')
   expect(!!steps[1].lineNumbers).toBe(open.includes('lines:true'))
 })
+
+it('uses the default and fallback languages like regular code blocks', async () => {
+  const md = MarkdownExit({ html: true })
+
+  md.use(MarkdownItCodeblocks, {
+    data: {
+      config: { lineNumbers: false },
+    },
+    utils: {
+      shiki,
+      shikiOptions: { theme: 'nord', defaultLanguage: 'ts', fallbackLanguage: 'js' },
+    },
+  } as any, [])
+
+  const result = await md.renderAsync([
+    '````md magic-move',
+    '```',
+    'let a = 1',
+    '```',
+    '```not-a-real-lang',
+    'let a = 2',
+    '```',
+    '````',
+  ].join('\n'))
+
+  const encodedSteps = result.match(/steps-lz=([^ ]+)/)?.[1]?.slice(1, -1)
+  const steps = JSON.parse(lz.decompressFromBase64(encodedSteps!)!) as Array<{ code: string, lang: string }>
+  expect(steps.map(step => step.code)).toEqual(['let a = 1', 'let a = 2'])
+  expect(steps.map(step => step.lang)).toEqual(['ts', 'js'])
+})
+
+it('shows a step in an unknown language as text by default', async () => {
+  const md = MarkdownExit({ html: true })
+
+  md.use(MarkdownItCodeblocks, {
+    data: {
+      config: { lineNumbers: false },
+    },
+    utils: {
+      shiki,
+      shikiOptions: { theme: 'nord' },
+    },
+  } as any, [])
+
+  const result = await md.renderAsync([
+    '````md magic-move',
+    '```not-a-real-lang',
+    'hello world',
+    '```',
+    '````',
+  ].join('\n'))
+
+  const encodedSteps = result.match(/steps-lz=([^ ]+)/)?.[1]?.slice(1, -1)
+  const steps = JSON.parse(lz.decompressFromBase64(encodedSteps!)!) as Array<{ code: string, lang: string }>
+  expect(steps.map(step => [step.code, step.lang])).toEqual([
+    ['hello world', 'text'],
+  ])
+})
