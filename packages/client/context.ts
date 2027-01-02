@@ -1,3 +1,4 @@
+import type { ComponentOptions } from 'vue'
 import { injectLocal, objectOmit } from '@vueuse/core'
 import { computed, ref, toRef } from 'vue'
 import {
@@ -43,6 +44,40 @@ export function useSlideContext() {
 }
 
 export type SlideContext = ReturnType<typeof useSlideContext>
+
+const slideContextMixin = {
+  inject: {
+    $slidev: { from: injectionSlidevContext },
+    $clicksContext: { from: injectionClicksContext },
+    $page: { from: injectionCurrentPage },
+    $renderContext: { from: injectionRenderContext },
+    $frontmatter: {
+      from: injectionFrontmatter,
+      default: () => ({}),
+    },
+  },
+  computed: {
+    $nav: (vm: SlideContext) => vm.$slidev.nav,
+    $clicks: (vm: SlideContext) => vm.$clicksContext.current,
+  },
+}
+
+/**
+ * Provide the slide context to the template of a component without `<script setup>`
+ *
+ * @internal
+ */
+export function withSlideContext(component: ComponentOptions) {
+  if (typeof component === 'function')
+    return component
+  return {
+    ...component,
+    mixins: [
+      slideContextMixin,
+      ...component.mixins ?? [],
+    ],
+  }
+}
 
 /**
  * Convert frontmatter options to props for v-bind

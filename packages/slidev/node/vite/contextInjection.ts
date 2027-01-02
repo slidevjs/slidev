@@ -1,4 +1,5 @@
 import type { Plugin } from 'vite'
+import { parse, rewriteDefault } from 'vue/compiler-sfc'
 import { templateImportContextUtils, templateInitContext, templateInjectionMarker } from './common'
 
 const RE_EXPORT_DEFAULT_OBJECT = /export\s+default\s+\{/
@@ -77,6 +78,26 @@ export function createContextInjectionPlugin(): Plugin {
             }
             // add inject option
             return `${code.slice(0, injectIndex)}\ninject: { ${injectObject} },\n${code.slice(injectIndex)}`
+          }
+
+          const { script } = parse(code, { sourceMap: false }).descriptor
+          if (script?.lang && !script.src) {
+            const { content, lang, loc } = script
+            try {
+              // a `<script setup>` needs the same `lang` and would replace the `setup()` of the component
+              return [
+                code.slice(0, loc.start.offset),
+                '\nimport { withSlideContext as _withSlideContext } from "@slidev/client/context.ts"\n',
+                rewriteDefault(content, '_slidevComponent', lang.startsWith('ts')
+                  ? ['typescript', 'decorators-legacy']
+                  : []),
+                '\nexport default _withSlideContext(_slidevComponent)\n',
+                code.slice(loc.end.offset),
+              ].join('')
+            }
+            catch {
+              return // syntax errors are reported by the Vue plugin
+            }
           }
         }
         // no setup script and not a vue component
