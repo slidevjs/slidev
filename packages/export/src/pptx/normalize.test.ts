@@ -224,6 +224,27 @@ describe('code blocks keep their line structure', () => {
     expect(out.runs[1].breakBefore).toBe(true)
   })
 
+  it('keeps indentation in preformatted code but trims ordinary lines', () => {
+    const nodes = [
+      el(0, -1, 'PRE', 0),
+      text(1, 0, 'if ready:\n    run()'),
+    ]
+    for (const whiteSpace of ['pre', 'pre-wrap']) {
+      const { slides } = run(nodes, [
+        style({ whiteSpace }),
+      ])
+      const out = texts(slides[0].nodes)[0]
+      expect(out.runs.map(r => r.text)).toEqual(['if ready:', '    run()'])
+      expect(out.runs[1].breakBefore).toBe(true)
+    }
+
+    const { slides } = run([
+      el(0, -1, 'DIV', 0),
+      text(1, 0, '  ordinary text  '),
+    ], [BASE_STYLE])
+    expect(texts(slides[0].nodes)[0].runs[0].text).toBe('ordinary text')
+  })
+
   it('keeps a blank line between two consecutive breaks', () => {
     const inline = style({ display: 'inline' })
     const nodes = [
