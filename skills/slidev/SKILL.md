@@ -187,7 +187,7 @@ Presenter notes go here
 | OG image | `seoMeta.ogImage` or `og-image.png` | [build-og-image](references/build-og-image.md) |
 | SEO tags | `seoMeta:` | [build-seo-meta](references/build-seo-meta.md) |
 
-**Export prerequisite**: CLI static export (`pdf`/`pptx`/`png`/`md`) uses optional `@slidev/export` and `playwright-chromium` (`slidev export --format html` needs neither). For browser launch, timeout, or rendering errors, diagnose the reported cause; see [export troubleshooting](references/core-exporting.md#troubleshooting).
+**Export prerequisite**: CLI static export (`pdf`/`pptx`/`png`/`md`) uses optional `@slidev/export` and `playwright-chromium` by default (`slidev export --format html` needs neither). With `--executable-path`, an installed `playwright-core` is a [fallback](references/core-exporting.md#custom-browser) if `playwright-chromium` is unavailable. For browser launch, timeout, or rendering errors, diagnose the reported cause; see [export troubleshooting](references/core-exporting.md#troubleshooting).
 
 ### Editor & Tools
 

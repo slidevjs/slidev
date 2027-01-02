@@ -34,10 +34,14 @@
     "prepublishOnly": "npm run build"
   },
   "peerDependencies": {
-    "playwright-chromium": "^1.10.0"
+    "playwright-chromium": "^1.10.0",
+    "playwright-core": "^1.10.0"
   },
   "peerDependenciesMeta": {
     "playwright-chromium": {
+      "optional": true
+    },
+    "playwright-core": {
       "optional": true
     }
   },

@@ -289,7 +289,7 @@ export async function exportSlides({
   // only the parent: its `--output` is a directory that `genPagePng` creates.
   await fs.mkdir(dirname(path.resolve(output)), { recursive: true })
 
-  const { chromium } = await importPlaywright({ userRoot, userWorkspaceRoot })
+  const { chromium } = await importPlaywright({ userRoot, userWorkspaceRoot }, executablePath)
   const browser = await chromium.launch({
     executablePath,
   })
@@ -843,21 +843,39 @@ export function getExportOptions(args: ExportArgs, options: ResolvedSlidevOption
 }
 
 async function importPlaywright(
-  roots?: { userRoot?: string, userWorkspaceRoot?: string },
+  roots: { userRoot?: string, userWorkspaceRoot?: string },
+  executablePath?: string,
 ): Promise<typeof import('playwright-chromium')> {
-  const userRoot = roots?.userRoot || process.cwd()
-  const userWorkspaceRoot = roots?.userWorkspaceRoot
+  const chromiumPackage = await tryImportPlaywright('playwright-chromium', roots)
+  if (chromiumPackage)
+    return chromiumPackage
+
+  if (executablePath) {
+    const corePackage = await tryImportPlaywright('playwright-core', roots)
+    if (corePackage)
+      return corePackage
+  }
+
+  throw new Error('The exporting for Slidev is powered by Playwright, please install it via `npm i -D playwright-chromium`')
+}
+
+async function tryImportPlaywright(
+  packageName: 'playwright-chromium' | 'playwright-core',
+  roots: { userRoot?: string, userWorkspaceRoot?: string },
+): Promise<typeof import('playwright-chromium') | undefined> {
+  const userRoot = roots.userRoot || process.cwd()
+  const userWorkspaceRoot = roots.userWorkspaceRoot
 
   // 1. resolve from user root
   try {
-    return await import(await resolve('playwright-chromium', { url: userRoot }))
+    return await import(await resolve(packageName, { url: userRoot }))
   }
   catch { }
 
   // 2. resolve from user workspace root
   if (userWorkspaceRoot && userWorkspaceRoot !== userRoot) {
     try {
-      return await import(await resolve('playwright-chromium', { url: userWorkspaceRoot }))
+      return await import(await resolve(packageName, { url: userWorkspaceRoot }))
     }
     catch { }
   }
@@ -865,16 +883,14 @@ async function importPlaywright(
   // 3. resolve from global registry
   const { resolveGlobal } = await import('resolve-global')
   try {
-    const imported = await import(resolveGlobal('playwright-chromium'))
+    const imported = await import(resolveGlobal(packageName))
     return imported.default ?? imported
   }
   catch { }
 
   // 4. resolve from current @slidev/export installation
   try {
-    return await import('playwright-chromium')
+    return await import(packageName)
   }
   catch { }
-
-  throw new Error('The exporting for Slidev is powered by Playwright, please install it via `npm i -D playwright-chromium`')
 }
