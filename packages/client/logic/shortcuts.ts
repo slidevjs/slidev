@@ -23,7 +23,7 @@ export function registerShortcuts() {
       shortcut(options.key, options.fn, options.autoRepeat)
   })
 
-  strokeShortcut('f', () => fullscreen.toggle())
+  strokeShortcut(e => e.key === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey, () => fullscreen.toggle())
   strokeShortcut(isPresentShortcut, (ev) => {
     ev.preventDefault() // Ctrl+F5 would otherwise reload the page
     fullscreen.toggle()
