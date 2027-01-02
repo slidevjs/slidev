@@ -26,6 +26,8 @@ slidev build talks/*.md
 
 Each entry is built into its own subdirectory under the output directory (default: `dist`), named after the file's basename without `.md` (for example `dist/intro/` and `dist/workshop/`).
 
+When entries in different folders share a file name, the folders that differ are put in front of it. For example, `slidev build talks/*/slides.md` builds `talks/intro/slides.md` into `intro-slides/` and `talks/workshop/slides.md` into `workshop-slides/`. These names depend on which entries you build together.
+
 ## Automatic Root `index.html`
 
 When `slidev build` receives more than one entry, Slidev automatically generates a self-contained `index.html` at the root of the output directory listing every built deck:
