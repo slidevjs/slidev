@@ -1090,6 +1090,7 @@ function buildSlideIr(
       return
 
     const runs: IrRun[] = []
+    const preformatted = new Set<IrRun>()
     const rects: Rect[] = []
 
     /**
@@ -1111,6 +1112,8 @@ function buildSlideIr(
       if (pendingBreaks && runs.length)
         newRun.breakBefore = true
       pendingBreaks = 0
+      if (style.whiteSpace === 'pre' || style.whiteSpace === 'pre-wrap')
+        preformatted.add(newRun)
       runs.push(newRun)
     }
 
@@ -1164,6 +1167,9 @@ function buildSlideIr(
     // beside it.
     if (!fragment) {
       runs.forEach((run, index) => {
+        // Preformatted spans can carry code indentation even inside a normal block.
+        if (preformatted.has(run))
+          return
         const opensLine = index === 0 || run.breakBefore
         const closesLine = index === runs.length - 1 || runs[index + 1]?.breakBefore
         if (opensLine)
