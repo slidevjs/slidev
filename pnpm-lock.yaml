@@ -1519,6 +1519,9 @@ importers:
       playwright-chromium:
         specifier: ^1.10.0
         version: 1.66.0
+      playwright-core:
+        specifier: ^1.10.0
+        version: 1.66.0
       pptxgenjs:
         specifier: catalog:prod
         version: 4.0.1

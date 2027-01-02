@@ -127,7 +127,7 @@ $ slidev export --format md
 
 ## Presenter Notes {#presenter-notes}
 
-To print your presenter notes separately from the slides, use [`slidev export-notes`](../builtin/cli#export-notes). This requires the same [Playwright installation](#cli) as slide exports.
+To print your presenter notes separately from the slides, use [`slidev export-notes`](../builtin/cli#export-notes). Install `@slidev/export` and `playwright-chromium` as described in the [CLI setup](#cli).
 
 ```bash
 $ slidev export-notes
@@ -260,6 +260,12 @@ Chromium may miss some features like codecs that are required to decode some vid
 
 ```bash
 $ slidev export --executable-path [path_to_chromium]
+```
+
+With `--executable-path`, you can install `playwright-core` alongside `@slidev/export` instead of `playwright-chromium`. Slidev uses it as a fallback if `playwright-chromium` is not available. This lets you use your own compatible browser without downloading Playwright's Chromium. Without `--executable-path`, use `playwright-chromium` as described [above](#cli).
+
+```bash
+$ slidev export --format png --executable-path /path/to/browser
 ```
 
 ### PDF Outline

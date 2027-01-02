@@ -16,7 +16,7 @@ Access at `http://localhost:3030/export`:
 
 ## CLI Export
 
-Static CLI exports (`pdf`, `png`, `pptx`, `pptx-editable`, `md`) require optional `@slidev/export` and `playwright-chromium` (standalone `--format html` needs neither):
+Static CLI exports (`pdf`, `png`, `pptx`, `pptx-editable`, `md`) use optional `@slidev/export` and `playwright-chromium` by default (standalone `--format html` needs neither):
 ```bash
 pnpm add -D @slidev/export playwright-chromium
 ```
@@ -124,6 +124,13 @@ slidev export --omit-background
 
 ```bash
 slidev export --executable-path /path/to/chrome
+```
+
+For an explicit browser path, Slidev falls back to `playwright-core` if `playwright-chromium` is unavailable. The default browser still requires `playwright-chromium`.
+
+```bash
+pnpm add -D @slidev/export playwright-core
+slidev export --format png --executable-path /path/to/browser
 ```
 
 ## Headmatter Options

@@ -79,7 +79,7 @@ Options:
 slidev export [entry]
 ```
 
-> Static CLI formats (`pdf`, `png`, `pptx`, `pptx-editable`, `md`) require optional `@slidev/export` and `playwright-chromium`. `--format html` works without either.
+> Static CLI formats (`pdf`, `png`, `pptx`, `pptx-editable`, `md`) use optional `@slidev/export` and `playwright-chromium` by default. `--format html` works without either.
 
 Options:
 | Option | Default | Description |
@@ -95,7 +95,7 @@ Options:
 | `--wait` | 0 | Wait ms before export |
 | `--wait-until` | networkidle | Wait condition |
 | `--omit-background` | false | Transparent background |
-| `--executable-path` | - | Browser path |
+| `--executable-path` | - | Browser path; enables the [installed `playwright-core` fallback](core-exporting.md#custom-browser) |
 
 Examples:
 ```bash
